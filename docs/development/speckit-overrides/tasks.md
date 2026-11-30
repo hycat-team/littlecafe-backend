@@ -30,6 +30,26 @@ Every feature must produce two explicit handoff decisions:
    - If it does not change: add one task to record that conclusion in
      `tasks.md`; do not create the guide.
 
+## Add to parallel and wave rules
+
+- Every task must name the concrete file(s) it creates or edits. A task with no
+  concrete path cannot be marked `[P]`.
+- Do not mark a task `[P]` if it touches a row in `plan.md`'s "Shared Files &
+  Conflict Hotspots" table, or any barrier-only resource (shared code,
+  DI/wiring, migrations, dependency manifests, shared config, deployments,
+  generated code, shared docs).
+- Do not mark two tasks `[P]` with each other if they write the same Go package
+  or test package, or share `testdata/`/fixtures.
+- Prefer one explicit integration/wiring task per phase (router, DI, migration);
+  contract/DI codegen is a barrier run by the orchestrator, not a worker task.
+- Read `plan.md`'s "Shared Files & Conflict Hotspots" table before deciding
+  whether stories share barrier work. If two or more independent stories share
+  barrier work, generate a dedicated `## Phase N: Integration` phase after the
+  stories, with explicit tasks and paths.
+- Priority order is delivery order, not build dependency. Independent stories
+  may run in parallel unless `plan.md` requires a checkpoint; if it does, keep
+  those stories serial.
+
 ## Add to deferred-work handling
 
 Findings outside this feature belong in `FEATURE_DIR/deferred.md` using

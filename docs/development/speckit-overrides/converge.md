@@ -24,6 +24,14 @@ execute an extension hook that performs any Git mutation. Report that hook to
 the orchestrator for execution under the orchestrator's Git policy. Execute
 non-Git hooks normally.
 
+## Add to orchestration
+
+`speckit-converge` runs under the orchestrator, not as a parallel worker. It may
+append tasks to `tasks.md`; the orchestrator owns that file. If a worker is
+delegated converge, it must report proposed tasks instead of writing
+`tasks.md`. Do not run converge while a phase wave is in flight, or while any
+phase is failed or left uncommitted.
+
 ## Add to the scope assessment
 
 A finding owned by another feature, shared test infrastructure, or a third-party

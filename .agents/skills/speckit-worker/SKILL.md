@@ -44,9 +44,13 @@ STOP and report it. Do not create, switch, or stash a branch; Git belongs to the
 orchestrator.
 
 Never edit `.agents/skills/**`, managed `.specify/templates/*-template.md`,
-`scripts/speckit/**`, `shared/`, `contracts/`, migration files, or another
-feature's `specs/**` directory unless the delegated task explicitly says so.
-Report the need instead.
+`scripts/speckit/**`, `contracts/` source, `deferred.md`, `*-guide.md`,
+`meta.json`, or another feature's `specs/**` directory. Never tick or edit
+`tasks.md` unless the delegated skill is `speckit-tasks`. Shared code
+(`shared/**`), DI source (`wire.go`, `app.go`, router/bootstrap/module
+registration), migration files, config, deployments, and shared docs are
+exclusive-worker resources: edit them only when the delegation explicitly
+assigns that exact barrier task. Report the need instead.
 
 ## Mandatory rules
 
@@ -70,15 +74,29 @@ Report the need instead.
 8. **Never patch a managed skill or managed template.** If one is modified or a
    managed step needs team behavior, report it and use the
    `docs/development/speckit-overrides/` delta instead.
-8. **Run only the scoped gate the orchestrator delegates.** Never run the full
+9. **Run only the scoped gate the orchestrator delegates.** Never run the full
    close-out gate, `make check`, or `make test-race` across all workspace
    modules; those belong to the orchestrator.
-9. Never choose an AI provider/model, business policy, public contract, data
-   model, architecture, or user-visible behavior that approved sources leave
-   unsettled.
-10. Do not modify a service/module outside the delegated feature scope.
-11. Follow constitution rules for service boundaries, contracts, and event
+10. Never choose an AI provider/model, business policy, public contract, data
+    model, architecture, or user-visible behavior that approved sources leave
+    unsettled.
+11. Do not modify a service/module outside the delegated feature scope.
+12. Follow constitution rules for service boundaries, contracts, and event
     consistency instead of copying those project rules into this skill.
+13. **Write-set rule.** Write only inside the paths named in the delegation. If
+    the task needs a file outside that set, STOP and report `blocked: need path
+    X`; do not widen the scope. The orchestrator checks the path against the
+    other active write sets and either grants it or serializes the work.
+14. In an implementation phase, never tick `tasks.md`, and never create or
+    update `deferred.md`, `frontend-guide.md`, `backend-integration-guide.md`, or
+    `meta.json`; report completed task IDs, findings, and surface changes to the
+    orchestrator instead. Never edit `spec.md`, `plan.md`, `data-model.md`, or
+    `contracts/` in an implementation phase; report the defect instead. When the
+    delegated skill is `speckit-tasks`, `tasks.md` is your output. When it is
+    `speckit-converge`, report proposed tasks; the orchestrator owns the append.
+    Never run a repo-wide formatter, generator, dependency tidy, the phase gate,
+    or the feature's real end-to-end path. Report the exact files you changed so
+    the orchestrator can audit the write set.
 
 ## Reporting
 
@@ -89,8 +107,9 @@ are inputs, not your output language.
 
 Report the final outcome, briefly:
 
-- files created or modified, with relative paths
-- commands run and the result of each scoped gate or code-generation step
+- files created or modified, with relative paths, so the orchestrator can compare
+  them with the declared write set
+- commands run and the result of each scoped check
 - anything you could **NOT** do, and why
 - every discrepancy you found between the source code and the specification
 - every point that needs a decision from the reader

@@ -131,7 +131,7 @@ command/skill overrides.
 | 3 | `speckit-plan` | `plan.md`: Constitution Check, data model, contract/schema, research |
 | 4 | `speckit-tasks` | `tasks.md`: task theo user story, `[P]`, đường dẫn file, frontend/backend handoff |
 | 5 | `speckit-analyze` | Read-only; CRITICAL/HIGH phải sửa ở artifact trước khi code |
-| 6 | `speckit-implement` | Code theo phase, tick `[x]`, gate scoped |
+| 6 | `speckit-implement` | Code theo phase; orchestrator tick `[x]`, gate scoped |
 | 7 | `speckit-converge` | Đối chiếu codebase với spec/plan/tasks, append task còn thiếu |
 
 Chi tiết từng bước nằm trong `.agents/skills/speckit-*/SKILL.md`; doc này chỉ
@@ -154,6 +154,22 @@ giữ phase, output và điều kiện dừng.
 - Phase chạm `specs/**` hoặc `meta.json` thì chạy thêm `make team-check`.
 - Converge sạch: chạy `make check` một lần, sync `frontend-guide.md` và
   `backend-integration-guide.md` nếu surface tương ứng đổi, rồi commit close-out.
+- User story độc lập sau Foundational có thể chạy song song như **phase wave**
+  theo `speckit-orchestrate` §3.1. Priority là delivery order, không phải
+  dependency; MVP/story checkpoint giữ wave serial.
+- Orchestrator là single writer của `tasks.md`, `meta.json`, `deferred.md` và
+  các handoff guide. Wave worker chỉ report task IDs và surface changes.
+- Gate và commit vẫn một lần mỗi phase. Gate dùng scoped command set trong
+  `gates.md` (gofmt changed files, vet touched packages, scoped race tests,
+  team-check); full `make check` (bao gồm `make lint`) chạy một lần ở close-out.
+- Nếu một phase fail và còn uncommitted sau khi verified siblings commit, dừng
+  feature: không converge, không full gate, không sync guide, không close-out
+  commit.
+- Shared code, DI/wiring và migration là barrier work: một worker tại một thời
+  điểm, không ghi đồng thời trong wave. Deterministic codegen do orchestrator
+  chạy tại barrier.
+- Ở close-out, hỏi dev có close spec không; PR + approve merge là close
+  authorization. Reopen spec đã closed thì tự set `open` và report.
 
 ### Skill bổ trợ
 

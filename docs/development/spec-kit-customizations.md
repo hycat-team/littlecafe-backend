@@ -73,8 +73,8 @@ Quy tắc:
 
 | File | Vai trò |
 |---|---|
-| `.agents/skills/speckit-orchestrate/SKILL.md` | điều phối analyze → implement → converge, git/gate policy |
-| `.agents/skills/speckit-worker/SKILL.md` | worker một skill/phase, không git |
+| `.agents/skills/speckit-orchestrate/SKILL.md` | analyze → implement → converge, phase waves/barrier, writer model, codegen, Git/gate policy |
+| `.agents/skills/speckit-worker/SKILL.md` | one skill/phase per call, write-set, no tick, no generator, no Git |
 | `docs/development/speckit-overrides/**` | policy overlay delta cho managed skills |
 | `.specify/templates/backend-integration-guide-template.md` | handoff gRPC/event/service-to-service |
 | `.specify/templates/frontend-guide-template.md` | handoff HTTP/event/DTO client-facing |

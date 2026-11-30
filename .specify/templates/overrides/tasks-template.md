@@ -13,9 +13,33 @@ description: "Task list template for feature implementation"
 **Organization**: Tasks are grouped by user story to enable independent implementation and testing of each story.
 ## Format: `[ID] [P?] [Story] Description`
 
-- **[P]**: Can run in parallel (different files, no dependencies)
+- **[P]**: Can run in parallel (different files, no dependencies, and different
+  package/directory — see Parallel and wave rules)
 - **[Story]**: Which user story this task belongs to (e.g., US1, US2, US3)
 - Include exact file paths in descriptions
+
+## Parallel and wave rules
+
+- `[P]` means different files, no dependency, and **different
+  package/directory**.
+- Every task must name the concrete file(s) it creates or edits. A task with no
+  concrete path cannot be marked `[P]`.
+- Do not mark a task `[P]` if it touches a row in `plan.md`'s "Shared Files &
+  Conflict Hotspots" table, or any barrier-only resource (shared code,
+  DI/wiring, migrations, dependency manifests, shared config, deployments,
+  generated code, shared docs).
+- Do not mark two tasks `[P]` with each other if they write the same Go package
+  or test package, or share `testdata/`/fixtures.
+- Prefer one explicit integration/wiring task per phase (router, DI, migration)
+  over spreading those edits across handler tasks; contract/DI codegen is a
+  barrier run by the orchestrator, not a worker task.
+- If two or more independent stories share barrier work, generate a dedicated
+  `## Phase N: Integration` phase after the stories, with explicit tasks and
+  paths.
+- Priority order is delivery order, not build dependency. Independent stories
+  may run in parallel unless `plan.md` requires a checkpoint; if it does, keep
+  those stories serial.
+
 ## Path Conventions
 
 - **Single project**: `src/`, `tests/` at repository root
@@ -207,18 +231,30 @@ Keep the applicable branch and delete the other when generating `tasks.md`:
 - Models before services
 - Services before endpoints
 - Core implementation before integration
-- Story complete before moving to next priority
+- Story complete before moving to the next priority **when the delivery strategy
+  is sequential**; otherwise independent stories may run as a phase wave.
 ### Parallel Opportunities
 
-- All Setup tasks marked [P] can run in parallel
-- All Foundational tasks marked [P] can run in parallel (within Phase 2)
-- Once Foundational phase completes, all user stories can start in parallel by agents within the owner's feature
-- All tests for a user story marked [P] can run in parallel
-- Models within a story marked [P] can run in parallel
-- Different user stories can be worked on in parallel by different agents within the same owner's feature; human parallel work should be split into separate features.
+- All Setup tasks marked [P] can run in parallel when their packages/directories
+  are disjoint
+- All Foundational tasks marked [P] can run in parallel when their
+  packages/directories are disjoint (within Phase 2)
+- Once Foundational phase completes, independent user stories can start in
+  parallel by agents within the owner's feature when their write sets are
+  disjoint and shared barrier work is isolated
+- All tests for a user story marked [P] can run in parallel when they are in
+  different packages/directories
+- Models within a story marked [P] can run in parallel when they are in different
+  packages/directories
+- Different user stories can be worked on in parallel by different agents within
+  the same owner's feature when the wave rules above are satisfied; human
+  parallel work should be split into separate features.
 
 ---
 ## Parallel Example: User Story 1
+
+> Illustrative only. In this Go repository, two tasks in the same
+> package/directory are not `[P]` with each other even when their files differ.
 
 ```bash
 # Launch all tests for User Story 1 together (if tests requested):
@@ -252,12 +288,12 @@ Task: "Create [Entity2] model in src/models/[entity2].py"
 This repository uses 1 feature = 1 owner = 1 branch. Do not assign two people to
 the same `tasks.md`. If two people must work together, split the work into
 separate features and link them in the plan. `[P]` marks tasks one owner can hand
-to parallel agents without file conflicts.
+to parallel agents without file or package conflicts.
 
 ---
 ## Notes
 
-- [P] tasks = different files, no dependencies
+- [P] tasks = different files, different package/directory, no dependencies
 - [Story] label maps task to specific user story for traceability
 - Each user story should be independently completable and testable
 - Verify tests fail before implementing

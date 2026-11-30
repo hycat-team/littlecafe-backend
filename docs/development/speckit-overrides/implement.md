@@ -9,6 +9,23 @@ execute an extension hook that performs any Git mutation. Report that hook to
 the orchestrator for execution under the orchestrator's Git policy. Execute
 non-Git hooks normally.
 
+## Add to worker execution
+
+When this skill is invoked by `speckit-worker` for an implementation phase
+(wave or serial):
+
+- do not update `tasks.md` checkboxes; report the completed task IDs;
+- do not create or update `deferred.md`; report the finding;
+- do not create or update `frontend-guide.md` or
+  `backend-integration-guide.md`; report the surface change and the needed guide
+  content; the orchestrator owns the guide;
+- do not edit `spec.md`, `plan.md`, `data-model.md`, or `contracts/`; report the
+  defect instead;
+- do not run the phase gate, a repo-wide formatter, a generator, dependency
+  tidy, or the feature's real end-to-end path; run only the scoped checks named
+  in the delegation;
+- report the exact files written so the orchestrator can audit the write set.
+
 ## Add to context loading
 
 `IF EXISTS`: read `frontend-guide.md`, `backend-integration-guide.md`, and
@@ -29,16 +46,19 @@ that surface should be created.
 
 If work discovered during implementation is genuinely outside the feature:
 
-- create or append `FEATURE_DIR/deferred.md` from
-  `.specify/templates/deferred-template.md`;
-- record the concrete problem, why it is outside scope, what unblocks it, and
+- report the finding to the orchestrator; the orchestrator owns
+  `FEATURE_DIR/deferred.md`;
+- include the concrete problem, why it is outside scope, what unblocks it, and
   any checked task whose evidence it weakens;
 - do not move in-scope work there to obtain a clean task list.
 
-If the finding invalidates acceptance evidence for a completed task, reopen that
-task and treat the work as in-scope/blocking.
+If the finding invalidates acceptance evidence for a completed task, report that
+the task must be reopened and treat the work as in-scope/blocking.
 
-## Add to close-out
+## Add to close-out (orchestrator-owned)
+
+These steps are orchestrator-owned. A worker reports the surface change and any
+counts it can verify; it does not edit the guide or its status.
 
 - For a changed client surface, compare `frontend-guide.md` with canonical
   contracts/source and fill counts for routes, fields, enums, and HTTP/error
