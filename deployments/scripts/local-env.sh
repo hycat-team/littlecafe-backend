@@ -4,8 +4,8 @@
 # Usage: local-env.sh [--refresh]
 #
 # - Decrypts deployments/env/local.env.enc with the developer's age key.
-# - Renders .env in .env.example order, then merges .env.local overrides.
-# - Without --refresh, falls back to .env.example when the shared file or the
+# - Renders .env in deployments/env/local.env.example order, then merges .env.local overrides.
+# - Without --refresh, falls back to deployments/env/local.env.example when the shared file or the
 #   age key is unavailable: creates .env when missing, leaves it untouched
 #   otherwise.
 # - With --refresh, an unavailable shared file or key is an error.
@@ -28,7 +28,7 @@ case "${1:-}" in
 esac
 
 enc=deployments/env/local.env.enc
-example=.env.example
+example=deployments/env/local.env.example
 overlay=.env.local
 
 [ -f "$example" ] || fail "$example not found (run from the repository root)"

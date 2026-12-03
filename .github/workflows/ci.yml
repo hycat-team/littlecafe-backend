@@ -108,9 +108,9 @@ jobs:
             - name: Prepare example environments
               shell: bash
               run: |
-                  cp .env.example .env
-                  cp .env.production.example .env.production
-                  cp .env.staging.example .env.staging
+                  cp deployments/env/local.env.example .env
+                  cp deployments/env/production.env.example .env.production
+                  cp deployments/env/staging.env.example .env.staging
                   for service in commerce experience ai platform; do
                     upper=$(printf '%s' "${service}" | tr '[:lower:]' '[:upper:]')
                     printf '%s_IMAGE=ghcr.io/hycat-team/littlecafe-backend-%s:ci\n' "${upper}" "${service}" >> .env.deploy

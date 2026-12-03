@@ -15,7 +15,7 @@ Giá trị nào vào env: [`environments.md`](environments.md). Deploy/rollback:
 
 - Local chỉ chứa giá trị sandbox/local dùng chung; không đặt credential production.
 - `.env` local là file sinh tự động (`make env-local`), không sửa tay; override riêng máy ở `.env.local` (gitignored).
-- SOPS mã hóa value; key và comment vẫn đọc được để review diff. Comment/thứ tự runtime lấy từ example tương ứng (`.env.example`, `.env.<env>.example`), không lấy từ `.enc`.
+- SOPS mã hóa value; key và comment vẫn đọc được để review diff. Comment/thứ tự runtime lấy từ example tương ứng (`deployments/env/local.env.example`, `deployments/env/<env>.env.example`), không lấy từ `.enc`.
 - `.enc` có metadata `sops_*` và MAC; sửa tay sẽ hỏng file.
 - Plaintext runtime: `.env` (600) trên máy dev; `.env.{staging,production}` (600) chỉ trên VPS.
 
@@ -45,11 +45,11 @@ Giá trị nào vào env: [`environments.md`](environments.md). Deploy/rollback:
 ```powershell
 make env-local            # decrypt local.env.enc + .env.local -> .env
 make env-local-refresh    # sau git pull hoặc khi sửa .env.local
-make env-local-check      # so key với .env.example
+make env-local-check      # so key với deployments/env/local.env.example
 ```
 
-- Chưa có key: `make env-local` tạo `.env` từ `.env.example` với placeholder, vẫn chạy local được.
-- Sửa riêng máy: thêm `KEY=VALUE` vào `.env.local` rồi `make env-local-refresh`; key không có trong `.env.example` sẽ bị từ chối.
+- Chưa có key: `make env-local` tạo `.env` từ `deployments/env/local.env.example` với placeholder, vẫn chạy local được.
+- Sửa riêng máy: thêm `KEY=VALUE` vào `.env.local` rồi `make env-local-refresh`; key không có trong `local.env.example` sẽ bị từ chối.
 - Đổi giá trị dùng chung: `make env-local-edit` rồi commit ciphertext như §4.
 
 ## 4. Sửa env local/staging/production
@@ -103,8 +103,8 @@ Mất toàn bộ key (dev + VPS + recovery) = không khôi phục được ciphe
 
 ## 7. VPS và CD
 
-- CD upload `.enc`, `.example`, `sops-run.sh`, `apply-env.sh`, chạy "Apply … env from SOPS" trước `deploy-release.sh`.
-- `apply-env.sh`: decrypt → validate (CR, `sops_`, parity) → render theo `.env.<env>.example` → giữ `.prev` → ghi atomic 600.
+- CD upload `.enc`, `.env.example`, `sops-run.sh`, `apply-env.sh`, chạy "Apply … env from SOPS" trước `deploy-release.sh`.
+- `apply-env.sh`: decrypt → validate (CR, `sops_`, parity) → render theo `deployments/env/<env>.env.example` → giữ `.prev` → ghi atomic 600.
 - `sops-run.sh`: image pinned digest, `--network none --read-only --cap-drop ALL`, mount key read-only; không `sops edit` trên VPS.
 - Nâng cấp SOPS: đổi digest trong `sops-run.sh`, pull trên VPS, deploy staging trước.
 - Hotfix khi CD không chạy: `scp` file `.enc` lên đúng thư mục, chạy `apply-env.sh` với `SOPS_AGE_KEY_FILE` của VPS; sau đó vẫn phải đưa thay đổi vào Git.

@@ -89,7 +89,7 @@ help:
 	@echo "  make env-local  : create/refresh .env from the shared SOPS local env"
 	@echo "  make env-local-refresh : re-apply shared values + .env.local overrides"
 	@echo "  make env-local-edit : edit deployments/env/local.env.enc (SOPS)"
-	@echo "  make env-local-format : re-render .env in .env.example order/comments"
+	@echo "  make env-local-format : re-render .env in deployments/env/local.env.example order/comments"
 	@echo "  make check      : full quality gate (fmt, tidy, vet, race tests, build, specs)"
 	@echo "  make team-check : validate the specs/<owner>-<NNN>-<slug> layout (strict)"
 	@echo "  make team-list  : print the feature table from meta.json files"
@@ -271,10 +271,10 @@ env-local-check:
 env-local-format:
 	@test -f .env || { echo ".env not found; run 'make env-local'"; exit 1; }
 	@tmp=$$(mktemp); \
-		sh deployments/scripts/render-env.sh .env.example .env "$$tmp" || { rm -f "$$tmp"; exit 1; }; \
+		sh deployments/scripts/render-env.sh deployments/env/local.env.example .env "$$tmp" || { rm -f "$$tmp"; exit 1; }; \
 		mv "$$tmp" .env; \
 		chmod 600 .env 2>/dev/null || true; \
-		sh deployments/scripts/merge-env-overlay.sh .env .env.local .env.example; \
+		sh deployments/scripts/merge-env-overlay.sh .env .env.local deployments/env/local.env.example; \
 		sh scripts/env/check-local-env.sh
 
 env-local-edit:
