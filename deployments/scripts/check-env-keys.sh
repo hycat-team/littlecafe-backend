@@ -7,8 +7,8 @@
 # - no CR bytes;
 # - SOPS metadata is present.
 #
-# The local env uses .env.example as its template; staging and production use
-# .env.<env>.example.
+# Templates live next to the encrypted files:
+# deployments/env/<env>.env.example.
 #
 # Run from the repository root. No age key is required.
 set -eu
@@ -32,10 +32,7 @@ trap 'rm -rf "$tmp"' EXIT
 status=0
 for env in $ENVS; do
   enc="${ENV_DIR}/${env}.env.enc"
-  case "$env" in
-    local) example=".env.example" ;;
-    *) example=".env.${env}.example" ;;
-  esac
+  example="${ENV_DIR}/${env}.env.example"
 
   [ -f "$enc" ] || fail "missing encrypted file: $enc"
   [ -f "$example" ] || fail "missing example file: $example"

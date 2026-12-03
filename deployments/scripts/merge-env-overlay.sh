@@ -5,7 +5,7 @@
 #
 # - The overlay may be absent; a missing overlay is a no-op.
 # - Every overlay key must be documented in the example file (default:
-#   .env.example), so typos fail instead of being ignored.
+#   deployments/env/local.env.example), so typos fail instead of being ignored.
 # - Overlay lines that are not KEY=VALUE (comments, blank lines) are ignored.
 # - Values replace the target values in place; order and comments stay.
 # - The target is replaced atomically with mode 600; values are never printed.
@@ -22,7 +22,7 @@ fail() { printf 'merge-env-overlay: %s\n' "$*" >&2; exit 1; }
 
 target=$1
 overlay=$2
-example=${3:-.env.example}
+example=${3:-deployments/env/local.env.example}
 
 [ -f "$target" ] || fail "target not found: $target"
 [ -f "$example" ] || fail "example not found: $example"

@@ -185,7 +185,7 @@ Chỉ sửa khi `plan.md` khai báo và không feature đang mở nào khác s�
 |---|---|
 | `contracts/openapi/**`, `contracts/asyncapi/**`, `contracts/proto/**` | khai báo plan; merge tuần tự; feature sau rebase |
 | `configs/base.yaml`, `configs/<service>.yaml` | feature sau rebase và thêm lại |
-| `.env.example`, `.env.*.example` | cập nhật đồng thời config + Compose + docs |
+| `deployments/env/*.env.example` | cập nhật đồng thời config + Compose + docs |
 | `deployments/docker-compose*.yml` | khai báo plan; tránh sửa cùng lúc |
 | `services/<service>/**/wire_gen.go` | chỉ regen sau merge; không sửa tay |
 | `services/<service>/database/migrations/**` | một service một feature; rebase `main` trước |

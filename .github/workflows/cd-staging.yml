@@ -134,6 +134,7 @@ jobs:
                   docs-site \
                   deployments/docker-compose.staging.yml \
                   deployments/env/staging.env.enc \
+                  deployments/env/staging.env.example \
                   deployments/nginx/staging.conf \
                   deployments/scripts/apply-env.sh \
                   deployments/scripts/deploy-release.sh \
@@ -142,8 +143,7 @@ jobs:
                   deployments/scripts/render-docs-auth.sh \
                   deployments/scripts/render-env.sh \
                   deployments/scripts/renew-certs.sh \
-                  deployments/scripts/sops-run.sh \
-                  .env.staging.example
+                  deployments/scripts/sops-run.sh
                 scp -P "${{ secrets.DEPLOY_PORT }}" /tmp/littlecafe-staging-deploy.tar.gz \
                   "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/tmp/littlecafe-staging-deploy.tar.gz"
             - name: Install deployment files
@@ -166,7 +166,7 @@ jobs:
                   "cd /opt/littlecafe-staging && \
                    SOPS_AGE_KEY_FILE=/opt/littlecafe-staging-secrets/age/keys.txt \
                    sh deployments/scripts/apply-env.sh \
-                     deployments/env/staging.env.enc .env.staging .env.staging.example"
+                     deployments/env/staging.env.enc .env.staging deployments/env/staging.env.example"
             - name: Render staging docs basic auth
               shell: bash
               run: |
