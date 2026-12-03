@@ -9,15 +9,23 @@ Phân loại giá trị: [`environments.md`](environments.md); deploy/rollback:
 
 | Môi trường | Nguồn chuẩn | Ai giải mã |
 | --- | --- | --- |
-| Local | `.env` per-dev từ `.env.example` | Chỉ máy dev (không có secret thật) |
+| Local | `deployments/env/local.env.enc` | Dev được cấp, lead |
 | Staging | `deployments/env/staging.env.enc` | Dev được cấp, lead, VPS staging |
 | Production | `deployments/env/production.env.enc` | Dev được cấp, lead, VPS production, recovery key |
 
+- Local ciphertext chỉ chứa giá trị sandbox/local dùng chung; không bao giờ đặt
+  credential production vào đây. File này cho phép mọi dev chạy local với cùng
+  bộ provider sandbox mà không phải xin key riêng.
+- `.env` local được sinh bởi `make env-local` từ `local.env.enc` + `.env.local`
+  (override riêng máy); không sửa `.env` tay.
+
 - SOPS mã hóa value; tên key và comment `#` vẫn đọc được để review diff. Tuy
-  nhiên comment/thứ tự runtime lấy từ `.env.<env>.example` (qua
-  `apply-env.sh`), không lấy từ `.enc`.
+  nhiên comment/thứ tự runtime lấy từ example tương ứng (`.env.example` cho
+  local, `.env.<env>.example` cho staging/production) qua `apply-env.sh`, không
+  lấy từ `.enc`.
 - File `.enc` có metadata `sops_*` và MAC; sửa tay sẽ hỏng file.
-- Plaintext runtime chỉ tồn tại trên VPS (mode 600), do CD giải mã từ Git.
+- Plaintext runtime: `.env` mode 600 trên máy dev (sinh tự động); `.env.production`
+  / `.env.staging` chỉ trên VPS (mode 600), do CD giải mã từ Git.
 
 ## 2. Ai giữ key nào
 
@@ -28,6 +36,9 @@ Phân loại giá trị: [`environments.md`](environments.md); deploy/rollback:
 | VPS production | `/opt/littlecafe-secrets/age/keys.txt` (600) |
 | VPS staging | `/opt/littlecafe-staging-secrets/age/keys.txt` (600) |
 | Recovery production | Password manager/giấy in offline |
+
+Recipient của `local.env.enc` chỉ gồm lead + dev, **không** gồm key VPS/recovery;
+local không chạy trên VPS và không cần các key đó.
 
 Trên Windows, SOPS chỉ tự đọc `%AppData%\sops\age\keys.txt`; identity tại
 `~/.config` phải được trỏ bằng `SOPS_AGE_KEY_FILE` (script onboarding tự set user
@@ -51,27 +62,36 @@ Không muốn cài: `docker run --rm ghcr.io/getsops/sops:v3.13.3-alpine --versi
 
 ## 4. Onboarding
 
-### 4.1. Local (không cần key)
+### 4.1. Local
 
 Setup đầy đủ: [`bootstrap.md`](bootstrap.md).
 
 ```powershell
-make env-local        # tạo .env từ .env.example nếu chưa có
+make env-local        # decrypt local.env.enc + .env.local -> .env
 make env-local-check
 ```
 
-### 4.2. Nhận quyền staging/production
+Không có age key hoặc chưa được cấp quyền: `make env-local` tạo `.env` từ
+`.env.example` với placeholder (không có provider sandbox). Khi được cấp key:
+
+```powershell
+make env-local-refresh
+```
+
+### 4.2. Nhận quyền local/staging/production
 
 1. `pwsh scripts/env/init-dev-key.ps1` (Linux/macOS:
    `sh scripts/env/init-dev-key.sh`) — tạo `~/.config/sops/age/keys.txt`, set
    `SOPS_AGE_KEY_FILE` nếu chưa có, in public key. Đã có identity khác: dùng
    `-New`/`--new` để thêm.
 2. Gửi lead: handle, tên máy, `age1...`. Không gửi private key.
-3. Lead thêm vào `.sops.yaml` → `make env-updatekeys` → commit/merge.
+3. Lead thêm vào rule `local` + `staging` + `production` trong `.sops.yaml` →
+   `make env-updatekeys` → commit/merge.
 4. `git pull`, xác nhận:
 
 ```powershell
-make env-verify
+make env-verify        # decrypt thử local + staging + production
+make env-local-refresh # lấy giá trị shared vào .env local
 ```
 
 Không tạo `.env.staging`/`.env.production` trên laptop; chỉ decrypt kiểm tra.
@@ -82,9 +102,17 @@ Không dùng script: `age-keygen -o <path>` rồi copy vào `keys.txt`; xem docs
 
 ### 5.1. Local
 
-Sửa trực tiếp `.env`; không commit, không cần SOPS. Khi `.env.example` thêm key,
-chạy `make env-local-check`. Chạy `make env-local-format` để chuẩn hoá order/comment
-mà không đổi value.
+`.env` là file sinh tự động: `make env-local` decrypt `local.env.enc`, render
+theo `.env.example`, rồi merge `.env.local`. Không sửa `.env` tay.
+
+- Đổi giá trị dùng chung (provider sandbox, DB password local...):
+  `make env-local-edit` → commit ciphertext trong PR như staging/production.
+- Đổi riêng máy (path, port, log level): thêm `KEY=VALUE` vào `.env.local`
+  (gitignored) → `make env-local-refresh`. Key không có trong `.env.example`
+  sẽ bị từ chối.
+- Thêm key mới: cập nhật `.env.example` + `local.env.enc` trong cùng PR; chạy
+  `make env-check`.
+- Refresh sau `git pull` khi ciphertext đổi: `make env-local-refresh`.
 
 ### 5.2. Staging/production — luồng chuẩn
 
@@ -123,10 +151,12 @@ mà không đổi value.
 
 ### 5.3. Thêm / xóa key
 
-- Thêm: `.example` + cả hai `.enc` trong cùng PR. `make env-check` fail nếu thiếu
-  hoặc thừa.
+- Thêm: cập nhật example tương ứng (`.env.example` cho local,
+  `.env.<env>.example` cho staging/production) và ciphertext của môi trường đó
+  trong cùng PR. `make env-check` fail nếu thiếu hoặc thừa.
 - Xóa: xác nhận compose/code không còn dùng (`grep` trong `deployments/`,
-  `configs/`, `services/`), xóa khỏi `.example` và hai `.enc` bằng `make env-edit`.
+  `configs/`, `services/`), xóa khỏi example và ciphertext bằng `make env-edit`
+  (local: `make env-local-edit`).
 - `sops unset` không hỗ trợ dotenv flat key; xóa trực tiếp trong editor.
 
 ### 5.4. Rotate secret
@@ -163,20 +193,24 @@ Sau đó vẫn phải đưa thay đổi vào Git để lần deploy sau không g
 ### 5.7. Cheat sheet
 
 ```powershell
+make env-local                # tạo/refresh .env từ local.env.enc
+make env-local-refresh        # re-apply shared values + .env.local
+make env-local-edit           # sửa deployments/env/local.env.enc
 make env-edit ENV=staging     # sửa ciphertext
 make env-check                # parity, không cần key
-make env-verify               # decrypt thử
+make env-verify               # decrypt thử local + staging + production
 make env-updatekeys           # sync recipient sau khi sửa .sops.yaml
-make env-sops-test            # test round-trip apply-env
+make env-sops-test            # test round-trip apply-env + overlay
 ```
 
 ## 6. Key lifecycle
 
 ### 6.1. Thêm dev
 
-Thêm `age1...` vào rule staging + production trong `.sops.yaml` (kèm comment tên)
-→ `make env-updatekeys` → commit. Không cần deploy lại; dev `git pull` và
-`make env-verify`.
+Thêm `age1...` vào rule `local` + `staging` + `production` trong `.sops.yaml`
+(kèm comment tên; không thêm key VPS/recovery vào rule `local`) →
+`make env-updatekeys` → commit. Không cần deploy lại; dev `git pull`,
+`make env-verify` và `make env-local-refresh`.
 
 ### 6.2. Dev đổi máy/mất key
 
@@ -185,12 +219,14 @@ Máy mất cắp: coi như lộ key production → làm 6.3.
 
 ### 6.3. Offboarding/nghi lộ
 
-1. Xóa public key khỏi `.sops.yaml` → `make env-updatekeys` → merge.
+1. Xóa public key khỏi cả 3 rule trong `.sops.yaml` → `make env-updatekeys` →
+   merge.
 2. Rotate data key:
 
    ```bash
    SOPS_MODE=binary sops rotate --input-type dotenv --output-type dotenv -i deployments/env/production.env.enc
    SOPS_MODE=binary sops rotate --input-type dotenv --output-type dotenv -i deployments/env/staging.env.enc
+   SOPS_MODE=binary sops rotate --input-type dotenv --output-type dotenv -i deployments/env/local.env.enc
    make env-updatekeys
    ```
 

@@ -67,7 +67,8 @@
   other service-to-service surface changes; set `READY_FOR_BACKEND` only when
   contract, code, tests, and counted sync are complete. Record a no-change
   conclusion in `tasks.md` when the surface is unchanged.
-- **Secrets**: never commit; `.env.*` local/VPS mode 600.
+- **Secrets**: only SOPS ciphertext is committed; local/VPS plaintext `.env*`
+  stays gitignored and mode 600.
 - **Git**: no commit/push/tag/branch/reset/release unless requested; never
   write on `main`. On `develop`, write only for small chores defined in
   `docs/development/git-workflow.md` §0. `$speckit-orchestrate` gets one commit

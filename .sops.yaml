@@ -7,6 +7,12 @@
 # docs/development/sops-keys.md for the full key lifecycle (add, rotate,
 # offboard, recover).
 creation_rules:
+  - path_regex: local\.env\.enc$
+    # Shared local/sandbox values for `make env-local`. Add each developer's
+    # age1... key here (never a VPS or recovery key), then run
+    # `make env-updatekeys`. Local values must be sandbox-only.
+    age: >-
+      age1al7tv7lyqxnc5z0488f96wuj02mpq5aacz8ejtncg5l8v58cpq8qn9swem
   - path_regex: staging\.env\.enc$
     age: >-
       age1al7tv7lyqxnc5z0488f96wuj02mpq5aacz8ejtncg5l8v58cpq8qn9swem,

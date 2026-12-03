@@ -14,12 +14,18 @@ các file canonical được link ở từng bước.
 ## 2. Env local
 
 ```powershell
-make env-local          # copy .env.example -> .env, không ghi đè
+make env-local          # decrypt local.env.enc + .env.local -> .env
 make env-local-check    # so key với .env.example
 ```
 
-`.env` là per-dev, không commit. Giá trị mặc định dùng DB/RabbitMQ password
-`12345678`, Redis không password, provider tắt.
+`deployments/env/local.env.enc` là ciphertext SOPS chứa giá trị local dùng chung
+(sandbox-only): DB/RabbitMQ password `12345678`, Redis không password, provider
+sandbox nếu có. `.env` và `.env.local` (override riêng máy) đều gitignored.
+
+Chưa có age key: `make env-local` tạo `.env` từ `.env.example` với placeholder.
+Khi được cấp quyền ([`sops-keys.md`](sops-keys.md) §4.2), chạy
+`make env-local-refresh`. Sửa giá trị dùng chung: `make env-local-edit`; sửa
+riêng máy: thêm dòng vào `.env.local` rồi `make env-local-refresh`.
 
 ## 3. JWT keys
 
@@ -77,9 +83,9 @@ sh deployments/scripts/rotate-mtls-certs.sh "$(cd .. && pwd)/littlecafe-secrets/
 Sau đó thêm `GRPC_TLS_*` theo [`../operations/certificates.md`](../operations/certificates.md).
 Cert/key không commit, không đặt trong repo.
 
-## 7. Quyền đọc env staging/production
+## 7. Quyền đọc env local/staging/production
 
-Cần khi sửa env hoặc chạy tay với secret thật:
+Cần khi muốn dùng shared local env hoặc sửa env staging/production:
 
 ```powershell
 pwsh scripts/env/init-dev-key.ps1
@@ -90,6 +96,7 @@ Gửi lead public key `age1...` (không gửi private key); lead thêm vào
 
 ```powershell
 make env-verify
+make env-local-refresh
 ```
 
 Không tạo `.env.staging`/`.env.production` trên laptop; chỉ decrypt kiểm tra.
@@ -104,6 +111,8 @@ Quy trình đầy đủ: [`sops-keys.md`](sops-keys.md) §4.
 | Chạy 1 service trên host | `make run svc=commerce` |
 | Generate Wire/OpenAPI | `make generate` |
 | Xem OpenAPI docs | `make docs-preview` |
+| Refresh `.env` local | `make env-local` / `make env-local-refresh` |
+| Sửa shared local env | `make env-local-edit` |
 | Format `.env` local | `make env-local-format` |
 | Test | `make test`, `make test-race`, `make test-cover` |
 | Coverage gate | `make coverage-check` |
@@ -123,7 +132,8 @@ Quy trình đầy đủ: [`sops-keys.md`](sops-keys.md) §4.
 
 ## 10. Không commit
 
-`.env`, `jwt-*.pem`, cert/key, `keys.txt`/`*.agekey`, ciphertext plaintext.
+`.env`, `.env.local`, `.env.prev`, `jwt-*.pem`, cert/key, `keys.txt`/`*.agekey`,
+private key. Chỉ ciphertext `deployments/env/*.env.enc` được commit.
 
 ## 11. Đọc tiếp
 
@@ -144,4 +154,4 @@ Quy trình đầy đủ: [`sops-keys.md`](sops-keys.md) §4.
 - [ ] `make docker-infra-up` + `make generate` + `make test` + `make build-all`
 - [ ] `make docker-dev-up` + health/CORS
 - [ ] (Khi cần) mTLS local
-- [ ] (Khi cần) quyền đọc env staging/production + `make env-verify`
+- [ ] (Khi cần) quyền đọc env local/staging/production + `make env-verify` + `make env-local-refresh`

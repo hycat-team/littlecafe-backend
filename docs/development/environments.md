@@ -25,7 +25,7 @@ cập nhật env và age key: [`sops-keys.md`](sops-keys.md); policy mức dự 
 | --- | --- | --- |
 | Hằng số ứng dụng | `configs/base.yaml` hoặc `configs/<service>.yaml` | port, timeout, rate limit, batch size |
 | Host/endpoint khác theo môi trường | env hoặc Compose `environment` | `DB_HOST`, `REDIS_HOST`, `RABBITMQ_HOST` |
-| Secret | env ciphertext trong Git (staging/prod), `.env` local | DB password, provider key, key path |
+| Secret | env ciphertext trong Git (local/staging/prod) | DB password, provider key, key path |
 | Flag vận hành | env | `APP_MODE`, `SERVER_ENV`, `LOG_LEVEL`, `EMAIL_ENABLED` |
 | CORS frontend | `FRONTEND_ORIGINS` (CSV) | `https://a.example.com,https://b.example.com` |
 | Chỉ Compose dùng | Compose hoặc env | `TZ`, mount path, `APP_UID`/`APP_GID` |
@@ -53,17 +53,21 @@ cập nhật env và age key: [`sops-keys.md`](sops-keys.md); policy mức dự 
 - Env staging/production trong Git là ciphertext SOPS:
   `deployments/env/{staging,production}.env.enc`; không commit plaintext, private
   key age không nằm trong repo.
-- Local: `.env` riêng từng dev (gitignored) sinh từ `make env-local`; không chứa
-  secret thật nên không mã hóa.
-- Plaintext runtime chỉ trên VPS (`/opt/littlecafe/.env.production`,
-  `/opt/littlecafe-staging/.env.staging`, mode 600), do CD giải mã bằng
-  `deployments/scripts/apply-env.sh`; không sửa tay.
+- Local: `deployments/env/local.env.enc` là ciphertext SOPS chứa giá trị local
+  dùng chung (sandbox-only, không credential production). `make env-local` render
+  `.env` từ file này theo `.env.example`; `.env` và `.env.local` (override riêng
+  máy, ví dụ `CERTS_DIR`, `LOG_LEVEL`) đều gitignored, không sửa `.env` tay.
+- Plaintext runtime: `.env` mode 600 trên máy dev (sinh tự động bởi
+  `make env-local`); `/opt/littlecafe/.env.production` và
+  `/opt/littlecafe-staging/.env.staging` (mode 600) chỉ trên VPS, do CD giải mã
+  bằng `deployments/scripts/apply-env.sh`; không sửa tay.
 - `.env*.example` chỉ chứa placeholder; comment trong `.env*` viết tiếng Anh.
 - `.env.<env>.example` là template cho thứ tự key, section comment và blank line;
   `apply-env.sh` render `.env.<env>` theo template này. Comment/thứ tự trong
   `.enc` không điều khiển runtime.
-- `.env.example` là template cho `.env` local; chạy `make env-local-format` để
-  render lại order/comment mà không đổi value.
+- `.env.example` là template cho `.env` local (order/comment, placeholder);
+  `make env-local` render `.env` từ `local.env.enc` theo template này. Đổi
+  order/comment: sửa `.env.example` rồi chạy `make env-local-format`.
 - Vị trí secret trên VPS:
   - Production: `/opt/littlecafe-secrets/{certs,jwt,acme,age}` + `vercel.token`.
   - Staging: `/opt/littlecafe-staging-secrets/{certs,jwt,age}`.
