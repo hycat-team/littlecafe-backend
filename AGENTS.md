@@ -53,8 +53,8 @@
 - **Team**: 1 feature = 1 owner = 1 branch. `specs/<owner>-<NNN>-<slug>` on
   `feat/<slug>`; numbers per owner, slugs global. No `create-new-feature.ps1`, no
   `specs/registry.md`, no other feature's `specs/**`, and no shared file without
-  `plan.md`. `.agents/skills/**`, `.specify/**`, `scripts/speckit/**` are
-  lead-owned.
+  `plan.md`. `.agents/skills/**`, `.specify/**`, `scripts/speckit/**` change only
+  through a `chore/*` PR; feature branches must not edit them.
 - **Migrations**: one open feature per service; rebase `main`; never edit applied
   migrations; run on an empty DB and stay idempotent. Filenames use
   `YYYYMMDDHHMMSS_<slug>.sql`; create them with `make migrate-create` (never
