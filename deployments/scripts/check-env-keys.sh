@@ -2,16 +2,19 @@
 # Validate encrypted env files without decrypting them.
 #
 # Checks:
-# - every key documented in .env.<env>.example exists in the encrypted file;
+# - every key documented in the example file exists in the encrypted file;
 # - no unexpected extra keys (legacy keys are allowlisted until pruned);
 # - no CR bytes;
 # - SOPS metadata is present.
+#
+# The local env uses .env.example as its template; staging and production use
+# .env.<env>.example.
 #
 # Run from the repository root. No age key is required.
 set -eu
 
 ENV_DIR=${ENV_DIR:-deployments/env}
-ENVS=${ENVS:-"production staging"}
+ENVS=${ENVS:-"local production staging"}
 
 # Every key in the encrypted file must be documented in the example file.
 # Extra keys are rejected: prune leftovers before adding new ones.
@@ -29,7 +32,10 @@ trap 'rm -rf "$tmp"' EXIT
 status=0
 for env in $ENVS; do
   enc="${ENV_DIR}/${env}.env.enc"
-  example=".env.${env}.example"
+  case "$env" in
+    local) example=".env.example" ;;
+    *) example=".env.${env}.example" ;;
+  esac
 
   [ -f "$enc" ] || fail "missing encrypted file: $enc"
   [ -f "$example" ] || fail "missing example file: $example"

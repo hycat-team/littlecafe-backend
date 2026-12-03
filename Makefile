@@ -74,7 +74,7 @@ name := $(or $(name),$(NAME))
 SVC_REQ = $(if $(filter $(SVC),$(SERVICES)),,$(error This target requires svc=<$(SERVICES)> — e.g. make $@ svc=commerce))
 unexport SVC_REQ
 
-.PHONY: help install-tools install-goose wire wire-all buf-gen buf-lint openapi-gen openapi-lint asyncapi-lint openapi-check docs-build docs-preview error-codes-check contract-lint generate generate-check fmt fmt-check tidy tidy-check vet test test-race test-cover test-cover-html coverage-check lint check team-check team-list team-test build build-all run dev clean migrate-status migrate-up migrate-down migrate-create migrate-version docker-infra-up docker-dev-up docker-dev-stop docker-dev-down docker-prod-up docker-prod-stop docker-prod-down nginx-reload-local env-local env-local-check env-local-format env-edit env-updatekeys env-check env-verify env-sops-test
+.PHONY: help install-tools install-goose wire wire-all buf-gen buf-lint openapi-gen openapi-lint asyncapi-lint openapi-check docs-build docs-preview error-codes-check contract-lint generate generate-check fmt fmt-check tidy tidy-check vet test test-race test-cover test-cover-html coverage-check lint check team-check team-list team-test build build-all run dev clean migrate-status migrate-up migrate-down migrate-create migrate-version docker-infra-up docker-dev-up docker-dev-stop docker-dev-down docker-prod-up docker-prod-stop docker-prod-down nginx-reload-local env-local env-local-refresh env-local-check env-local-format env-local-edit env-edit env-updatekeys env-check env-verify env-sops-test
 
 help:
 	@echo "========================================================================"
@@ -86,6 +86,9 @@ help:
 	@echo "  make coverage-check : fail when business coverage is below $(COVER_MIN)%"
 	@echo "  make test-cover-html : generate HTML coverage report -> $(COVER_HTML)"
 	@echo "  make docs-preview : serve OpenAPI docs locally (127.0.0.1:$(DOCS_PORT))"
+	@echo "  make env-local  : create/refresh .env from the shared SOPS local env"
+	@echo "  make env-local-refresh : re-apply shared values + .env.local overrides"
+	@echo "  make env-local-edit : edit deployments/env/local.env.enc (SOPS)"
 	@echo "  make env-local-format : re-render .env in .env.example order/comments"
 	@echo "  make check      : full quality gate (fmt, tidy, vet, race tests, build, specs)"
 	@echo "  make team-check : validate the specs/<owner>-<NNN>-<slug> layout (strict)"
@@ -257,12 +260,10 @@ team-test:
 	@$(PWSH) -NoProfile -File scripts/speckit/tests/team-feature.tests.ps1
 
 env-local:
-	@if [ -f .env ]; then \
-		echo ".env already exists; leaving it untouched."; \
-	else \
-		cp .env.example .env; \
-		echo "Created .env from .env.example. Fill in local paths and provider sandbox keys."; \
-	fi
+	@SOPS_MODE=$(SOPS_MODE) sh deployments/scripts/local-env.sh
+
+env-local-refresh:
+	@SOPS_MODE=$(SOPS_MODE) sh deployments/scripts/local-env.sh --refresh
 
 env-local-check:
 	@sh scripts/env/check-local-env.sh
@@ -272,14 +273,19 @@ env-local-format:
 	@tmp=$$(mktemp); \
 		sh deployments/scripts/render-env.sh .env.example .env "$$tmp" || { rm -f "$$tmp"; exit 1; }; \
 		mv "$$tmp" .env; \
+		chmod 600 .env 2>/dev/null || true; \
+		sh deployments/scripts/merge-env-overlay.sh .env .env.local .env.example; \
 		sh scripts/env/check-local-env.sh
+
+env-local-edit:
+	@SOPS_MODE=$(SOPS_MODE) sh deployments/scripts/sops-run.sh edit deployments/env/local.env.enc
 
 env-edit:
 	@if [ -z "$(ENV)" ]; then echo "usage: make env-edit ENV=staging|production"; exit 64; fi
 	@SOPS_MODE=$(SOPS_MODE) sh deployments/scripts/sops-run.sh edit deployments/env/$(ENV).env.enc
 
 env-updatekeys:
-	@for env in production staging; do \
+	@for env in local production staging; do \
 		echo "Syncing recipients for $${env}..."; \
 		SOPS_MODE=$(SOPS_MODE) sh deployments/scripts/sops-run.sh updatekeys --yes --input-type dotenv deployments/env/$${env}.env.enc; \
 	done
@@ -288,7 +294,7 @@ env-check:
 	@sh deployments/scripts/check-env-keys.sh
 
 env-verify:
-	@for env in production staging; do \
+	@for env in local production staging; do \
 		SOPS_MODE=$(SOPS_MODE) sh deployments/scripts/sops-run.sh decrypt \
 			--input-type dotenv --output-type dotenv deployments/env/$${env}.env.enc >/dev/null \
 			&& echo "$${env}: decrypt OK"; \
@@ -296,6 +302,7 @@ env-verify:
 
 env-sops-test:
 	@SOPS_MODE=$(SOPS_MODE) sh deployments/scripts/tests/apply-env.tests.sh
+	@sh deployments/scripts/tests/merge-env-overlay.tests.sh
 
 lint: fmt-check vet
 

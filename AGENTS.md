@@ -53,8 +53,8 @@
 - **Team**: 1 feature = 1 owner = 1 branch. `specs/<owner>-<NNN>-<slug>` on
   `feat/<slug>`; numbers per owner, slugs global. No `create-new-feature.ps1`, no
   `specs/registry.md`, no other feature's `specs/**`, and no shared file without
-  `plan.md`. `.agents/skills/**`, `.specify/**`, `scripts/speckit/**` are
-  lead-owned.
+  `plan.md`. `.agents/skills/**`, `.specify/**`, `scripts/speckit/**` change only
+  through a `chore/*` PR; feature branches must not edit them.
 - **Migrations**: one open feature per service; rebase `main`; never edit applied
   migrations; run on an empty DB and stay idempotent. Filenames use
   `YYYYMMDDHHMMSS_<slug>.sql`; create them with `make migrate-create` (never
@@ -67,7 +67,8 @@
   other service-to-service surface changes; set `READY_FOR_BACKEND` only when
   contract, code, tests, and counted sync are complete. Record a no-change
   conclusion in `tasks.md` when the surface is unchanged.
-- **Secrets**: never commit; `.env.*` local/VPS mode 600.
+- **Secrets**: only SOPS ciphertext is committed; local/VPS plaintext `.env*`
+  stays gitignored and mode 600.
 - **Git**: no commit/push/tag/branch/reset/release unless requested; never
   write on `main`. On `develop`, write only for small chores defined in
   `docs/development/git-workflow.md` §0. `$speckit-orchestrate` gets one commit

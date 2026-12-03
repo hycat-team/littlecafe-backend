@@ -24,6 +24,14 @@ này giữ contract machine-readable, hướng dẫn implementation và vận h�
 | Core flows | [core-flows](system-design/core-flows.md) |
 | AI service | [ai-service](system-design/ai-service.md) |
 
+## Bắt đầu ở đâu
+
+| Vai trò | Đọc |
+|---|---|
+| Dev mới | [bootstrap](development/bootstrap.md) §1–§5 |
+| Cần quyền env | [sops-keys](development/sops-keys.md) §2 |
+| Reviewer/QA | [environments](development/environments.md), [deployment](operations/deployment.md) |
+
 ## Nguồn chuẩn theo chủ đề
 
 | Chủ đề | Canonical | Ghi chú |

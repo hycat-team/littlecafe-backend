@@ -22,8 +22,8 @@ Backend. Gate nằm trong [`gates.md`](gates.md); Git/release nằm trong
    một feature. Nếu cần làm chung, tách thành hai feature.
 2. **1 service = 1 feature đang mở** nếu feature tạo migration hoặc đổi
    `contracts/`.
-3. `.agents/skills/**`, `.specify/**`, `scripts/speckit/**` do lead sở hữu;
-   feature branch không sửa các path này.
+3. `.agents/skills/**`, `.specify/**`, `scripts/speckit/**` chỉ sửa qua PR
+   `chore/*`; feature branch không sửa các path này.
 
 ## 3. Định danh feature
 
@@ -190,11 +190,11 @@ Chỉ sửa khi `plan.md` khai báo và không feature đang mở nào khác s�
 | `services/<service>/**/wire_gen.go` | chỉ regen sau merge; không sửa tay |
 | `services/<service>/database/migrations/**` | một service một feature; rebase `main` trước |
 | `go.work`, `go.work.sum` | gộp PR nhỏ riêng nếu có thể |
-| `Makefile`, `.github/workflows/ci.yml` | lead sở hữu; PR `chore/*` |
+| `Makefile`, `.github/workflows/ci.yml` | PR `chore/*`; không sửa trong feature branch |
 | `shared/**` | chỉ thêm khi thật sự cross-cutting |
 | `docs/system-design/**` | cập nhật cùng feature nếu kiến trúc đổi |
-| `.agents/skills/**`, `.specify/**`, `scripts/speckit/**` | lead sở hữu; PR `chore/*`. Managed skills/templates giữ upstream |
-| `docs/development/speckit-overrides/**` | lead sở hữu; PR `chore/*`; delta-only cho managed skills |
+| `.agents/skills/**`, `.specify/**`, `scripts/speckit/**` | PR `chore/*`; không sửa trong feature branch. Managed skills/templates giữ upstream |
+| `docs/development/speckit-overrides/**` | PR `chore/*`; delta-only cho managed skills |
 
 ## 8. Migration
 
