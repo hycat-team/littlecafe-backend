@@ -25,10 +25,11 @@ winget install --id SecretsOPerationS.SOPS -e
 
 1. `make env-local` — chạy được ngay với placeholder.
 2. `pwsh scripts/env/init-dev-key.ps1` (Linux/macOS: `sh scripts/env/init-dev-key.sh`) → in ra `age1...`.
-3. Thêm `age1...` vào cả 3 rule trong `.sops.yaml` kèm comment tên; rule `local` không nhận key VPS/recovery.
-4. `make env-updatekeys` → commit/PR (1 reviewer) → sau merge: `make env-verify` → `make env-local-refresh`.
+3. Gửi `age1...` cho một thành viên đã có key của môi trường đó.
+4. Người đó thêm `age1...` vào rule trong `.sops.yaml` kèm comment tên (rule `local` không nhận key VPS/recovery), chạy `make env-updatekeys` → commit.
+5. Sau merge: `git pull` → `make env-verify` → `make env-local-refresh`.
 
-Sửa riêng máy: thêm dòng vào `.env.local` rồi `make env-local-refresh`. Lỗi: [`sops-keys.md`](sops-keys.md) §8.
+`make env-updatekeys` cần decrypt được file, nên người chạy phải đang giữ key của môi trường đó. Máy thứ hai của chính bạn thì tự thêm được. Sửa riêng máy: thêm dòng vào `.env.local` rồi `make env-local-refresh`. Lỗi: [`sops-keys.md`](sops-keys.md) §8.
 
 ## 3. JWT keys
 

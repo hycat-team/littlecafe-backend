@@ -21,12 +21,16 @@ Giá trị nào vào env: [`environments.md`](environments.md). Deploy/rollback:
 
 ## 2. Cấp quyền
 
+`make env-updatekeys` decrypt file để re-encrypt, nên người chạy phải đang giữ key
+của môi trường đó. Dev mới cần một người như vậy; máy thứ hai của chính bạn thì
+tự thêm được.
+
 | Bước | Làm |
 | --- | --- |
-| 1 | `pwsh scripts/env/init-dev-key.ps1` (Linux/macOS: `sh scripts/env/init-dev-key.sh`) → in ra `age1...` |
-| 2 | thêm `age1...` vào rule `local` + `staging` + `production` trong `.sops.yaml`, kèm comment tên; rule `local` không nhận key VPS/recovery |
-| 3 | `make env-updatekeys` → commit/PR (1 reviewer) |
-| 4 | sau merge: `git pull` → `make env-verify` → `make env-local-refresh` |
+| 1 | Dev mới: `pwsh scripts/env/init-dev-key.ps1` (Linux/macOS: `sh scripts/env/init-dev-key.sh`) → gửi handle + tên máy + `age1...` |
+| 2 | Người đang giữ key: thêm `age1...` vào rule tương ứng trong `.sops.yaml`, kèm comment tên; rule `local` không nhận key VPS/recovery |
+| 3 | Người đang giữ key: `make env-updatekeys` → commit/PR (1 reviewer) |
+| 4 | Dev mới: sau merge `git pull` → `make env-verify` → `make env-local-refresh` |
 
 | Key | Nơi lưu |
 | --- | --- |
