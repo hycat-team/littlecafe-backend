@@ -11,14 +11,20 @@ creation_rules:
     # Shared local/sandbox values for `make env-local`. Add each developer's
     # age1... key here (never a VPS or recovery key), then run
     # `make env-updatekeys`. Local values must be sandbox-only.
-    age: >-
-      age1al7tv7lyqxnc5z0488f96wuj02mpq5aacz8ejtncg5l8v58cpq8qn9swem
-  - path_regex: staging\.env\.enc$
+    # Recipients: dev, mavil.
     age: >-
       age1al7tv7lyqxnc5z0488f96wuj02mpq5aacz8ejtncg5l8v58cpq8qn9swem,
-      age1daklta2dy6d24m0exha2hzwj8q33fzw9k4c9gawwjkxxv6mpjpks4q6e4n
+      age1gg629hwk5lsvswgfardkklqcak8ff558kg3rf56xv3xmh0d9he6q5mlu8k
+  - path_regex: staging\.env\.enc$
+    # Recipients: dev, vps-staging, mavil.
+    age: >-
+      age1al7tv7lyqxnc5z0488f96wuj02mpq5aacz8ejtncg5l8v58cpq8qn9swem,
+      age1daklta2dy6d24m0exha2hzwj8q33fzw9k4c9gawwjkxxv6mpjpks4q6e4n,
+      age1gg629hwk5lsvswgfardkklqcak8ff558kg3rf56xv3xmh0d9he6q5mlu8k
   - path_regex: production\.env\.enc$
+    # Recipients: dev, vps-prod, recovery, mavil.
     age: >-
       age1al7tv7lyqxnc5z0488f96wuj02mpq5aacz8ejtncg5l8v58cpq8qn9swem,
       age1rtcgsn30cnls75glnwln8mg6ruxwcc6mpj00juwwsl9995wkkdjqqvfhhh,
-      age1ml40agxskst9rr5tln563sj6v7l3ajje9hrqnymejlfrrmgxwqusn54pd9
+      age1ml40agxskst9rr5tln563sj6v7l3ajje9hrqnymejlfrrmgxwqusn54pd9,
+      age1gg629hwk5lsvswgfardkklqcak8ff558kg3rf56xv3xmh0d9he6q5mlu8k
