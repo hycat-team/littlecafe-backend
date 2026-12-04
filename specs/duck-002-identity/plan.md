@@ -166,7 +166,6 @@ Các path sau là barrier-only; không đánh `[P]` và chỉ một worker/orche
 | `configs/base.yaml`, `configs/commerce.yaml`, `configs/platform.yaml` | Shared/service config |
 | `deployments/env/*.env.example` | Env contract |
 | `specs/duck-002-identity/{plan.md,tasks.md,meta.json,frontend-guide.md,backend-integration-guide.md,deferred.md}` | Orchestrator-owned |
-| `littlecafe-docs/api/error-codes.md`, `littlecafe-docs/business/decision-log.md` | Cross-repo docs |
 
 ## Phase 0: Outline & Research
 

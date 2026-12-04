@@ -93,7 +93,7 @@ Theo `contracts/openapi/components.yaml`: `type`, `title`, `status`, `detail?`, 
 - `RegistrationStatus`: `registrationId`, `status` (`PENDING|EXPIRED`), `maskedEmail`, `otpExpiresInSeconds`, `resendAvailableInSeconds`.
 - `ResetTokenResponse`: `resetToken`, `expiresInSeconds` (900).
 
-`202` for register has a status resource and `Location`. Forgot-password, resend-otp, Google unlink request are `202` actions without a status resource; they intentionally omit `Location` (documented convention exception).
+`202` for register has a status resource and `Location`. Forgot-password, resend-otp, Google unlink request are `202` actions without a status resource; they intentionally omit `Location` (documented convention exception). `Location` is returned only when the created resource has a GET-by-id route; `POST /role-grants` and `POST /account-invites` return the created resource in the body without `Location`.
 
 ### Google BFF note
 
@@ -129,7 +129,7 @@ BFF owns OAuth state/PKCE and redirect. Backend validates `redirectUri` against 
 | Method | Path | Auth | Request | Success | Errors |
 |---|---|---|---|---|---|
 | GET | `/role-grants` | Admin/Manager | `branchId?,role?,accountId?,page,limit` | `200 AdminPage<RoleGrant>` | 401, 403 |
-| POST | `/role-grants` | Admin/Manager | `GrantRoleRequest` | `201 RoleGrant` + Location | 400, 401, 403, 404, 409 |
+| POST | `/role-grants` | Admin/Manager | `GrantRoleRequest` | `201 RoleGrant` | 400, 401, 403, 404, 409 |
 | POST | `/role-grants/{grantId}/revoke` | Admin/Manager | `{reason?}` | `200 RoleGrant` | 401, 403, 404, 409 |
 | GET | `/branches` | Public/Admin | `includeDisabled?,cursor,limit` | `200 CursorPage<Branch>` | 400, 403 |
 | GET | `/branches/{branchId}` | Public/Manager/Admin | – | `200 Branch` | 404 |
@@ -172,7 +172,7 @@ BFF owns OAuth state/PKCE and redirect. Backend validates `redirectUri` against 
 
 | Method | Path | Auth | Request | Success | Errors |
 |---|---|---|---|---|---|
-| POST | `/account-invites` | Admin/Manager | `CreateAccountInviteRequest` | `201 AccountInvite` + Location | 400, 401, 403, 404, 409 |
+| POST | `/account-invites` | Admin/Manager | `CreateAccountInviteRequest` | `201 AccountInvite` | 400, 401, 403, 404, 409 |
 | GET | `/account-invites` | Admin/Manager | `status?,branchId?,email?,page,limit` | `200 AdminPage<AccountInvite>` | 401, 403 |
 | POST | `/account-invites/{inviteId}/revoke` | Admin/Manager | – | `200 AccountInvite` | 401, 403, 404, 409 |
 | POST | `/account-invites/{inviteId}/resend` | Admin/Manager | – | `200 AccountInvite` | 401, 403, 404, 409, 429 |
@@ -225,6 +225,8 @@ Auth endpoints use OTP cooldown/one-time tokens instead of idempotency keys. Mis
 | `IDENTITY_0012` | 409 | Invite không thể resend |
 | `IDENTITY_0013` | 409 | Phone bắt buộc trước khi tạo Child |
 | `IDENTITY_0014` | 400 | Reset token không hợp lệ/hết hạn |
+
+OpenAPI `x-error-codes` is the canonical registry; this table is the feature mapping.
 
 Auth 401, generic 403, validation 400, rate limit 429, internal 500, dependency 503 không gắn code.
 

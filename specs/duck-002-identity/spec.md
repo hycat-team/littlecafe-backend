@@ -379,6 +379,6 @@ Admin quản lý account: tìm kiếm, xem, disable/enable, thu hồi phiên. M�
 - Account deletion/pseudonymization chưa làm trong feature này; sẽ mở feature sau khi Wallet/Order có kiểm tra nghĩa vụ tài chính.
 - Web/mobile dùng mô hình phiên phía server; credential dài hạn không được trả cho browser/app client.
 - Các quyết định nguồn: `DEC-013`, `DEC-014`, `DEC-021`, `DEC-025`, `SR-001`, `SR-009`; các thay đổi chi tiết OTP/phone/invite được ghi trong feature này.
-- Mã lỗi nghiệp vụ Identity sẽ được đăng ký trong registry mã lỗi của dự án trước khi dùng.
+- Mã lỗi nghiệp vụ Identity được khai báo trong OpenAPI `x-error-codes` trước khi dùng; không cập nhật registry thủ công trong docs repo.
 - Thời gian nghiệp vụ dùng `Asia/Ho_Chi_Minh`; định danh dùng định danh ổn định.
 - Các module Order/Wallet/Activity/AI sẽ dùng khả năng tra cứu tối thiểu của Identity (account summary, branch, GuardianLink, child snapshot, email contact); chưa triển khai consumer ngoài phạm vi Identity.

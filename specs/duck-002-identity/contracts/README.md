@@ -11,7 +11,7 @@
 | HTTP | `contracts/openapi/components.yaml` + `generated.gen.go` | Commerce/Identity |
 | Events | `contracts/asyncapi/asyncapi.yaml` | Commerce (producer), Platform (consumer) |
 | gRPC read | `contracts/proto/identity/v1/identity.proto` | Commerce/Identity |
-| Error codes | `littlecafe-docs/api/error-codes.md` | Commerce/Identity |
+| Error codes | `contracts/openapi/components.yaml` (`x-error-codes`) | Commerce/Identity |
 
 ## Conventions
 

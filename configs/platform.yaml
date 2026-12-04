@@ -9,3 +9,12 @@ email:
     sender_name: LittleCafe
     sender_email: no-reply@littlecafe.kids
     reply_to: ""
+
+notification:
+    identity_queue: platform.notification.identity
+    identity_dlq: platform.notification.identity.dlq
+    identity_grpc_address: ${IDENTITY_GRPC_ADDRESS:-localhost:9090}
+    identity_grpc_timeout_seconds: ${NOTIFICATION_IDENTITY_GRPC_TIMEOUT_SECONDS:-5}
+    email_send_timeout_seconds: ${NOTIFICATION_EMAIL_SEND_TIMEOUT_SECONDS:-10}
+    web_base_url: ${NOTIFICATION_WEB_BASE_URL:-http://localhost:3000}
+    accept_invite_path: /account-invites/accept

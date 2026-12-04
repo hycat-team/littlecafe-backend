@@ -26,12 +26,12 @@
 
 **Purpose**: Freeze contracts, config and cross-repo decisions before code.
 
-- [ ] T001 Update canonical HTTP contract with Identity paths/schemas in `contracts/openapi/components.yaml`
-- [ ] T002 Add four Identity notification events and schemas to `contracts/asyncapi/asyncapi.yaml`
-- [ ] T003 Add Identity read service proto in `contracts/proto/identity/v1/identity.proto`
-- [ ] T004 Register `IDENTITY_0001..0014` in `../littlecafe-docs/api/error-codes.md` and record team decisions in `../littlecafe-docs/business/decision-log.md`
-- [ ] T005 Add config keys in `configs/base.yaml`, `configs/commerce.yaml`, `configs/platform.yaml`, `deployments/env/local.env.example`, `deployments/env/staging.env.example`, `deployments/env/production.env.example`
-- [ ] T006 Run `make openapi-gen` and `make buf-gen`; commit generated `contracts/openapi/generated.gen.go` and `contracts/proto/identity/v1/*.pb.go` (orchestrator barrier)
+- [x] T001 Update canonical HTTP contract with Identity paths/schemas in `contracts/openapi/components.yaml`
+- [x] T002 Add four Identity notification events and schemas to `contracts/asyncapi/asyncapi.yaml`
+- [x] T003 Add Identity read service proto in `contracts/proto/identity/v1/identity.proto`
+- [x] T004 Declare `IDENTITY_0001..0014` in OpenAPI `x-error-codes`; do not update the docs error-code registry or decision log
+- [x] T005 Add config keys in `configs/base.yaml`, `configs/commerce.yaml`, `configs/platform.yaml`, `deployments/env/local.env.example`, `deployments/env/staging.env.example`, `deployments/env/production.env.example`
+- [x] T006 Run `make openapi-gen` and `make buf-gen`; commit generated `contracts/openapi/generated.gen.go` and `contracts/proto/identity/v1/*.pb.go` (orchestrator barrier)
 
 ---
 
@@ -233,7 +233,7 @@
 ### Tests for User Story 7
 
 - [ ] T089 [US7] Add admin account use case tests in `services/commerce/internal/modules/identity/application/usecase/admin_account_uc_test.go`
-- [ ] T090 [P] [US7] Add gRPC server tests in `services/commerce/internal/modules/identity/presentation/grpc/server_test.go`
+- [ ] T090 [P] [US7] Add gRPC server tests in `services/commerce/internal/modules/identity/presentation/grpc/server_test.go` covering missing/invalid JWT and missing/revoked GuardianLink for `GetChildProfile`
 
 ### Implementation for User Story 7
 
@@ -241,7 +241,7 @@
 - [ ] T092 [US7] Implement admin account handler in `services/commerce/internal/modules/identity/presentation/handler/admin_account_handler.go`
 - [ ] T093 [US7] Add admin account routes in `services/commerce/internal/modules/identity/presentation/router/admin_account_router.go`
 - [ ] T094 [US7] Add module read contracts for Order/Wallet in `services/commerce/internal/modules/identity/presentation/contract/account_reader.go` and `.../branch_reader.go`
-- [ ] T095 [US7] Implement Identity gRPC server in `services/commerce/internal/modules/identity/presentation/grpc/server.go`
+- [ ] T095 [US7] Implement Identity gRPC server in `services/commerce/internal/modules/identity/presentation/grpc/server.go`; `GetChildProfile` MUST validate `x-littlecafe-jwt` subject has an active GuardianLink and return `PERMISSION_DENIED` otherwise
 - [ ] T096 [US7] Add gRPC transport mapper in `services/commerce/contract/identity/transport/mapper.go`
 - [ ] T097 [US7] Register Identity gRPC service in `services/commerce/internal/di/providers.go` and `services/commerce/internal/bootstrap/grpc.go`
 - [ ] T098 [US7] Add US7 messages/audit details in `services/commerce/internal/modules/identity/presentation/locales/vi.json`, `.../locales/en.json`, `.../application/usecase/audit_helper.go`

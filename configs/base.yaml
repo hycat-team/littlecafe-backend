@@ -22,6 +22,8 @@ database:
     migrate_on_start: ${DB_MIGRATE_ON_START:-false}
 jwt:
     algorithm: ES256
+    issuer: ${JWT_ISSUER:-littlecafe}
+    audience: ${JWT_AUDIENCE:-littlecafe-api}
     public_key_file: ${JWT_PUBLIC_KEY:-}
 
 logger:

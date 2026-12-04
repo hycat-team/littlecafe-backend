@@ -147,7 +147,7 @@ message GetAccountAuthStateRequest { string account_id = 1; }
 - User-scoped reads forward JWT via metadata `x-littlecafe-jwt`; Identity validates subject where applicable.
 - Owner/GuardianLink checks:
   - `CheckGuardianLink` validates IDs; caller (Experience) owns assignment check.
-  - `GetChildProfile` caller MUST have a legitimate user/assignment context; Identity returns minimal snapshot.
+  - `GetChildProfile` MUST require metadata `x-littlecafe-jwt` whose subject has an active GuardianLink to the child; otherwise return `PERMISSION_DENIED`. Staff/assignment access uses participant data inside Experience, not this RPC.
 - `GetAccountContact`/`GetAccountInviteContact`/`GetRegistrationContact`: internal service-only, not exposed to end users.
 - `GetAccountAuthState`: internal service-only.
 - No RPC returns password, refresh token, OTP, reset token, or audit history.
