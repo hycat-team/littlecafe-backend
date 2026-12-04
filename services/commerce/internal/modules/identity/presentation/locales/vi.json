@@ -1,0 +1,16 @@
+{
+    "identity.error.email_already_registered": "Email đã được đăng ký.",
+    "identity.error.role_branch_invalid": "Vai trò hoặc chi nhánh không hợp lệ với vai trò được cấp.",
+    "identity.error.last_admin": "Không thể thu hồi hoặc vô hiệu hóa Admin đang hoạt động cuối cùng.",
+    "identity.error.branch_disabled": "Chi nhánh đang tạm ngừng hoạt động.",
+    "identity.error.grant_conflict": "Tài khoản đã có quyền này tại chi nhánh.",
+    "identity.error.guardian_link_conflict": "Guardian đã được liên kết với trẻ này.",
+    "identity.error.invite_invalid": "Lời mời không hợp lệ, đã hết hạn hoặc đã được sử dụng.",
+    "identity.error.invite_email_mismatch": "Email đăng nhập không khớp với email được mời.",
+    "identity.error.google_conflict": "Tài khoản Google này đã được liên kết với tài khoản khác.",
+    "identity.error.google_unlink_requires_password": "Cần có mật khẩu trước khi bỏ liên kết Google.",
+    "identity.error.otp_invalid": "Mã OTP không hợp lệ, đã hết hạn hoặc đã hết lượt nhập.",
+    "identity.error.invite_not_resendable": "Chỉ có thể gửi lại lời mời đang chờ và còn hiệu lực.",
+    "identity.error.guardian_phone_required": "Vui lòng cập nhật số điện thoại trước khi tạo hồ sơ trẻ.",
+    "identity.error.reset_token_invalid": "Mã đặt lại mật khẩu không hợp lệ, đã dùng hoặc đã hết hạn."
+}

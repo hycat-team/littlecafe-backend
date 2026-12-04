@@ -41,30 +41,30 @@
 
 **CRITICAL**: No user story work starts until this phase is complete.
 
-- [ ] T007 Add `GUARDIAN`, `STAFF`, `MANAGER`, `ADMIN` and remove legacy `USER` in `shared/domain/constants/roleslug/roleslug.go`; update `shared/domain/constants/roleslug/roleslug_test.go`
-- [ ] T008 Change JWT claims to `roles[{role,branchId?}]` + `ver`, validate `iss/aud` in `shared/pkg/utils/jwtutils/claims.go`; update `shared/pkg/utils/jwtutils/claims_test.go`
-- [ ] T009 Add role/branch context helpers in `shared/pkg/utils/contextutils/key.go` and `shared/pkg/utils/contextutils/user.go`; update `shared/pkg/utils/contextutils/user_test.go`
-- [ ] T010 Implement `Handle`, `OptionalHandle`, `RolesAuthorize`, `BranchAuthorize` in `shared/presentation/middleware/auth.go` and `shared/presentation/middleware/authorize.go`; add tests
-- [ ] T011 Add DB-backed audit recorder in `shared/infrastructure/audit/db_recorder.go`; add `shared/infrastructure/audit/db_recorder_test.go`
-- [ ] T012 Add business-error `WithCode` helper in `shared/application/constants/apperror/error.go`; update `shared/application/constants/apperror/error_test.go`
-- [ ] T013 Add one-time `TakeRaw`/GETDEL semantics to `shared/infrastructure/caching/cache_service.go` and `shared/infrastructure/caching/redis_cache_service.go`; add tests
-- [ ] T014 Add Identity i18n bundle and registration in `services/commerce/internal/modules/identity/presentation/locales/vi.json`, `services/commerce/internal/modules/identity/presentation/locales/en.json`, `services/commerce/internal/modules/identity/presentation/locales/messages.go`
-- [ ] T015 Create Commerce migration `services/commerce/database/migrations/<YYYYMMDDHHMMSS>_identity_core.sql` with schema `identity` and all tables/indexes from `data-model.md`
-- [ ] T016 Add domain constants and entities in `services/commerce/internal/modules/identity/domain/constants/` and `services/commerce/internal/modules/identity/domain/entities/` with status/gender/role check values and UUIDv7 fields
-- [ ] T017 Add repository interfaces in `services/commerce/internal/modules/identity/domain/repositories/` for Account, AccountIdentity, Branch, RoleGrant, ChildProfile, GuardianLink, RefreshSession, AccountInvite
-- [ ] T018 Implement GORM repositories in `services/commerce/internal/modules/identity/infrastructure/persistence/` including partial-unique active queries and transaction-aware `GetDB(ctx)`
-- [ ] T019 Add list/filter/pagination helpers for accounts, grants, invites, children in `services/commerce/internal/modules/identity/infrastructure/persistence/pagination.go`
-- [ ] T020 Add Identity config and validation in `services/commerce/internal/config/config.go` and `services/commerce/internal/config/config_test.go` (TTL, OTP, invite, cookie, redirect allowlist)
-- [ ] T021 Add auth-state cache port/adapter in `services/commerce/internal/modules/identity/application/ports/auth_state.go` and `services/commerce/internal/modules/identity/infrastructure/caching/auth_state_redis.go`
-- [ ] T022 Add OTP/registration/reset store ports/adapters in `services/commerce/internal/modules/identity/application/ports/otp.go`, `.../infrastructure/caching/otp_redis.go`, `.../infrastructure/caching/registration_redis.go`
-- [ ] T023 Add token service using existing ES256/refresh utilities in `services/commerce/internal/modules/identity/application/ports/token.go` and `services/commerce/internal/modules/identity/infrastructure/security/token_service.go`
-- [ ] T024 Add Identity application errors and base mappers in `services/commerce/internal/modules/identity/application/errors/errors.go` and `services/commerce/internal/modules/identity/application/mapper/`
-- [ ] T025 Add Commerce DI providers for Identity repositories/adapters in `services/commerce/internal/di/providers.go` (or existing provider file) and regenerate `services/commerce/internal/di/wire_gen.go`
-- [ ] T026 Create Platform migration `services/platform/database/migrations/<YYYYMMDDHHMMSS>_notification_identity.sql` with schema `notification` and tables/indexes
-- [ ] T027 Add Platform notification entities/repositories in `services/platform/internal/modules/notification/domain/entities/`, `.../domain/repositories/`, `.../infrastructure/persistence/`
-- [ ] T028 Add Platform notification config/DI in `services/platform/internal/config/config.go`, `services/platform/internal/config/config_test.go`, `services/platform/internal/di/providers.go`
-- [ ] T029 Add Commerce migration/repository integration test in `services/commerce/internal/modules/identity/infrastructure/persistence/identity_repo_integration_test.go` (env-gated Postgres)
-- [ ] T030 Add Platform notification repository integration test in `services/platform/internal/modules/notification/infrastructure/persistence/notification_repo_integration_test.go` (env-gated Postgres)
+- [x] T007 Add `GUARDIAN`, `STAFF`, `MANAGER`, `ADMIN` and remove legacy `USER` in `shared/domain/constants/roleslug/roleslug.go`; update `shared/domain/constants/roleslug/roleslug_test.go`
+- [x] T008 Change JWT claims to `roles[{role,branchId?}]` + `ver`, validate `iss/aud` in `shared/pkg/utils/jwtutils/claims.go`; update `shared/pkg/utils/jwtutils/claims_test.go`
+- [x] T009 Add role/branch context helpers in `shared/pkg/utils/contextutils/key.go` and `shared/pkg/utils/contextutils/user.go`; update `shared/pkg/utils/contextutils/user_test.go`
+- [x] T010 Implement `Handle`, `OptionalHandle`, `RolesAuthorize`, `BranchAuthorize` in `shared/presentation/middleware/auth.go` and `shared/presentation/middleware/authorize.go`; add tests
+- [x] T011 Add DB-backed audit recorder in `shared/infrastructure/audit/db_recorder.go`; add `shared/infrastructure/audit/db_recorder_test.go`
+- [x] T012 Add business-error `WithCode` helper in `shared/application/constants/apperror/error.go`; update `shared/application/constants/apperror/error_test.go`
+- [x] T013 Add one-time `TakeRaw`/GETDEL semantics to `shared/infrastructure/caching/cache_service.go` and `shared/infrastructure/caching/redis_cache_service.go`; add tests
+- [x] T014 Add Identity i18n bundle and registration in `services/commerce/internal/modules/identity/presentation/locales/vi.json`, `services/commerce/internal/modules/identity/presentation/locales/en.json`, `services/commerce/internal/modules/identity/presentation/locales/messages.go`
+- [x] T015 Create Commerce migration `services/commerce/database/migrations/<YYYYMMDDHHMMSS>_identity_core.sql` with schema `identity` and all tables/indexes from `data-model.md`
+- [x] T016 Add domain constants and entities in `services/commerce/internal/modules/identity/domain/constants/` and `services/commerce/internal/modules/identity/domain/entities/` with status/gender/role check values and UUIDv7 fields
+- [x] T017 Add repository interfaces in `services/commerce/internal/modules/identity/domain/repositories/` for Account, AccountIdentity, Branch, RoleGrant, ChildProfile, GuardianLink, RefreshSession, AccountInvite
+- [x] T018 Implement GORM repositories in `services/commerce/internal/modules/identity/infrastructure/persistence/` including partial-unique active queries and transaction-aware `GetDB(ctx)`
+- [x] T019 Add list/filter/pagination helpers for accounts, grants, invites, children in `services/commerce/internal/modules/identity/infrastructure/persistence/pagination.go`
+- [x] T020 Add Identity config and validation in `services/commerce/internal/config/config.go` and `services/commerce/internal/config/config_test.go` (TTL, OTP, invite, cookie, redirect allowlist)
+- [x] T021 Add auth-state cache port/adapter in `services/commerce/internal/modules/identity/application/ports/auth_state.go` and `services/commerce/internal/modules/identity/infrastructure/caching/auth_state_redis.go`
+- [x] T022 Add OTP/registration/reset store ports/adapters in `services/commerce/internal/modules/identity/application/ports/otp.go`, `.../infrastructure/caching/otp_redis.go`, `.../infrastructure/caching/registration_redis.go`
+- [x] T023 Add token service using existing ES256/refresh utilities in `services/commerce/internal/modules/identity/application/ports/token.go` and `services/commerce/internal/modules/identity/infrastructure/security/token_service.go`
+- [x] T024 Add Identity application errors and base mappers in `services/commerce/internal/modules/identity/application/errors/errors.go` and `services/commerce/internal/modules/identity/application/mapper/`
+- [x] T025 Add Commerce DI providers for Identity repositories/adapters in `services/commerce/internal/di/providers.go` (or existing provider file) and regenerate `services/commerce/internal/di/wire_gen.go`
+- [x] T026 Create Platform migration `services/platform/database/migrations/<YYYYMMDDHHMMSS>_notification_identity.sql` with schema `notification` and tables/indexes
+- [x] T027 Add Platform notification entities/repositories in `services/platform/internal/modules/notification/domain/entities/`, `.../domain/repositories/`, `.../infrastructure/persistence/`
+- [x] T028 Add Platform notification config/DI in `services/platform/internal/config/config.go`, `services/platform/internal/config/config_test.go`, `services/platform/internal/di/providers.go`
+- [x] T029 Add Commerce migration/repository integration test in `services/commerce/internal/modules/identity/infrastructure/persistence/identity_repo_integration_test.go` (env-gated Postgres)
+- [x] T030 Add Platform notification repository integration test in `services/platform/internal/modules/notification/infrastructure/persistence/notification_repo_integration_test.go` (env-gated Postgres)
 
 **Checkpoint**: Foundation ready; migrations, shared auth, repositories and config compile.
 

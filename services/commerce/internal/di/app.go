@@ -10,8 +10,10 @@ import (
 // the shared infrastructure providers.
 func newSharedConfig(cfg *commerceconfig.Config) *sharedconfig.Config { return &cfg.Config }
 
-// newModuleRouters starts empty until a reviewed business contract is implemented.
-func newModuleRouters() []bootstrap.ModuleRouter { return nil }
+// newModuleRouters starts empty until a reviewed business contract is
+// implemented. The Identity dependency graph is requested so Wire builds and
+// validates it before handlers and routes exist.
+func newModuleRouters(_ *IdentityDeps) []bootstrap.ModuleRouter { return nil }
 
 // newModuleWorkers starts empty until an AsyncAPI event contract is approved.
 func newModuleWorkers() []bootstrap.ModuleWorker { return nil }

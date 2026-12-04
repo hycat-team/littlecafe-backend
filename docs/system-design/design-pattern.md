@@ -215,7 +215,7 @@ Hai cơ chế Redis, chọn theo ngữ nghĩa (không gộp "cho nhất quán"):
 | `errorutils` | `ToAppError`, `WrapError`, `FilterStackTraceArray`, `PrimaryStackFrame` |
 | `numberutils` | `FormatBytes` |
 | `sliceutils` | `IndexBy`, `UniqueUUIDs`, `UniqueAndSortStrings`, ... |
-| `jwtutils` | `ValidateTokenES256`, load EC public key (verify dùng chung; signer ES256 nằm ở Commerce, module Identity `infrastructure/security/jwtsigner`) |
+| `jwtutils` | `ValidateTokenES256`, load EC public key (verify dùng chung; signer ES256 nằm ở Commerce, module Identity `infrastructure/security/token_service.go`) |
 | `cryptoutils` | `Encrypt`/`Decrypt` AES-GCM |
 | `timeutils` | `BusinessLocation`, `FormatAPI`, `GetNow` (Asia/Ho_Chi_Minh) |
 

@@ -14,6 +14,9 @@ type ICacheService interface {
 	Set(ctx context.Context, key string, value interface{}, ttl time.Duration) error
 	// GetRaw retrieves a raw string value (no unmarshaling).
 	GetRaw(ctx context.Context, key string) (string, error)
+	// TakeRaw atomically retrieves and deletes a raw string value. Exactly one
+	// concurrent caller observes the value; the rest get ErrKeyNotFound.
+	TakeRaw(ctx context.Context, key string) (string, error)
 	// SetRaw stores a raw string value with TTL (no marshaling).
 	SetRaw(ctx context.Context, key string, value string, ttl time.Duration) error
 	// Del removes one or more keys.

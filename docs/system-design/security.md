@@ -17,9 +17,8 @@ Tài liệu này mô tả các cơ chế bảo mật đang có trong code và c�
 
 ### 1.3 Access token ES256
 
-- Ký ES256 ở Commerce (module Identity) (`services/commerce/internal/modules/identity/infrastructure/security/jwtsigner`), verify ở `shared/pkg/utils/jwtutils` (`LoadECDSAPublicKey`, `ValidateTokenES256`). **Chỉ Commerce giữ private key** (`signing.private_key_file` trong `configs/commerce.yaml`, bắt buộc ở production theo `Config.Validate`); service khác chỉ nạp public key (`jwt.public_key_file`, bắt buộc ở production theo `validateConfig`).
+- Ký ES256 ở Commerce (module Identity) (`services/commerce/internal/modules/identity/infrastructure/security/token_service.go`), verify ở `shared/pkg/utils/jwtutils` (`LoadECDSAPublicKey`, `ValidateTokenES256`). **Chỉ Commerce giữ private key** (`signing.private_key_file` trong `configs/commerce.yaml`, bắt buộc ở production theo `Config.Validate`); service khác chỉ nạp public key (`jwt.public_key_file`, bắt buộc ở production theo `validateConfig`).
 - Claims: `sub` (user UUID), `email`, `roles` (array `{role, branchId?}`), `branchId` (nếu có role branch-scoped), `ver`, `type`, `iss`, `aud`, `exp`, `iat`, `jti`.
-- Ghi chú: code scaffold hiện tại còn dùng claim `role_slug` và role `USER`; migration sang `roles` array/4 role thuộc phase implementation.
 - `ValidateTokenES256` chặn sai thuật toán (phải đúng `ES256`) và sai token type; lỗi trả `apperror.ErrInvalidAccessToken`/`ErrUnexpectedSigningToken`.
 
 ### 1.4 Refresh token
@@ -67,4 +66,4 @@ Tài liệu này mô tả các cơ chế bảo mật đang có trong code và c�
 
 - Rotation/revoke/reuse detection cho refresh token (thuộc feature Identity).
 - Middleware xác thực/authorization thực tế cho route nghiệp vụ (chưa có route nghiệp vụ).
-- Test bảo mật: `shared` có test cho AES-GCM (`cryptoutils`); Identity có test cho Argon2id, refresh token và ES256 signer (`infrastructure/security/{passwordutils,tokenutils,jwtsigner}`); `shared/pkg/utils/jwtutils` chưa có test.
+- Test bảo mật: `shared` có test cho AES-GCM (`cryptoutils`) và verify JWT (`shared/pkg/utils/jwtutils/claims_test.go`); Identity có test cho Argon2id, refresh token và ES256 signer (`infrastructure/security/{passwordutils,tokenutils,token_service.go}`).

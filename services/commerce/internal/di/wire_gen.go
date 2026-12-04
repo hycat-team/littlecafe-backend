@@ -9,7 +9,9 @@ package di
 import (
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/bootstrap"
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/config"
+	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/infrastructure/persistence"
 	"github.com/hycat-team/littlecafe-backend/shared/application/usecase"
+	"github.com/hycat-team/littlecafe-backend/shared/infrastructure/caching"
 	"github.com/hycat-team/littlecafe-backend/shared/infrastructure/db"
 	"github.com/hycat-team/littlecafe-backend/shared/infrastructure/messaging"
 	"github.com/hycat-team/littlecafe-backend/shared/pkg/logger"
@@ -22,14 +24,40 @@ import (
 // added only with an approved contract and workflow specification.
 func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, error) {
 	configConfig := newSharedConfig(cfg)
-	v := newModuleRouters()
-	engine := bootstrap.NewRouter(configConfig, log, v)
-	v2 := newGRPCRegistrars()
-	server, err := bootstrap.NewGRPCServer(v2)
+	gormDB, err := db.NewPostgresConnection(configConfig, log)
 	if err != nil {
 		return nil, err
 	}
-	gormDB, err := db.NewPostgresConnection(configConfig, log)
+	accountRepository := persistence.NewAccountRepository(gormDB)
+	accountIdentityRepository := persistence.NewAccountIdentityRepository(gormDB)
+	accountInviteRepository := persistence.NewAccountInviteRepository(gormDB)
+	branchRepository := persistence.NewBranchRepository(gormDB)
+	childProfileRepository := persistence.NewChildProfileRepository(gormDB)
+	guardianLinkRepository := persistence.NewGuardianLinkRepository(gormDB)
+	roleGrantRepository := persistence.NewRoleGrantRepository(gormDB)
+	refreshSessionRepository := persistence.NewRefreshSessionRepository(gormDB)
+	client, err := caching.NewRedisConnection(configConfig, log)
+	if err != nil {
+		return nil, err
+	}
+	iCacheService := caching.NewRedisCacheService(client)
+	authStateStore := newAuthStateStore(iCacheService, cfg)
+	otpStore := newOTPStore(iCacheService, cfg)
+	registrationStore := newRegistrationStore(iCacheService, cfg)
+	passwordResetStore := newPasswordResetStore(iCacheService, cfg)
+	privateKey, err := newSigningPrivateKey(cfg)
+	if err != nil {
+		return nil, err
+	}
+	tokenService, err := newTokenService(cfg, privateKey)
+	if err != nil {
+		return nil, err
+	}
+	identityDeps := newIdentityDeps(accountRepository, accountIdentityRepository, accountInviteRepository, branchRepository, childProfileRepository, guardianLinkRepository, roleGrantRepository, refreshSessionRepository, authStateStore, otpStore, registrationStore, passwordResetStore, tokenService)
+	v := newModuleRouters(identityDeps)
+	engine := bootstrap.NewRouter(configConfig, log, v)
+	v2 := newGRPCRegistrars()
+	server, err := bootstrap.NewGRPCServer(v2)
 	if err != nil {
 		return nil, err
 	}

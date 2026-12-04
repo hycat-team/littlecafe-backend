@@ -13,8 +13,13 @@ func newSharedConfig(cfg *platformconfig.Config) *sharedconfig.Config { return &
 // newModuleRouters starts empty until a reviewed business contract is implemented.
 func newModuleRouters() []bootstrap.ModuleRouter { return nil }
 
-// newModuleWorkers starts empty until an AsyncAPI event contract is approved.
-func newModuleWorkers() []bootstrap.ModuleWorker { return nil }
+// newModuleWorkers builds the module workers. The Notification consumer is
+// registered in a later phase; taking its dependencies now keeps the Wire graph
+// complete and ready for that registration.
+func newModuleWorkers(deps *NotificationDeps) []bootstrap.ModuleWorker {
+	_ = deps
+	return nil
+}
 
 // newGRPCRegistrars keeps the gRPC host healthy without publishing a fake RPC.
 func newGRPCRegistrars() []bootstrap.GRPCServerRegistrar { return nil }

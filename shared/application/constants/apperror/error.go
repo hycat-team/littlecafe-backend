@@ -81,6 +81,18 @@ func (e *Error) WithStackTrace(stackTrace any) Error {
 	return res
 }
 
+// WithCode returns a copy carrying a registered business error code. Codes use
+// the PREFIX_NNNN registry format; infrastructure and generic errors stay
+// code-less (design-pattern §1.7). A nil receiver returns nil.
+func (e *Error) WithCode(code string) *Error {
+	if e == nil {
+		return nil
+	}
+	res := *e
+	res.Code = strings.TrimSpace(code)
+	return &res
+}
+
 func (e *Error) Is(target error) bool {
 	if e == nil || target == nil {
 		return false
