@@ -1,0 +1,11 @@
+{
+  "owner": "mavil",
+  "number": 1,
+  "slug": "drink-ordering",
+  "branch": "feat/drink-ordering",
+  "kind": "feat",
+  "status": "open",
+  "services": ["commerce"],
+  "description": "Drink ordering (WF-002)",
+  "opened_at": "2026-12-04"
+}
