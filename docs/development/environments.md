@@ -37,9 +37,35 @@ Deploy/rollback: [`../operations/deployment.md`](../operations/deployment.md). P
 Thêm hoặc đổi một setting:
 
 1. Phân loại theo bảng trên.
-2. Hằng số → sửa `configs/`; env/secret → example + ciphertext theo [`sops-keys.md`](sops-keys.md) §4.
-3. Cập nhật Compose/CI nếu đổi `environment`, `ports`, `volumes`, `command`, `user`.
-4. Chạy `docker compose config` cho cả 3 môi trường và `make env-check`.
+2. Hằng số/policy → literal trong `configs/`; chỉ secret hoặc giá trị thực sự khác môi trường mới dùng env.
+3. Env mới phải thêm vào đúng section trong cả 3 file `deployments/env/<env>.env.example`; không append cuối file.
+4. `.env.enc` chỉ sửa qua SOPS: decrypt → chèn đúng vị trí → encrypt; không chỉnh ciphertext bằng tay.
+5. Cập nhật Compose/CI nếu đổi `environment`, `ports`, `volumes`, `command`, `user`.
+6. Chạy `docker compose config` cho cả 3 môi trường và `make env-check`.
+
+### Cấu trúc file env
+
+- Thứ tự section canonical: Runtime → Config paths → Postgres bootstrap → Database →
+  Redis → RabbitMQ → JWT → Identity → Google → Email → Notification → Payment →
+  Cloudinary.
+- `deployments/env/<env>.env.example` là template thứ tự chuẩn; `.env.enc` phải
+  có cùng thứ tự key. `make env-check` fail khi thiếu, thừa, trùng hoặc sai thứ tự.
+- Không append key mới vào cuối. Key thuộc section nào phải nằm trong section đó.
+- Không đưa TTL, timeout, limit hoặc policy giống nhau ở mọi môi trường vào env;
+  các giá trị đó thuộc `configs/`.
+
+Lệnh env:
+
+| Lệnh | Việc |
+| --- | --- |
+| `make env-local` / `env-local-refresh` | giải mã local và merge `.env.local` vào `.env` |
+| `make env-decrypt` | giải mã cả 3 môi trường ra `.env`, `.env.staging`, `.env.production` |
+| `make env-decrypt ENV=staging` | giải mã một môi trường |
+| `make env-encrypt ENV=staging` | mã hóa `.env.staging` trở lại `staging.env.enc` |
+| `make env-edit ENV=local\|staging\|production` | mở SOPS editor |
+| `make env-check` | kiểm tra thiếu/thừa/trùng/sai thứ tự/CR/SOPS metadata |
+| `make env-verify` | báo môi trường nào máy hiện tại giải mã được |
+
 
 ## 3. Secret ở đâu
 

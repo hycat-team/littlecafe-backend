@@ -3,6 +3,7 @@ package di
 import (
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/bootstrap"
 	commerceconfig "github.com/hycat-team/littlecafe-backend/services/commerce/internal/config"
+	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/presentation/router"
 	sharedconfig "github.com/hycat-team/littlecafe-backend/shared/config"
 )
 
@@ -10,10 +11,10 @@ import (
 // the shared infrastructure providers.
 func newSharedConfig(cfg *commerceconfig.Config) *sharedconfig.Config { return &cfg.Config }
 
-// newModuleRouters starts empty until a reviewed business contract is
-// implemented. The Identity dependency graph is requested so Wire builds and
-// validates it before handlers and routes exist.
-func newModuleRouters(_ *IdentityDeps) []bootstrap.ModuleRouter { return nil }
+// newModuleRouters mounts the reviewed US1 Identity routes on the API group.
+func newModuleRouters(identity *router.AuthRouter) []bootstrap.ModuleRouter {
+	return []bootstrap.ModuleRouter{identity}
+}
 
 // newModuleWorkers starts empty until an AsyncAPI event contract is approved.
 func newModuleWorkers() []bootstrap.ModuleWorker { return nil }

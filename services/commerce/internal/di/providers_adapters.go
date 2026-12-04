@@ -10,14 +10,16 @@ import (
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/application/ports"
 	domainrepositories "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/domain/repositories"
 	identitycaching "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/infrastructure/caching"
+	identityoauth "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/infrastructure/oauth"
 	identitypersistence "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/infrastructure/persistence"
 	identitysecurity "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/infrastructure/security"
+	appaudit "github.com/hycat-team/littlecafe-backend/shared/application/audit"
+	sharedrepos "github.com/hycat-team/littlecafe-backend/shared/domain/repositories"
 	sharedcaching "github.com/hycat-team/littlecafe-backend/shared/infrastructure/caching"
 )
 
-// IdentityDeps groups the Identity module's persistence, cache and token
-// adapters. Use cases and handlers join this struct when they are implemented;
-// for now it makes Wire construct and validate the foundational graph.
+// IdentityDeps groups the Identity module's persistence, cache, security and
+// audit adapters consumed by the US1 use cases.
 type IdentityDeps struct {
 	Accounts          domainrepositories.AccountRepository
 	AccountIdentities domainrepositories.AccountIdentityRepository
@@ -33,12 +35,20 @@ type IdentityDeps struct {
 	Registrations  ports.RegistrationStore
 	PasswordResets ports.PasswordResetStore
 
-	Tokens ports.TokenService
+	Tokens       ports.TokenService
+	Hasher       ports.PasswordHasher
+	OTPGenerator ports.OTPGenerator
+	OAuth        ports.OAuthProvider
+
+	UnitOfWork sharedrepos.IUnitOfWork
+	Outbox     sharedrepos.OutboxRepository
+	Audit      appaudit.Recorder
 }
 
-// IdentityProviderSet supplies everything IdentityDeps needs. Cache TTLs are
-// converted here so Wire never has to resolve a bare time.Duration.
-var IdentityProviderSet = wire.NewSet(
+// identityAdapterSet supplies the persistence, cache, security and audit
+// adapters. Cache TTLs are converted here so Wire never resolves a bare
+// time.Duration.
+var identityAdapterSet = wire.NewSet(
 	identitypersistence.NewAccountRepository,
 	identitypersistence.NewAccountIdentityRepository,
 	identitypersistence.NewAccountInviteRepository,
@@ -51,9 +61,12 @@ var IdentityProviderSet = wire.NewSet(
 	newOTPStore,
 	newRegistrationStore,
 	newPasswordResetStore,
+	identitysecurity.NewPasswordHasher,
+	identitysecurity.NewOTPGenerator,
+	newGoogleOAuthProvider,
 	newSigningPrivateKey,
 	newTokenService,
-	newIdentityDeps,
+	wire.Struct(new(IdentityDeps), "*"),
 )
 
 func newAuthStateStore(cache sharedcaching.ICacheService, cfg *commerceconfig.Config) ports.AuthStateStore {
@@ -62,12 +75,7 @@ func newAuthStateStore(cache sharedcaching.ICacheService, cfg *commerceconfig.Co
 }
 
 func newOTPStore(cache sharedcaching.ICacheService, cfg *commerceconfig.Config) ports.OTPStore {
-	return identitycaching.NewOTPRedisStore(cache, ports.OTPPolicy{
-		Length:         cfg.Identity.OTP.Length,
-		TTL:            time.Duration(cfg.Identity.OTP.TTLSeconds) * time.Second,
-		ResendCooldown: time.Duration(cfg.Identity.OTP.ResendCooldownSeconds) * time.Second,
-		MaxAttempts:    cfg.Identity.OTP.MaxAttempts,
-	})
+	return identitycaching.NewOTPRedisStore(cache, identityOTPPolicy(cfg))
 }
 
 func newRegistrationStore(cache sharedcaching.ICacheService, cfg *commerceconfig.Config) ports.RegistrationStore {
@@ -78,6 +86,10 @@ func newRegistrationStore(cache sharedcaching.ICacheService, cfg *commerceconfig
 func newPasswordResetStore(cache sharedcaching.ICacheService, cfg *commerceconfig.Config) ports.PasswordResetStore {
 	ttl := time.Duration(cfg.Identity.PasswordReset.TokenTTLSeconds) * time.Second
 	return identitycaching.NewPasswordResetRedisStore(cache, ttl)
+}
+
+func newGoogleOAuthProvider(cfg *commerceconfig.Config) ports.OAuthProvider {
+	return identityoauth.NewGoogleProvider(cfg)
 }
 
 // newSigningPrivateKey loads the ES256 key that only Commerce holds.
@@ -95,36 +107,4 @@ func newTokenService(cfg *commerceconfig.Config, privateKey *ecdsa.PrivateKey) (
 		AccessTokenTTL:  time.Duration(cfg.Identity.AccessTokenTTLSeconds) * time.Second,
 		RefreshTokenTTL: time.Duration(cfg.Identity.RefreshTokenTTLSeconds) * time.Second,
 	})
-}
-
-func newIdentityDeps(
-	accounts domainrepositories.AccountRepository,
-	accountIdentities domainrepositories.AccountIdentityRepository,
-	accountInvites domainrepositories.AccountInviteRepository,
-	branches domainrepositories.BranchRepository,
-	childProfiles domainrepositories.ChildProfileRepository,
-	guardianLinks domainrepositories.GuardianLinkRepository,
-	roleGrants domainrepositories.RoleGrantRepository,
-	refreshSessions domainrepositories.RefreshSessionRepository,
-	authState ports.AuthStateStore,
-	otp ports.OTPStore,
-	registrations ports.RegistrationStore,
-	passwordResets ports.PasswordResetStore,
-	tokens ports.TokenService,
-) *IdentityDeps {
-	return &IdentityDeps{
-		Accounts:          accounts,
-		AccountIdentities: accountIdentities,
-		AccountInvites:    accountInvites,
-		Branches:          branches,
-		ChildProfiles:     childProfiles,
-		GuardianLinks:     guardianLinks,
-		RoleGrants:        roleGrants,
-		RefreshSessions:   refreshSessions,
-		AuthState:         authState,
-		OTP:               otp,
-		Registrations:     registrations,
-		PasswordResets:    passwordResets,
-		Tokens:            tokens,
-	}
 }

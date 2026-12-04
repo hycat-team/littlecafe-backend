@@ -289,9 +289,9 @@ type ConfirmForgotPasswordOtpRequest struct {
 
 // ConfirmRegistrationOtpRequest defines model for ConfirmRegistrationOtpRequest.
 type ConfirmRegistrationOtpRequest struct {
-	Email          *openapi_types.Email `json:"email,omitempty"`
-	OtpCode        string               `json:"otpCode"`
-	RegistrationId *openapi_types.UUID  `json:"registrationId,omitempty"`
+	Email          *string             `binding:"omitempty,email" json:"email,omitempty"`
+	OtpCode        string              `binding:"required,numeric,len=6" json:"otpCode"`
+	RegistrationId *openapi_types.UUID `json:"registrationId,omitempty"`
 	union          json.RawMessage
 }
 
@@ -351,13 +351,13 @@ type Gender string
 
 // GoogleExchangeRequest defines model for GoogleExchangeRequest.
 type GoogleExchangeRequest struct {
-	Code        string `json:"code"`
-	RedirectUri string `json:"redirectUri"`
+	Code        string `binding:"required" json:"code"`
+	RedirectUri string `binding:"required,url" json:"redirectUri"`
 }
 
 // GoogleUnlinkConfirmRequest defines model for GoogleUnlinkConfirmRequest.
 type GoogleUnlinkConfirmRequest struct {
-	OtpCode string `json:"otpCode"`
+	OtpCode string `binding:"required,numeric,len=6" json:"otpCode"`
 }
 
 // GrantRoleRequest defines model for GrantRoleRequest.
@@ -398,8 +398,8 @@ type GuardianLinkSummary struct {
 
 // LoginRequest defines model for LoginRequest.
 type LoginRequest struct {
-	Email    openapi_types.Email `json:"email"`
-	Password string              `json:"password"`
+	Email    string `binding:"required,email" json:"email"`
+	Password string `binding:"required" json:"password"`
 }
 
 // LogoutRequest defines model for LogoutRequest.
@@ -447,12 +447,12 @@ type RegisterAccepted struct {
 
 // RegisterRequest defines model for RegisterRequest.
 type RegisterRequest struct {
-	DisplayName string              `json:"displayName"`
-	Email       openapi_types.Email `json:"email"`
+	DisplayName string `binding:"required,min=2,nfcmax=100" json:"displayName"`
+	Email       string `binding:"required,email,max=254" json:"email"`
 
 	// Password Existing password strength validator applies.
-	Password string `json:"password"`
-	Phone    string `json:"phone"`
+	Password string `binding:"required,min=8,max=128,password_complexity" json:"password"`
+	Phone    string `binding:"required" json:"phone"`
 }
 
 // RegistrationState defines model for RegistrationState.
@@ -474,8 +474,8 @@ type ResendForgotPasswordOtpRequest struct {
 
 // ResendRegistrationOtpRequest defines model for ResendRegistrationOtpRequest.
 type ResendRegistrationOtpRequest struct {
-	Email          *openapi_types.Email `json:"email,omitempty"`
-	RegistrationId *openapi_types.UUID  `json:"registrationId,omitempty"`
+	Email          *string             `binding:"omitempty,email" json:"email,omitempty"`
+	RegistrationId *openapi_types.UUID `json:"registrationId,omitempty"`
 	union          json.RawMessage
 }
 
@@ -582,8 +582,11 @@ type UpdateChildRequest struct {
 
 // UpdateProfileRequest defines model for UpdateProfileRequest.
 type UpdateProfileRequest struct {
-	DisplayName *string `json:"displayName,omitempty"`
-	Phone       *string `json:"phone"`
+	// DisplayName Omit or null to keep the current value.
+	DisplayName *string `binding:"omitempty,min=2,nfcmax=100" json:"displayName,omitempty"`
+
+	// Phone Omit or null to keep the current value. Send an empty string to clear the phone number; any other value must match the pattern.
+	Phone *string `json:"phone"`
 }
 
 // ValidationErrorItem defines model for ValidationErrorItem.
@@ -2939,7 +2942,14 @@ type TooManyRequestsApplicationProblemPlusJSONResponse struct {
 	Headers TooManyRequestsResponseHeaders
 }
 
-type UnauthorizedApplicationProblemPlusJSONResponse ProblemDetails
+type UnauthorizedResponseHeaders struct {
+	WWWAuthenticate string
+}
+type UnauthorizedApplicationProblemPlusJSONResponse struct {
+	Body ProblemDetails
+
+	Headers UnauthorizedResponseHeaders
+}
 
 type ListAccountInvitesRequestObject struct {
 	Params ListAccountInvitesParams
@@ -2978,9 +2988,10 @@ type ListAccountInvites401ApplicationProblemPlusJSONResponse struct {
 
 func (response ListAccountInvites401ApplicationProblemPlusJSONResponse) VisitListAccountInvitesResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type ListAccountInvites403ApplicationProblemPlusJSONResponse struct {
@@ -3042,9 +3053,10 @@ type CreateAccountInvite401ApplicationProblemPlusJSONResponse struct {
 
 func (response CreateAccountInvite401ApplicationProblemPlusJSONResponse) VisitCreateAccountInviteResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type CreateAccountInvite403ApplicationProblemPlusJSONResponse struct {
@@ -3127,9 +3139,10 @@ type AcceptAccountInvite401ApplicationProblemPlusJSONResponse struct {
 
 func (response AcceptAccountInvite401ApplicationProblemPlusJSONResponse) VisitAcceptAccountInviteResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type AcceptAccountInvite403ApplicationProblemPlusJSONResponse struct {
@@ -3202,9 +3215,10 @@ type ResendAccountInvite401ApplicationProblemPlusJSONResponse struct {
 
 func (response ResendAccountInvite401ApplicationProblemPlusJSONResponse) VisitResendAccountInviteResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type ResendAccountInvite403ApplicationProblemPlusJSONResponse struct {
@@ -3292,9 +3306,10 @@ type RevokeAccountInvite401ApplicationProblemPlusJSONResponse struct {
 
 func (response RevokeAccountInvite401ApplicationProblemPlusJSONResponse) VisitRevokeAccountInviteResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type RevokeAccountInvite403ApplicationProblemPlusJSONResponse struct {
@@ -3367,9 +3382,10 @@ type ListAccounts401ApplicationProblemPlusJSONResponse struct {
 
 func (response ListAccounts401ApplicationProblemPlusJSONResponse) VisitListAccountsResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type ListAccounts403ApplicationProblemPlusJSONResponse struct {
@@ -3418,9 +3434,10 @@ type GetMyAccount401ApplicationProblemPlusJSONResponse struct {
 
 func (response GetMyAccount401ApplicationProblemPlusJSONResponse) VisitGetMyAccountResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type UpdateMyAccountRequestObject struct {
@@ -3470,9 +3487,10 @@ type UpdateMyAccount401ApplicationProblemPlusJSONResponse struct {
 
 func (response UpdateMyAccount401ApplicationProblemPlusJSONResponse) VisitUpdateMyAccountResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type GetAccountRequestObject struct {
@@ -3511,9 +3529,10 @@ type GetAccount401ApplicationProblemPlusJSONResponse struct {
 
 func (response GetAccount401ApplicationProblemPlusJSONResponse) VisitGetAccountResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type GetAccount403ApplicationProblemPlusJSONResponse struct {
@@ -3575,9 +3594,10 @@ type DisableAccount401ApplicationProblemPlusJSONResponse struct {
 
 func (response DisableAccount401ApplicationProblemPlusJSONResponse) VisitDisableAccountResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type DisableAccount403ApplicationProblemPlusJSONResponse struct {
@@ -3650,9 +3670,10 @@ type EnableAccount401ApplicationProblemPlusJSONResponse struct {
 
 func (response EnableAccount401ApplicationProblemPlusJSONResponse) VisitEnableAccountResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type EnableAccount403ApplicationProblemPlusJSONResponse struct {
@@ -3700,9 +3721,10 @@ type RevokeAccountSessions401ApplicationProblemPlusJSONResponse struct {
 
 func (response RevokeAccountSessions401ApplicationProblemPlusJSONResponse) VisitRevokeAccountSessionsResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type RevokeAccountSessions403ApplicationProblemPlusJSONResponse struct {
@@ -3765,9 +3787,10 @@ type ListAccountRoleGrants401ApplicationProblemPlusJSONResponse struct {
 
 func (response ListAccountRoleGrants401ApplicationProblemPlusJSONResponse) VisitListAccountRoleGrantsResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type ListAccountRoleGrants403ApplicationProblemPlusJSONResponse struct {
@@ -3834,9 +3857,10 @@ type ChangePassword401ApplicationProblemPlusJSONResponse struct {
 
 func (response ChangePassword401ApplicationProblemPlusJSONResponse) VisitChangePasswordResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type ChangePassword403ApplicationProblemPlusJSONResponse struct {
@@ -4055,9 +4079,10 @@ type GoogleExchange401ApplicationProblemPlusJSONResponse struct {
 
 func (response GoogleExchange401ApplicationProblemPlusJSONResponse) VisitGoogleExchangeResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type GoogleExchange409ApplicationProblemPlusJSONResponse struct {
@@ -4118,9 +4143,10 @@ type LinkGoogle401ApplicationProblemPlusJSONResponse struct {
 
 func (response LinkGoogle401ApplicationProblemPlusJSONResponse) VisitLinkGoogleResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type LinkGoogle403ApplicationProblemPlusJSONResponse struct {
@@ -4198,9 +4224,10 @@ type ConfirmGoogleUnlink401ApplicationProblemPlusJSONResponse struct {
 
 func (response ConfirmGoogleUnlink401ApplicationProblemPlusJSONResponse) VisitConfirmGoogleUnlinkResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type ConfirmGoogleUnlink403ApplicationProblemPlusJSONResponse struct {
@@ -4255,9 +4282,10 @@ type RequestGoogleUnlink401ApplicationProblemPlusJSONResponse struct {
 
 func (response RequestGoogleUnlink401ApplicationProblemPlusJSONResponse) VisitRequestGoogleUnlinkResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type RequestGoogleUnlink403ApplicationProblemPlusJSONResponse struct {
@@ -4333,9 +4361,10 @@ type Login401ApplicationProblemPlusJSONResponse struct {
 
 func (response Login401ApplicationProblemPlusJSONResponse) VisitLoginResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type Login403ApplicationProblemPlusJSONResponse struct {
@@ -4386,9 +4415,10 @@ type Logout401ApplicationProblemPlusJSONResponse struct {
 
 func (response Logout401ApplicationProblemPlusJSONResponse) VisitLogoutResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type LogoutAllRequestObject struct {
@@ -4412,9 +4442,10 @@ type LogoutAll401ApplicationProblemPlusJSONResponse struct {
 
 func (response LogoutAll401ApplicationProblemPlusJSONResponse) VisitLogoutAllResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type RefreshSessionRequestObject struct {
@@ -4453,9 +4484,10 @@ type RefreshSession401ApplicationProblemPlusJSONResponse struct {
 
 func (response RefreshSession401ApplicationProblemPlusJSONResponse) VisitRefreshSessionResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type RefreshSession403ApplicationProblemPlusJSONResponse struct {
@@ -4887,9 +4919,10 @@ type CreateBranch401ApplicationProblemPlusJSONResponse struct {
 
 func (response CreateBranch401ApplicationProblemPlusJSONResponse) VisitCreateBranchResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type CreateBranch403ApplicationProblemPlusJSONResponse struct {
@@ -5004,9 +5037,10 @@ type UpdateBranch401ApplicationProblemPlusJSONResponse struct {
 
 func (response UpdateBranch401ApplicationProblemPlusJSONResponse) VisitUpdateBranchResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type UpdateBranch403ApplicationProblemPlusJSONResponse struct {
@@ -5069,9 +5103,10 @@ type DisableBranch401ApplicationProblemPlusJSONResponse struct {
 
 func (response DisableBranch401ApplicationProblemPlusJSONResponse) VisitDisableBranchResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type DisableBranch403ApplicationProblemPlusJSONResponse struct {
@@ -5144,9 +5179,10 @@ type EnableBranch401ApplicationProblemPlusJSONResponse struct {
 
 func (response EnableBranch401ApplicationProblemPlusJSONResponse) VisitEnableBranchResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type EnableBranch403ApplicationProblemPlusJSONResponse struct {
@@ -5208,9 +5244,10 @@ type ListChildren401ApplicationProblemPlusJSONResponse struct {
 
 func (response ListChildren401ApplicationProblemPlusJSONResponse) VisitListChildrenResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type ListChildren403ApplicationProblemPlusJSONResponse struct {
@@ -5274,9 +5311,10 @@ type CreateChild401ApplicationProblemPlusJSONResponse struct {
 
 func (response CreateChild401ApplicationProblemPlusJSONResponse) VisitCreateChildResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type CreateChild403ApplicationProblemPlusJSONResponse struct {
@@ -5337,9 +5375,10 @@ type GetChild401ApplicationProblemPlusJSONResponse struct {
 
 func (response GetChild401ApplicationProblemPlusJSONResponse) VisitGetChildResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type GetChild403ApplicationProblemPlusJSONResponse struct {
@@ -5413,9 +5452,10 @@ type UpdateChild401ApplicationProblemPlusJSONResponse struct {
 
 func (response UpdateChild401ApplicationProblemPlusJSONResponse) VisitUpdateChildResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type UpdateChild403ApplicationProblemPlusJSONResponse struct {
@@ -5476,9 +5516,10 @@ type CreateGuardianInvite401ApplicationProblemPlusJSONResponse struct {
 
 func (response CreateGuardianInvite401ApplicationProblemPlusJSONResponse) VisitCreateGuardianInviteResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type CreateGuardianInvite403ApplicationProblemPlusJSONResponse struct {
@@ -5542,9 +5583,10 @@ type RevokeGuardianLink401ApplicationProblemPlusJSONResponse struct {
 
 func (response RevokeGuardianLink401ApplicationProblemPlusJSONResponse) VisitRevokeGuardianLinkResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type RevokeGuardianLink403ApplicationProblemPlusJSONResponse struct {
@@ -5616,9 +5658,10 @@ type AcceptGuardianInvite401ApplicationProblemPlusJSONResponse struct {
 
 func (response AcceptGuardianInvite401ApplicationProblemPlusJSONResponse) VisitAcceptGuardianInviteResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type AcceptGuardianInvite403ApplicationProblemPlusJSONResponse struct {
@@ -5706,9 +5749,10 @@ type ListRoleGrants401ApplicationProblemPlusJSONResponse struct {
 
 func (response ListRoleGrants401ApplicationProblemPlusJSONResponse) VisitListRoleGrantsResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type ListRoleGrants403ApplicationProblemPlusJSONResponse struct {
@@ -5770,9 +5814,10 @@ type GrantRole401ApplicationProblemPlusJSONResponse struct {
 
 func (response GrantRole401ApplicationProblemPlusJSONResponse) VisitGrantRoleResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type GrantRole403ApplicationProblemPlusJSONResponse struct {
@@ -5846,9 +5891,10 @@ type RevokeRoleGrant401ApplicationProblemPlusJSONResponse struct {
 
 func (response RevokeRoleGrant401ApplicationProblemPlusJSONResponse) VisitRevokeRoleGrantResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
 
-	return json.NewEncoder(w).Encode(response)
+	return json.NewEncoder(w).Encode(response.Body)
 }
 
 type RevokeRoleGrant403ApplicationProblemPlusJSONResponse struct {

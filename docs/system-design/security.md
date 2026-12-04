@@ -18,7 +18,8 @@ Tài liệu này mô tả các cơ chế bảo mật đang có trong code và c�
 ### 1.3 Access token ES256
 
 - Ký ES256 ở Commerce (module Identity) (`services/commerce/internal/modules/identity/infrastructure/security/token_service.go`), verify ở `shared/pkg/utils/jwtutils` (`LoadECDSAPublicKey`, `ValidateTokenES256`). **Chỉ Commerce giữ private key** (`signing.private_key_file` trong `configs/commerce.yaml`, bắt buộc ở production theo `Config.Validate`); service khác chỉ nạp public key (`jwt.public_key_file`, bắt buộc ở production theo `validateConfig`).
-- Claims: `sub` (user UUID), `email`, `roles` (array `{role, branchId?}`), `branchId` (nếu có role branch-scoped), `ver`, `type`, `iss`, `aud`, `exp`, `iat`, `jti`.
+- Claims: `sub` (user UUID), `email`, `roles` (array `{role, branchId?}`), `ver`, `type`, `iss`, `aud`, `exp`, `iat`, `jti`.
+- Branch là request-scoped, không phải claim toàn cục: `BranchAuthorize` đọc branch từ route/query/body, kiểm tra active grant rồi set `CtxBranchId`. Một account có thể có nhiều branch grant.
 - `ValidateTokenES256` chặn sai thuật toán (phải đúng `ES256`) và sai token type; lỗi trả `apperror.ErrInvalidAccessToken`/`ErrUnexpectedSigningToken`.
 
 ### 1.4 Refresh token
@@ -58,7 +59,9 @@ Tài liệu này mô tả các cơ chế bảo mật đang có trong code và c�
 - Lỗi trả `application/problem+json` theo RFC 9457 kèm `code` (khi có), `traceId`, `errors` — xem `design-pattern.md` §1.
 - `traceId` lấy từ `X-Trace-ID` do Nginx sinh (`$request_id`). Gọi trực tiếp service không qua Nginx thì header trống và `traceId` rỗng.
 - Access token ưu tiên `Authorization: Bearer`; fallback cookie `access_token`. Refresh token dùng cookie `refresh_token`; cả hai `HttpOnly`, `Secure`, `SameSite=Lax`.
-- CORS allowlist theo `FRONTEND_ORIGINS`, `Access-Control-Allow-Credentials: true`; production không dùng wildcard. Expose `Content-Language`, `X-Trace-ID`, `RateLimit-*`, `Retry-After`, `Deprecation`, `Sunset`, `Location`.
+- Access-token 401: missing credentials return `WWW-Authenticate: Bearer`; invalid, expired or revoked tokens return `WWW-Authenticate: Bearer error="invalid_token"`. The client refreshes once, retries once, and logs out if refresh fails. It must not refresh on plain `Bearer` or `403`.
+- Auth middleware verify JWT local bằng public key; token version/status check qua Redis `identity:auth_state:<id>`, cache miss gọi gRPC `GetAccountAuthState`; Redis và gRPC cùng lỗi trả `503` fail closed. Commerce dùng Redis + DB fallback.
+- CORS allowlist theo `FRONTEND_ORIGINS`, `Access-Control-Allow-Credentials: true`; production không dùng wildcard. Expose `Content-Language`, `X-Trace-ID`, `WWW-Authenticate`, `RateLimit-*`, `Retry-After`, `Deprecation`, `Sunset`, `Location`.
 - Mutation quan trọng yêu cầu `Idempotency-Key` (xem `littlecafe-docs/api/conventions.md` và `design-pattern.md` §17). Thiếu key → `400`; đang xử lý/payload khác → `409`; Redis lỗi → `503` fail closed.
 - Rate limit: shield theo IP dùng Redis token bucket (`RateLimitMiddleware`), quota nghiệp vụ và login/OTP dùng Redis fixed-window (`IRateLimiter`); cả hai fail-open khi Redis lỗi, Nginx `limit_req` là shield ở biên. Response trả `X-RateLimit-Limit/Remaining/Reset`; `429` trả `Retry-After` (giây).
 

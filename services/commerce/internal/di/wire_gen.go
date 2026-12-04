@@ -10,7 +10,10 @@ import (
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/bootstrap"
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/config"
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/infrastructure/persistence"
+	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/infrastructure/security"
+	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/presentation/router"
 	"github.com/hycat-team/littlecafe-backend/shared/application/usecase"
+	"github.com/hycat-team/littlecafe-backend/shared/infrastructure/audit"
 	"github.com/hycat-team/littlecafe-backend/shared/infrastructure/caching"
 	"github.com/hycat-team/littlecafe-backend/shared/infrastructure/db"
 	"github.com/hycat-team/littlecafe-backend/shared/infrastructure/messaging"
@@ -53,15 +56,65 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 	if err != nil {
 		return nil, err
 	}
-	identityDeps := newIdentityDeps(accountRepository, accountIdentityRepository, accountInviteRepository, branchRepository, childProfileRepository, guardianLinkRepository, roleGrantRepository, refreshSessionRepository, authStateStore, otpStore, registrationStore, passwordResetStore, tokenService)
-	v := newModuleRouters(identityDeps)
+	passwordHasher := security.NewPasswordHasher()
+	otpGenerator := security.NewOTPGenerator()
+	oAuthProvider := newGoogleOAuthProvider(cfg)
+	iUnitOfWork := db.NewGormUnitOfWork(gormDB)
+	outboxRepository := messaging.NewOutboxRepository(gormDB)
+	logRecorder := audit.NewLogRecorder(configConfig, log)
+	identityDeps := &IdentityDeps{
+		Accounts:          accountRepository,
+		AccountIdentities: accountIdentityRepository,
+		AccountInvites:    accountInviteRepository,
+		Branches:          branchRepository,
+		ChildProfiles:     childProfileRepository,
+		GuardianLinks:     guardianLinkRepository,
+		RoleGrants:        roleGrantRepository,
+		RefreshSessions:   refreshSessionRepository,
+		AuthState:         authStateStore,
+		OTP:               otpStore,
+		Registrations:     registrationStore,
+		PasswordResets:    passwordResetStore,
+		Tokens:            tokenService,
+		Hasher:            passwordHasher,
+		OTPGenerator:      otpGenerator,
+		OAuth:             oAuthProvider,
+		UnitOfWork:        iUnitOfWork,
+		Outbox:            outboxRepository,
+		Audit:             logRecorder,
+	}
+	registerUseCase, err := newRegisterUseCase(cfg, identityDeps)
+	if err != nil {
+		return nil, err
+	}
+	loginUseCase, err := newLoginUseCase(identityDeps)
+	if err != nil {
+		return nil, err
+	}
+	googleUseCase, err := newGoogleUseCase(cfg, identityDeps)
+	if err != nil {
+		return nil, err
+	}
+	meUseCase, err := newMeUseCase(identityDeps)
+	if err != nil {
+		return nil, err
+	}
+	authCookieWriter := newAuthCookieWriter(cfg)
+	handler := newIdentityHandler(registerUseCase, loginUseCase, googleUseCase, meUseCase, authCookieWriter)
+	publicKey, err := newSigningPublicKey(cfg)
+	if err != nil {
+		return nil, err
+	}
+	stateChecker := newAuthStateChecker(identityDeps)
+	authMiddleware := newAuthMiddleware(cfg, publicKey, stateChecker)
+	authRouter := router.NewAuthRouter(handler, authMiddleware)
+	v := newModuleRouters(authRouter)
 	engine := bootstrap.NewRouter(configConfig, log, v)
 	v2 := newGRPCRegistrars()
 	server, err := bootstrap.NewGRPCServer(v2)
 	if err != nil {
 		return nil, err
 	}
-	outboxRepository := messaging.NewOutboxRepository(gormDB)
 	rabbitMQClient, err := messaging.NewRabbitMQClient(configConfig, log, outboxRepository)
 	if err != nil {
 		return nil, err

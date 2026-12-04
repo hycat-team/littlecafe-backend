@@ -12,5 +12,13 @@
     "identity.error.otp_invalid": "Mã OTP không hợp lệ, đã hết hạn hoặc đã hết lượt nhập.",
     "identity.error.invite_not_resendable": "Chỉ có thể gửi lại lời mời đang chờ và còn hiệu lực.",
     "identity.error.guardian_phone_required": "Vui lòng cập nhật số điện thoại trước khi tạo hồ sơ trẻ.",
-    "identity.error.reset_token_invalid": "Mã đặt lại mật khẩu không hợp lệ, đã dùng hoặc đã hết hạn."
+    "identity.error.reset_token_invalid": "Mã đặt lại mật khẩu không hợp lệ, đã dùng hoặc đã hết hạn.",
+    "identity.success.registration_accepted": "Đã nhận đăng ký. Kiểm tra email để lấy OTP.",
+    "identity.success.registration_status": "Trạng thái đăng ký.",
+    "identity.success.otp_confirmed": "Đã xác thực OTP.",
+    "identity.success.login": "Đã đăng nhập.",
+    "identity.success.google_linked": "Đã liên kết tài khoản Google.",
+    "identity.success.google_unlink_requested": "Đã gửi OTP tới email.",
+    "identity.success.google_unlinked": "Đã bỏ liên kết Google.",
+    "identity.success.profile_updated": "Đã cập nhật hồ sơ."
 }

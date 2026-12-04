@@ -9,12 +9,17 @@ require (
 	github.com/google/wire v0.7.0
 	github.com/hycat-team/littlecafe-backend/contracts v0.0.0
 	github.com/hycat-team/littlecafe-backend/shared v0.0.0
+	github.com/oapi-codegen/runtime v1.7.0
+	github.com/pressly/goose/v3 v3.28.0
 	go.uber.org/zap v1.28.0
 	golang.org/x/crypto v0.55.0
 	google.golang.org/grpc v1.83.2
+	gorm.io/driver/postgres v1.6.3
+	gorm.io/gorm v1.31.2
 )
 
 require (
+	github.com/apapsch/go-jsonmerge/v2 v2.0.0 // indirect
 	github.com/bytedance/gopkg v0.1.3 // indirect
 	github.com/bytedance/sonic v1.15.0 // indirect
 	github.com/bytedance/sonic/loader v0.5.0 // indirect
@@ -45,7 +50,6 @@ require (
 	github.com/modern-go/reflect2 v1.0.2 // indirect
 	github.com/natefinch/lumberjack v2.0.0+incompatible // indirect
 	github.com/pelletier/go-toml/v2 v2.2.4 // indirect
-	github.com/pressly/goose/v3 v3.28.0 // indirect
 	github.com/quic-go/qpack v0.6.0 // indirect
 	github.com/quic-go/quic-go v0.59.1 // indirect
 	github.com/rabbitmq/amqp091-go v1.15.0 // indirect
@@ -71,8 +75,6 @@ require (
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20260831171406-18b4a7587f8a // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
-	gorm.io/driver/postgres v1.6.3 // indirect
-	gorm.io/gorm v1.31.2 // indirect
 )
 
 // Local workspace modules are replaced so that each module can be tidied and

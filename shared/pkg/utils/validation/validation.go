@@ -25,8 +25,6 @@ import (
 
 func init() {
 	if v, ok := binding.Validator.Engine().(*validator.Validate); ok {
-		v.RegisterValidation("username", IsUserName)
-		v.RegisterValidation("neqfield", NotEqualField)
 		v.RegisterValidation("password_complexity", IsPasswordComplex)
 		v.RegisterValidation("nfcmax", NFCMax)
 		v.RegisterTagNameFunc(func(fld reflect.StructField) string {
@@ -146,14 +144,10 @@ func validationMessage(ctx context.Context, fe validator.FieldError, fieldName, 
 		return i18n.T(ctx, i18n.ValidationRequired, fieldName)
 	case "email":
 		return i18n.T(ctx, i18n.ValidationEmail)
-	case "username":
-		return i18n.T(ctx, i18n.ValidationUsername)
 	case "password_complexity":
 		return i18n.T(ctx, i18n.ValidationPasswordComplexity, fieldName)
 	case "eqfield":
 		return i18n.T(ctx, i18n.ValidationEqField, fieldName, paramName)
-	case "nefield":
-		return i18n.T(ctx, i18n.ValidationNeField, fieldName, paramName)
 	case "len":
 		return i18n.T(ctx, i18n.ValidationLen, fieldName, paramName)
 	case "gt":

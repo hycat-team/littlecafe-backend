@@ -12,5 +12,13 @@
     "identity.error.otp_invalid": "The OTP is invalid, expired or out of attempts.",
     "identity.error.invite_not_resendable": "Only a pending, unexpired invite can be resent.",
     "identity.error.guardian_phone_required": "Update your phone number before creating a child profile.",
-    "identity.error.reset_token_invalid": "The password reset token is invalid, used or expired."
+    "identity.error.reset_token_invalid": "The password reset token is invalid, used or expired.",
+    "identity.success.registration_accepted": "Registration accepted. Check your email for the OTP.",
+    "identity.success.registration_status": "Registration status.",
+    "identity.success.otp_confirmed": "OTP confirmed.",
+    "identity.success.login": "Signed in.",
+    "identity.success.google_linked": "Google account linked.",
+    "identity.success.google_unlink_requested": "An OTP has been sent to your email.",
+    "identity.success.google_unlinked": "Google account unlinked.",
+    "identity.success.profile_updated": "Profile updated."
 }

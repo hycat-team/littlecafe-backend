@@ -48,41 +48,47 @@ func BranchAuthorize(param ...string) gin.HandlerFunc {
 	}
 
 	return func(c *gin.Context) {
-		roles, err := contextutils.GetRoles(c)
-		if err != nil {
-			c.Error(err)
-			c.Abort()
-			return
-		}
-
 		rawBranchID := strings.TrimSpace(c.Param(name))
 		if rawBranchID == "" {
 			rawBranchID = strings.TrimSpace(c.Query(name))
 		}
 		if rawBranchID == "" {
-			c.Error(apperror.NewBadRequest(i18n.ValidationParamMissing))
+			c.Error(apperror.NewBadRequest(i18n.ValidationParamMissing, name))
 			c.Abort()
 			return
 		}
 
 		branchID, err := uuid.Parse(rawBranchID)
 		if err != nil {
-			c.Error(apperror.NewBadRequest(i18n.ValidationParamInvalid))
+			c.Error(apperror.NewBadRequest(i18n.ValidationParamInvalid, name))
 			c.Abort()
 			return
 		}
 
-		if contextutils.HasRole(roles, roleslug.Admin) {
-			c.Next()
-			return
-		}
-
-		if !contextutils.HasBranchRole(roles, branchID) {
-			c.Error(apperror.ErrForbidden())
+		if err := SetBranchScope(c, branchID); err != nil {
+			c.Error(err)
 			c.Abort()
 			return
 		}
-
 		c.Next()
 	}
+}
+
+// SetBranchScope validates branchID against the authenticated roles and stores
+// it as the branch scope for the current request. Body-based branch operations
+// call this after parsing their payload.
+func SetBranchScope(c *gin.Context, branchID uuid.UUID) error {
+	roles, err := contextutils.GetRoles(c)
+	if err != nil {
+		return err
+	}
+	if contextutils.HasRole(roles, roleslug.Admin) {
+		contextutils.SetBranchId(c, branchID)
+		return nil
+	}
+	if !contextutils.HasBranchRole(roles, branchID) {
+		return apperror.ErrForbidden()
+	}
+	contextutils.SetBranchId(c, branchID)
+	return nil
 }

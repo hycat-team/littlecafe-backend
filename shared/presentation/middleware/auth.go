@@ -3,11 +3,13 @@ package middleware
 import (
 	"context"
 	"crypto/ecdsa"
+	"net/http"
 	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 
+	sharedauth "github.com/hycat-team/littlecafe-backend/shared/application/auth"
 	"github.com/hycat-team/littlecafe-backend/shared/application/constants/apperror"
 	"github.com/hycat-team/littlecafe-backend/shared/application/constants/jwttype"
 	"github.com/hycat-team/littlecafe-backend/shared/pkg/i18n"
@@ -16,8 +18,10 @@ import (
 )
 
 const (
-	accessTokenCookieName = "access_token"
-	bearerPrefix          = "Bearer"
+	accessTokenCookieName     = "access_token"
+	bearerPrefix              = "Bearer"
+	authChallengeBearer       = "Bearer"
+	authChallengeInvalidToken = `Bearer error="invalid_token"`
 )
 
 // TokenBlacklistChecker is the narrow revocation port the auth middleware
@@ -27,13 +31,14 @@ type TokenBlacklistChecker interface {
 }
 
 // AuthMiddleware validates ES256 access tokens and stores the verified identity
-// on the Gin context. It never reads sessions from the database; token version
-// and account status checks are layered on separately (T051).
+// on the Gin context. Token-version and account-status checks are delegated to
+// an optional auth.StateChecker so the middleware stays transport-agnostic.
 type AuthMiddleware struct {
-	publicKey *ecdsa.PublicKey
-	issuer    string
-	audience  string
-	blacklist TokenBlacklistChecker
+	publicKey    *ecdsa.PublicKey
+	issuer       string
+	audience     string
+	blacklist    TokenBlacklistChecker
+	stateChecker sharedauth.StateChecker
 }
 
 // NewAuthMiddleware builds the middleware. Empty issuer/audience values use the
@@ -56,12 +61,21 @@ func NewAuthMiddleware(publicKey *ecdsa.PublicKey, issuer, audience string, blac
 	return middleware
 }
 
+// NewAuthMiddlewareWithStateChecker builds the middleware with an auth-state
+// checker for token version and account status validation.
+func NewAuthMiddlewareWithStateChecker(publicKey *ecdsa.PublicKey, issuer, audience string, checker sharedauth.StateChecker, blacklist ...TokenBlacklistChecker) *AuthMiddleware {
+	middleware := NewAuthMiddleware(publicKey, issuer, audience, blacklist...)
+	middleware.stateChecker = checker
+	return middleware
+}
+
 // Handle requires a valid access token and aborts with 401 when it is missing or
 // invalid.
 func (m *AuthMiddleware) Handle() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		token, present := accessTokenFromRequest(c)
 		if !present {
+			c.Header("WWW-Authenticate", authChallengeBearer)
 			c.Error(apperror.ErrUnauthorized())
 			c.Abort()
 			return
@@ -69,12 +83,14 @@ func (m *AuthMiddleware) Handle() gin.HandlerFunc {
 
 		claims, err := m.authenticate(c.Request.Context(), token)
 		if err != nil {
+			setAuthChallenge(c, err)
 			c.Error(err)
 			c.Abort()
 			return
 		}
 
 		if err := setAuthContext(c, token, claims); err != nil {
+			c.Header("WWW-Authenticate", authChallengeInvalidToken)
 			c.Error(err)
 			c.Abort()
 			return
@@ -96,12 +112,14 @@ func (m *AuthMiddleware) OptionalHandle() gin.HandlerFunc {
 
 		claims, err := m.authenticate(c.Request.Context(), token)
 		if err != nil {
+			setAuthChallenge(c, err)
 			c.Error(err)
 			c.Abort()
 			return
 		}
 
 		if err := setAuthContext(c, token, claims); err != nil {
+			c.Header("WWW-Authenticate", authChallengeInvalidToken)
 			c.Error(err)
 			c.Abort()
 			return
@@ -133,7 +151,25 @@ func (m *AuthMiddleware) authenticate(ctx context.Context, token string) (*jwtut
 		}
 	}
 
+	if m.stateChecker != nil {
+		accountID, err := uuid.Parse(claims.Subject)
+		if err != nil {
+			return nil, apperror.ErrInvalidAccessToken()
+		}
+		if err := m.stateChecker.Check(ctx, accountID, claims.TokenVersion); err != nil {
+			return nil, err
+		}
+	}
+
 	return claims, nil
+}
+
+// setAuthChallenge marks a 401 caused by an invalid or expired access token.
+// Clients refresh once on this challenge; a missing token uses plain "Bearer".
+func setAuthChallenge(c *gin.Context, err error) {
+	if appErr := apperror.From(err); appErr != nil && appErr.Status == http.StatusUnauthorized {
+		c.Header("WWW-Authenticate", authChallengeInvalidToken)
+	}
 }
 
 func setAuthContext(c *gin.Context, token string, claims *jwtutils.CustomClaims) error {
@@ -150,12 +186,7 @@ func setAuthContext(c *gin.Context, token string, claims *jwtutils.CustomClaims)
 		})
 	}
 
-	branchID := uuid.Nil
-	if claims.BranchID != nil {
-		branchID = *claims.BranchID
-	}
-
-	contextutils.SetAuth(c, userID, claims.Email, roles, branchID, token)
+	contextutils.SetAuth(c, userID, claims.Email, roles, token)
 	return nil
 }
 

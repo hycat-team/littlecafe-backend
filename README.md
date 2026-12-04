@@ -59,7 +59,8 @@ make generate && make test && make build-all
 Checklist đầy đủ (JWT, full stack, mTLS, quyền đọc env):
 **[docs/development/bootstrap.md](docs/development/bootstrap.md)**.
 Chi tiết config/port: [docs/development/environments.md](docs/development/environments.md).
-Chạy `make help` để xem toàn bộ target.
+Chạy `make help` để xem nhóm target, `make help-all` để xem toàn bộ, hoặc
+`make help-env` cho một nhóm.
 
 ## Docs
 

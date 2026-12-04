@@ -76,7 +76,7 @@ buộc dùng `${VAR:?...}` nên thiếu giá trị fail ngay khi parse. Không �
 - Age identity: `/opt/littlecafe-secrets/age/keys.txt` (prod),
   `/opt/littlecafe-staging-secrets/age/keys.txt` (staging), 600, không mount.
 - Plaintext trên VPS là artifact dẫn xuất; sửa qua Git
-  (`make env-edit`) rồi deploy. Quy trình/rotation: `sops-keys.md`.
+  (`make env-edit ENV=production`) rồi deploy. Quy trình/rotation: `sops-keys.md`.
 - `.env.deploy` (prod) / `.env.staging.deploy` (staging) do CD quản lý, chỉ chứa
   image digest:
   `COMMERCE_IMAGE=ghcr.io/hycat-team/littlecafe-backend-commerce@sha256:<digest>`.

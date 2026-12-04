@@ -32,6 +32,15 @@ const (
 	ErrorInviteNotResendable          = "identity.error.invite_not_resendable"
 	ErrorGuardianPhoneRequired        = "identity.error.guardian_phone_required"
 	ErrorResetTokenInvalid            = "identity.error.reset_token_invalid"
+
+	SuccessRegistrationAccepted  = "identity.success.registration_accepted"
+	SuccessRegistrationStatus    = "identity.success.registration_status"
+	SuccessOTPConfirmed          = "identity.success.otp_confirmed"
+	SuccessLogin                 = "identity.success.login"
+	SuccessGoogleLinked          = "identity.success.google_linked"
+	SuccessGoogleUnlinkRequested = "identity.success.google_unlink_requested"
+	SuccessGoogleUnlinked        = "identity.success.google_unlinked"
+	SuccessProfileUpdated        = "identity.success.profile_updated"
 )
 
 // Bundle is the message set for one locale.

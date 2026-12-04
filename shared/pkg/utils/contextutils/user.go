@@ -3,6 +3,7 @@ package contextutils
 import (
 	"github.com/hycat-team/littlecafe-backend/shared/application/constants/apperror"
 	"github.com/hycat-team/littlecafe-backend/shared/domain/constants/roleslug"
+	"github.com/hycat-team/littlecafe-backend/shared/pkg/i18n"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -17,15 +18,20 @@ type Role struct {
 
 // SetAuth stores the verified authentication state on the Gin context. The auth
 // middleware is the only writer; handlers read through the Get* helpers.
-func SetAuth(c *gin.Context, userID uuid.UUID, email string, roles []Role, branchID uuid.UUID, accessToken string) {
+func SetAuth(c *gin.Context, userID uuid.UUID, email string, roles []Role, accessToken string) {
 	roleCopy := make([]Role, len(roles))
 	copy(roleCopy, roles)
 
 	c.Set(CtxUserId, userID)
 	c.Set(CtxEmail, email)
 	c.Set(CtxRoles, roleCopy)
-	c.Set(CtxBranchId, branchID)
 	c.Set(CtxAccessToken, accessToken)
+}
+
+// SetBranchId stores the branch scope resolved for the current request. Branch
+// is request-scoped, not a property of the account or the JWT.
+func SetBranchId(c *gin.Context, branchID uuid.UUID) {
+	c.Set(CtxBranchId, branchID)
 }
 
 // GetUserId returns the authenticated user id stored on the context.
@@ -103,39 +109,48 @@ func GetRoles(c *gin.Context) ([]Role, error) {
 	return result, nil
 }
 
-// GetBranchId returns the active branch scope stored on the context. The value
-// is uuid.Nil when the account has no branch-scoped grant.
-func GetBranchId(c *gin.Context) (uuid.UUID, error) {
+// GetBranchId returns the branch scope resolved for the current request. ok is
+// false when the request is not branch-scoped.
+func GetBranchId(c *gin.Context) (uuid.UUID, bool) {
 	val, exists := c.Get(CtxBranchId)
 	if !exists {
-		return uuid.Nil, apperror.ErrUnauthorized()
+		return uuid.Nil, false
 	}
 
 	switch v := val.(type) {
 	case uuid.UUID:
-		return v, nil
-	case *uuid.UUID:
-		if v == nil {
-			return uuid.Nil, nil
+		if v == uuid.Nil {
+			return uuid.Nil, false
 		}
-		return *v, nil
+		return v, true
+	case *uuid.UUID:
+		if v == nil || *v == uuid.Nil {
+			return uuid.Nil, false
+		}
+		return *v, true
 	case string:
 		parsed, err := uuid.Parse(v)
-		if err != nil {
-			return uuid.Nil, apperror.ErrUnauthorized()
+		if err != nil || parsed == uuid.Nil {
+			return uuid.Nil, false
 		}
-		return parsed, nil
+		return parsed, true
 	default:
-		return uuid.Nil, apperror.ErrUnauthorized()
+		return uuid.Nil, false
 	}
+}
+
+// RequireBranchId returns a validation error when no branch scope is set.
+func RequireBranchId(c *gin.Context) (uuid.UUID, error) {
+	branchID, ok := GetBranchId(c)
+	if !ok {
+		return uuid.Nil, apperror.NewBadRequest(i18n.ValidationParamMissing, "branchId")
+	}
+	return branchID, nil
 }
 
 // GetBranchIdOptional returns uuid.Nil when no branch scope is stored.
 func GetBranchIdOptional(c *gin.Context) uuid.UUID {
-	branchID, err := GetBranchId(c)
-	if err != nil {
-		return uuid.Nil
-	}
+	branchID, _ := GetBranchId(c)
 	return branchID
 }
 

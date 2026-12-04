@@ -25,9 +25,9 @@ func newAuthorizeEngine(setup gin.HandlerFunc, authorize gin.HandlerFunc, patter
 	return engine
 }
 
-func authContext(roles []contextutils.Role, branchID uuid.UUID) gin.HandlerFunc {
+func authContext(roles []contextutils.Role) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		contextutils.SetAuth(c, uuid.New(), "user@example.com", roles, branchID, "token")
+		contextutils.SetAuth(c, uuid.New(), "user@example.com", roles, "token")
 		c.Next()
 	}
 }
@@ -56,7 +56,7 @@ func TestRolesAuthorize(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			var setup gin.HandlerFunc
 			if tc.roles != nil || tc.name != "anonymous" {
-				setup = authContext(tc.roles, uuid.Nil)
+				setup = authContext(tc.roles)
 			}
 			engine := newAuthorizeEngine(setup, RolesAuthorize(tc.allow...), "/test")
 
@@ -71,7 +71,7 @@ func TestRolesAuthorize(t *testing.T) {
 
 func TestRolesAuthorizeReadsRolesFromContext(t *testing.T) {
 	setup := func(c *gin.Context) {
-		contextutils.SetAuth(c, uuid.New(), "", []contextutils.Role{{Slug: roleslug.Guardian}}, uuid.Nil, "token")
+		contextutils.SetAuth(c, uuid.New(), "", []contextutils.Role{{Slug: roleslug.Guardian}}, "token")
 		c.Next()
 	}
 
@@ -139,7 +139,7 @@ func TestBranchAuthorize(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			engine := newAuthorizeEngine(authContext(tc.roles, uuid.Nil), BranchAuthorize("branchId"), "/branches/:branchId")
+			engine := newAuthorizeEngine(authContext(tc.roles), BranchAuthorize("branchId"), "/branches/:branchId")
 			rec := httptest.NewRecorder()
 			engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, tc.path, nil))
 			if rec.Code != tc.status {
@@ -152,7 +152,7 @@ func TestBranchAuthorize(t *testing.T) {
 func TestBranchAuthorizeFallsBackToQuery(t *testing.T) {
 	branch := uuid.New()
 	engine := newAuthorizeEngine(
-		authContext([]contextutils.Role{roleWithBranch(roleslug.Manager, branch)}, uuid.Nil),
+		authContext([]contextutils.Role{roleWithBranch(roleslug.Manager, branch)}),
 		BranchAuthorize("branchId"),
 		"/branches",
 	)
@@ -164,9 +164,38 @@ func TestBranchAuthorizeFallsBackToQuery(t *testing.T) {
 	}
 }
 
+func TestBranchAuthorizeSetsAndSupportsMultipleBranches(t *testing.T) {
+	branchA := uuid.New()
+	branchB := uuid.New()
+	roles := []contextutils.Role{
+		roleWithBranch(roleslug.Manager, branchA),
+		roleWithBranch(roleslug.Staff, branchB),
+	}
+
+	gin.SetMode(gin.TestMode)
+	for _, branch := range []uuid.UUID{branchA, branchB} {
+		engine := gin.New()
+		engine.Use(GlobalErrorHandler(stubLogger{}, "production"))
+		engine.Use(authContext(roles))
+		engine.GET("/branches/:branchId", BranchAuthorize("branchId"), func(c *gin.Context) {
+			got, ok := contextutils.GetBranchId(c)
+			if !ok || got != branch {
+				t.Errorf("branch = %v, ok = %v", got, ok)
+			}
+			c.Status(http.StatusOK)
+		})
+
+		rec := httptest.NewRecorder()
+		engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/branches/"+branch.String(), nil))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("branch %s status = %d, want 200", branch, rec.Code)
+		}
+	}
+}
+
 func TestBranchAuthorizeRequiresBranchID(t *testing.T) {
 	engine := newAuthorizeEngine(
-		authContext([]contextutils.Role{roleWithBranch(roleslug.Manager, uuid.New())}, uuid.Nil),
+		authContext([]contextutils.Role{roleWithBranch(roleslug.Manager, uuid.New())}),
 		BranchAuthorize("branchId"),
 		"/branches",
 	)

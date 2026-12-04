@@ -78,24 +78,24 @@
 
 ### Tests for User Story 1
 
-- [ ] T031 [P] [US1] Add use case tests in `services/commerce/internal/modules/identity/application/usecase/auth_uc_test.go` covering OTP TTL/cooldown/max attempts, overwrite, confirm, login 401/403, Google pending/409/link/unlink, and outbox event envelope for registration/resend/unlink OTP
-- [ ] T032 [P] [US1] Add HTTP tests in `services/commerce/internal/modules/identity/presentation/handler/auth_handler_test.go` for 202/Location/status, confirm auto-login, resend fallback
-- [ ] T033 [P] [US1] Add Postgres integration test in `services/commerce/internal/modules/identity/infrastructure/persistence/auth_integration_test.go` for unique email/transaction race
+- [x] T031 [P] [US1] Add use case tests in `services/commerce/internal/modules/identity/application/usecase/auth_uc_test.go` covering OTP TTL/cooldown/max attempts, overwrite, confirm, login 401/403, Google pending/409/link/unlink, and outbox event envelope for registration/resend/unlink OTP
+- [x] T032 [P] [US1] Add HTTP tests in `services/commerce/internal/modules/identity/presentation/handler/auth_handler_test.go` for 202/Location/status, confirm auto-login, resend fallback
+- [x] T033 [P] [US1] Add Postgres integration test in `services/commerce/internal/modules/identity/infrastructure/persistence/auth_integration_test.go` for unique email/transaction race
 
 ### Implementation for User Story 1
 
-- [ ] T034 [US1] Add auth DTOs/mappers in `services/commerce/internal/modules/identity/application/dto/auth.go` and `.../application/mapper/auth_mapper.go`
-- [ ] T035 [US1] Implement register/confirm/resend/status use cases in `services/commerce/internal/modules/identity/application/usecase/register_uc.go` with OTP 15m, resend 60s, max 5, account only on confirm, and `identity.registration_otp.requested` outbox write in the same transaction on register/resend
-- [ ] T036 [US1] Implement login use case in `services/commerce/internal/modules/identity/application/usecase/login_uc.go` with generic 401, disabled 403, no login lockout
-- [ ] T037 [US1] Implement Google exchange/link/unlink use cases in `services/commerce/internal/modules/identity/application/usecase/google_uc.go` with verified-email skip, pending cancel, 409 existing password, unlink password+OTP guard, audit for link/unlink request/confirm, and `identity.google_unlink_otp.requested` outbox write in the same transaction
-- [ ] T038 [US1] Implement profile/me use case in `services/commerce/internal/modules/identity/application/usecase/me_uc.go` for displayName/phone update; email immutable
-- [ ] T039 [US1] Implement auth handlers in `services/commerce/internal/modules/identity/presentation/handler/auth_handler.go`
-- [ ] T040 [US1] Implement me handler in `services/commerce/internal/modules/identity/presentation/handler/me_handler.go`
-- [ ] T041 [US1] Implement token/cookie response helper in `services/commerce/internal/modules/identity/presentation/handler/token_response.go` for BFF body + HttpOnly cookies
-- [ ] T042 [US1] Add auth/me routes in `services/commerce/internal/modules/identity/presentation/router/auth_router.go`
-- [ ] T043 [US1] Add US1 messages/error keys in `services/commerce/internal/modules/identity/presentation/locales/vi.json` and `.../locales/en.json`
-- [ ] T044 [US1] Wire US1 use cases/handlers into `services/commerce/internal/di/providers.go` and regenerate `services/commerce/internal/di/wire_gen.go`
-- [ ] T045 [US1] Add audit records for register/confirm/login/google link/unlink in `services/commerce/internal/modules/identity/application/usecase/audit_helper.go`
+- [x] T034 [US1] Add auth DTOs/mappers in `services/commerce/internal/modules/identity/application/dto/auth.go` and `.../application/mapper/auth_mapper.go`
+- [x] T035 [US1] Implement register/confirm/resend/status use cases in `services/commerce/internal/modules/identity/application/usecase/register_uc.go` with OTP 15m, resend 60s, max 5, account only on confirm, and `identity.registration_otp.requested` outbox write in the same transaction on register/resend
+- [x] T036 [US1] Implement login use case in `services/commerce/internal/modules/identity/application/usecase/login_uc.go` with generic 401, disabled 403, no login lockout
+- [x] T037 [US1] Implement Google exchange/link/unlink use cases in `services/commerce/internal/modules/identity/application/usecase/google_uc.go` with verified-email skip, pending cancel, 409 existing password, unlink password+OTP guard, audit for link/unlink request/confirm, and `identity.google_unlink_otp.requested` outbox write in the same transaction
+- [x] T038 [US1] Implement profile/me use case in `services/commerce/internal/modules/identity/application/usecase/me_uc.go` for displayName/phone update; email immutable
+- [x] T039 [US1] Implement auth handlers in `services/commerce/internal/modules/identity/presentation/handler/auth_handler.go`
+- [x] T040 [US1] Implement me handler in `services/commerce/internal/modules/identity/presentation/handler/me_handler.go`
+- [x] T041 [US1] Implement token/cookie response helper in `services/commerce/internal/modules/identity/presentation/handler/token_response.go` for BFF body + HttpOnly cookies
+- [x] T042 [US1] Add auth/me routes in `services/commerce/internal/modules/identity/presentation/router/auth_router.go`
+- [x] T043 [US1] Add US1 messages/error keys in `services/commerce/internal/modules/identity/presentation/locales/vi.json` and `.../locales/en.json`
+- [x] T044 [US1] Wire US1 use cases/handlers into `services/commerce/internal/di/providers_adapters.go`, `.../providers_usecases.go`, `.../providers_http.go` and regenerate `services/commerce/internal/di/wire_gen.go`
+- [x] T045 [US1] Add audit records for register/confirm/login/google link/unlink in `services/commerce/internal/modules/identity/application/usecase/audit_helper.go`
 
 **Checkpoint**: US1 works independently with Redis-held OTP; email delivery not required for the test path.
 

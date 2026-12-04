@@ -15,8 +15,10 @@ import (
 	"github.com/golang-jwt/jwt/v4"
 	"github.com/google/uuid"
 
+	"github.com/hycat-team/littlecafe-backend/shared/application/constants/apperror"
 	"github.com/hycat-team/littlecafe-backend/shared/application/constants/jwttype"
 	"github.com/hycat-team/littlecafe-backend/shared/domain/constants/roleslug"
+	"github.com/hycat-team/littlecafe-backend/shared/pkg/i18n"
 	"github.com/hycat-team/littlecafe-backend/shared/pkg/utils/contextutils"
 	"github.com/hycat-team/littlecafe-backend/shared/pkg/utils/jwtutils"
 )
@@ -28,6 +30,14 @@ type fakeBlacklist struct {
 
 func (f fakeBlacklist) IsTokenBlacklisted(context.Context, string) (bool, error) {
 	return f.revoked, f.err
+}
+
+type fakeStateChecker struct {
+	err error
+}
+
+func (f fakeStateChecker) Check(context.Context, uuid.UUID, int64) error {
+	return f.err
 }
 
 func newAuthKey(t *testing.T) *ecdsa.PrivateKey {
@@ -99,7 +109,6 @@ func TestAuthMiddlewareHandleSetsContext(t *testing.T) {
 		{Role: roleslug.Guardian},
 		{Role: roleslug.Manager, BranchID: &branch},
 	}
-	claims.BranchID = &branch
 
 	mw := NewAuthMiddleware(&key.PublicKey, "", "")
 	engine := newAuthTestEngine(mw, false, func(c *gin.Context) {
@@ -115,9 +124,8 @@ func TestAuthMiddlewareHandleSetsContext(t *testing.T) {
 		if err != nil || len(roles) != 2 {
 			t.Errorf("roles = %+v, %v", roles, err)
 		}
-		gotBranch, err := contextutils.GetBranchId(c)
-		if err != nil || gotBranch != branch {
-			t.Errorf("branch = %v, %v", gotBranch, err)
+		if _, ok := contextutils.GetBranchId(c); ok {
+			t.Error("auth middleware must not set a branch scope")
 		}
 		token, err := contextutils.GetAccessToken(c)
 		if err != nil || token == "" {
@@ -272,6 +280,37 @@ func TestAuthMiddlewareOptionalHandleRejectsInvalidToken(t *testing.T) {
 	rec := serveAuthRequest(engine, "Bearer not-a-token", nil)
 	if rec.Code != http.StatusUnauthorized {
 		t.Fatalf("status = %d, want 401", rec.Code)
+	}
+}
+
+func TestAuthMiddlewareStateChecker(t *testing.T) {
+	key := newAuthKey(t)
+	cases := []struct {
+		name      string
+		err       error
+		want      int
+		challenge string
+	}{
+		{name: "active", want: http.StatusOK},
+		{name: "version mismatch", err: apperror.ErrInvalidAccessToken(), want: http.StatusUnauthorized, challenge: authChallengeInvalidToken},
+		{name: "disabled", err: apperror.NewForbidden(i18n.ErrorForbiddenAccess), want: http.StatusForbidden},
+		{name: "unavailable", err: apperror.NewServiceUnavailable(i18n.ErrorUpstreamUnavailable), want: http.StatusServiceUnavailable},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			mw := NewAuthMiddlewareWithStateChecker(&key.PublicKey, "", "", fakeStateChecker{err: tc.err})
+			engine := newAuthTestEngine(mw, false, func(c *gin.Context) {
+				c.Status(http.StatusOK)
+			})
+			rec := serveAuthRequest(engine, "Bearer "+signAuthToken(t, key, newAuthClaims()), nil)
+			if rec.Code != tc.want {
+				t.Fatalf("status = %d, want %d", rec.Code, tc.want)
+			}
+			if tc.challenge != "" && rec.Header().Get("WWW-Authenticate") != tc.challenge {
+				t.Fatalf("challenge = %q, want %q", rec.Header().Get("WWW-Authenticate"), tc.challenge)
+			}
+		})
 	}
 }
 

@@ -35,7 +35,6 @@ type RoleClaim struct {
 type CustomClaims struct {
 	Email        string          `json:"email"`
 	Roles        []RoleClaim     `json:"roles"`
-	BranchID     *uuid.UUID      `json:"branchId,omitempty"`
 	TokenVersion int64           `json:"ver"`
 	Type         jwttype.JwtType `json:"type"`
 

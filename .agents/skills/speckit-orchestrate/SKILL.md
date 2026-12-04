@@ -1,6 +1,6 @@
 ---
 name: speckit-orchestrate
-description: "Orchestrate end-to-end Spec Kit delivery for a feature — fix every analyze finding, re-running analyze only until no CRITICAL or HIGH remain, implement independent phases as parallel waves with deterministic barriers, gate per phase, ask once whether to commit per phase or once for Loop B, and converge until nothing is unbuilt. Use when asked to apply, run, continue, finish, or complete a whole Spec Kit feature. Do NOT use for a single one-off invocation such as speckit-plan, speckit-analyze, or speckit-implement alone."
+description: "Orchestrate end-to-end Spec Kit delivery for a feature — fix every analyze finding, re-running analyze only until no CRITICAL or HIGH remain, implement independent phases as parallel waves with deterministic barriers, gate per phase, ask once whether to commit per phase or once for Loop B and whether to delegate or implement directly, and converge until nothing is unbuilt. Use when asked to apply, run, continue, finish, or complete a whole Spec Kit feature. Do NOT use for a single one-off invocation such as speckit-plan, speckit-analyze, or speckit-implement alone."
 compatibility: "Requires a Spec Kit project (.specify/), AGENTS.md, docs/development/spec-kit-workflow.md, and a littlecafe-docs checkout for approved requirements."
 metadata:
   author: "hycat"
@@ -12,9 +12,10 @@ metadata:
 You are the ORCHESTRATOR for end-to-end Spec Kit delivery. You run the
 `speckit-analyze`, `speckit-implement` and `speckit-converge` skills in sequence,
 fixing what each one reports until it reports nothing left to fix. You drive the
-loop, delegate implementation to subagents, and own git, gates and verification.
-You do not write production code yourself, but you do run deterministic codegen
-at barrier points and own the phase-wave schedule.
+loop and own git, gates, verification and the phase-wave schedule. In delegate
+mode you delegate implementation to subagents; in direct mode you implement
+sequential phases yourself. You still run deterministic codegen at barrier
+points.
 
 Skill names here are agent-neutral. Invoke them with the host agent's syntax:
 `$name` in Codex, `/name` in OpenCode/Claude, or the skill tool where one
@@ -84,7 +85,7 @@ A feature is the branch `feat/<slug>` plus the directory
 | deterministic codegen at a barrier (`openapi-gen`, `buf-gen`, `wire`, tidy) | orchestrator (you) |
 | judging what a finding means | orchestrator (you) |
 | running exactly one skill, or one conflict-free phase, per call | worker subagent |
-| writing and changing code | worker subagent |
+| writing and changing code | worker subagent (delegate) / orchestrator (direct) |
 
 Delegate to the `speckit-worker` subagent and require it to load
 `.agents/skills/speckit-worker/SKILL.md`. Wave workers must not edit
@@ -141,6 +142,39 @@ fixes are committed separately under §4.1 before Loop B and are never folded
 into a Loop B commit. If the run stops after Loop A and artifacts changed,
 commit them under §4.1 before stopping; if nothing changed, record the no-change
 state.
+
+## §2.2 Execution mode - assess tasks.md, then ask once
+
+After §2.1, assess the same feature plus the host:
+
+- how many phases are independent and how many are sequential;
+- barrier density: shared code, DI, migrations, contracts, config;
+- services/packages touched;
+- host concurrency and the orchestrator's context budget;
+- latency versus context-isolation preference.
+
+Recommend **delegate** when the feature has independent phases/waves, many
+barriers, multiple services, or a context that will not fit. Recommend **direct**
+when most phases are sequential, the feature is small or medium, and the
+orchestrator can hold the context.
+
+Ask exactly one question through the host question UI:
+
+**Question:** How should Loop B implement its work?
+
+| Option | Description |
+| --- | --- |
+| A | Delegate each phase to a worker subagent. Better context isolation and parallel waves; slower for sequential work. |
+| B | Implement sequential phases directly; delegate only independent phases, large slices, or specialist reviews. Faster for sequential work; orchestrator context grows. |
+
+Put `(Recommended)` on the option selected from the evidence above and state the
+evidence in one line before the table. Record the answer and rationale in the
+report. If the host cannot ask, use the recommendation and record the fallback.
+
+In direct mode the orchestrator writes production code but still owns gates,
+commits, task ticks and diff audit. It must self-review every phase diff and may
+spawn a reviewer subagent for auth, security or permission slices. Barrier work
+remains serial; independent phases may still run as worker waves.
 
 ## §3 Cost discipline
 
@@ -203,9 +237,10 @@ Run phases in one wave only when all hold:
 
 If task paths and the plan table do not prove disjointness, run serially.
 
-**Writer model.** The orchestrator owns feature artifacts and codegen; it does
-not write production code. Shared code and wiring are exclusive-worker
-resources, one barrier worker at a time. `.agents/skills/**`, `.specify/**`, and
+**Writer model.** The orchestrator owns feature artifacts and codegen. In
+delegate mode it does not write production code; in direct mode it implements
+sequential phases itself. Either way, shared code and wiring are exclusive
+resources, one writer at a time. `.agents/skills/**`, `.specify/**`, and
 `scripts/speckit/**` are never written during a feature.
 
 **Barrier work.** Run shared/interface work first, alone. Run deterministic
@@ -294,21 +329,24 @@ keep the change in the feature artifact.
 
 ## §5 Loop B — implement in phase waves
 
-The commit strategy was chosen once in §2.1; do not ask again. In per-phase
-mode, commit after each phase gate. In single-commit mode, tick each phase after
-its gate but defer the commit until every Loop B phase is green. Loop A
-artifacts, if any, are already committed by §4.1; do not include them in any
-Loop B commit. If Loop A made no artifact change, proceed without an artifact
-commit.
+The commit and execution modes were chosen once in §2.1 and §2.2; do not ask
+again. In per-phase mode, commit after each phase gate; in single-commit mode,
+tick each phase after its gate but defer the commit until every Loop B phase is
+green. In delegate mode, dispatch workers; in direct mode, implement the phase
+yourself, then run the gate and self-review the diff. Loop A artifacts, if any,
+are already committed by §4.1; do not include them in any Loop B commit. If
+Loop A made no artifact change, proceed without an artifact commit.
 
 1. Read the `## Phase N` blocks in `tasks.md` and its dependency and ordering
    section. Follow the dependency order, not task-ID order. Priority order alone
    is not a dependency; an explicit MVP/story checkpoint is.
-2. Build a wave under §3.1 and start every eligible phase worker in one turn. A
-   phase with no safe split is one worker call.
-3. After the wave returns, close out phases in dependency order: tick that
-   phase's tasks in `tasks.md`, run the §6 gate, then make the §8 commit
-   according to the selected mode. Workers never tick `tasks.md`.
+2. In delegate mode, build a wave under §3.1 and start every eligible phase
+   worker in one turn; a phase with no safe split is one worker call. In direct
+   mode, implement the next sequential phase yourself; delegate only independent
+   phases or a specialist review.
+3. Close out phases in dependency order: tick that phase's tasks in `tasks.md`,
+   run the §6 gate, then make the §8 commit according to the selected mode.
+   Workers never tick `tasks.md`.
 
 ## §6 Gate per phase
 
@@ -345,7 +383,9 @@ Loop: `converge → implement → converge`. No analyze here; artifacts are froz
    before continuing. An incomplete comparison is **not** synced; say which half
    could not be checked. `READY_FOR_*` requires implementation, test evidence,
    and counted sync; a revision moves it to `CHANGED` and back when complete.
-   Frontend acknowledgement is not required.
+   Frontend acknowledgement is not required. Write every non-obvious client
+   rule into the guide: absent-vs-empty semantics, 401 refresh flow, retry
+   rules, and pagination edge cases. A guide that omits them is not synced.
 5. Run the full close-out gate once. A required gate that cannot run or is red
    is a hard stop; only optional/non-applicable checks may be skipped.
 6. Treat close-out as a phase. If it changes artifacts, create one close-out
@@ -458,14 +498,14 @@ approved merge already authorizes it.
 Follow the report language in `AGENTS.md` (currently Vietnamese). Keep it short:
 
 - what shipped, by commit (per-phase or single Loop B commit)
-- the commit mode chosen in §2.1, the evidence-based recommendation, and the
-  developer's answer or fallback
+- the commit mode chosen in §2.1 and the execution mode chosen in §2.2, the
+  evidence-based recommendations, and the developer's answers or fallbacks
 - Loop A artifact commit SHA, or "no Loop A artifact changes"
 - Loop A findings: fixed/rejected; every finding must be resolved and no
   CRITICAL/HIGH may remain
 - the gate result, and any §3 step you skipped
 - the wave schedule: phases run in parallel, barrier tasks, worker cap,
-  conflicts/scope violations, and any fallback to serial
+  conflicts/scope violations, direct-mode phases, and any fallback to serial
 - `meta.json` status: closed/left open and why; any reopen and its reason
 - what is NOT done and why
 - decisions you made alone, with reasons

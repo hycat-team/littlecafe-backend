@@ -118,6 +118,13 @@ func NewResetTokenInvalid() *apperror.Error {
 	return businessError(http.StatusBadRequest, i18n.ErrorTitleBadRequest, keyResetTokenInvalid, CodeResetTokenInvalid)
 }
 
+// NewRegistrationExpired returns 410 when the pending registration or its OTP
+// is unknown, already used or expired. The contract assigns no business code to
+// this status; the detail reuses the localized OTP-invalid message.
+func NewRegistrationExpired() *apperror.Error {
+	return businessError(http.StatusGone, i18n.ErrorTitleNotFound, keyOTPInvalid, "")
+}
+
 func businessError(status int, titleKey, messageKey, code string) *apperror.Error {
 	return apperror.New(status, titleKey, messageKey).WithCode(code)
 }

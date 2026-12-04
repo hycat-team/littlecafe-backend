@@ -12,6 +12,10 @@
 - BFF: login/refresh/logout/Google exchange trả token trong body; BFF giữ server-side, browser/app không thấy.
 - Public: register/status/confirm/resend/login/Google exchange/forgot/reset/invite accept.
 - Protected: account/role/branch/child/invite management.
+- Access-token 401 challenge:
+  - Missing credentials: `WWW-Authenticate: Bearer`.
+  - Invalid, expired or revoked access token: `WWW-Authenticate: Bearer error="invalid_token"`.
+  - The client refreshes once on `invalid_token`, retries the original request once, and logs out if refresh also fails. It must not refresh on plain `Bearer` or on `403`.
 
 ## 2. Common schemas
 
@@ -119,6 +123,15 @@ BFF owns OAuth state/PKCE and redirect. Backend validates `redirectUri` against 
 | GET | `/accounts/{accountId}/role-grants` | Self/Admin | `page,limit` | `200 AdminPage<RoleGrant>` | 401, 403, 404 |
 
 - `UpdateProfileRequest`: `displayName?`, `phone?`; email immutable.
+- PATCH `phone` semantics:
+  | Request | Behavior |
+  |---|---|
+  | field omitted | keep current phone |
+  | `"phone": null` | keep current phone |
+  | `"phone": ""` | clear phone |
+  | `"phone": "0901234567"` | validate and replace |
+- PATCH `displayName`: omitted/null keeps the current value; an empty or whitespace-only value is `400`.
+- A PATCH with no effective field change (both fields absent/null) is `400`.
 - `AccountProfile`: `id,email,displayName,phone,status,roles[],createdAt,updatedAt`.
 - `AccountSummary`: `id,email,displayName,phone,status,roles[],createdAt`.
 - `AccountDetail`: profile + `googleLinked`, `roleGrants[]` summary, `createdAt,updatedAt`.

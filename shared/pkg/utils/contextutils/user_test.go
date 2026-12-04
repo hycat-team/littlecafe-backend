@@ -127,39 +127,52 @@ func TestGetRoles(t *testing.T) {
 
 func TestGetBranchId(t *testing.T) {
 	c := newContext()
-	if _, err := GetBranchId(c); err == nil {
+	if got, ok := GetBranchId(c); ok || got != uuid.Nil {
+		t.Fatalf("missing = %v, %v", got, ok)
+	}
+
+	want := uuid.New()
+	c.Set(CtxBranchId, want)
+	if got, ok := GetBranchId(c); !ok || got != want {
+		t.Fatalf("GetBranchId = %v, %v", got, ok)
+	}
+
+	c.Set(CtxBranchId, want.String())
+	if got, ok := GetBranchId(c); !ok || got != want {
+		t.Fatalf("GetBranchId from string = %v, %v", got, ok)
+	}
+
+	c.Set(CtxBranchId, &want)
+	if got, ok := GetBranchId(c); !ok || got != want {
+		t.Fatalf("GetBranchId from pointer = %v, %v", got, ok)
+	}
+
+	c.Set(CtxBranchId, (*uuid.UUID)(nil))
+	if got, ok := GetBranchId(c); ok || got != uuid.Nil {
+		t.Fatalf("GetBranchId from nil pointer = %v, %v", got, ok)
+	}
+
+	c.Set(CtxBranchId, "bad")
+	if _, ok := GetBranchId(c); ok {
+		t.Fatal("invalid string must not be accepted")
+	}
+
+	c.Set(CtxBranchId, 1)
+	if _, ok := GetBranchId(c); ok {
+		t.Fatal("unsupported type must not be accepted")
+	}
+}
+
+func TestRequireBranchId(t *testing.T) {
+	c := newContext()
+	if _, err := RequireBranchId(c); err == nil {
 		t.Fatal("expected an error when missing")
 	}
 
 	want := uuid.New()
 	c.Set(CtxBranchId, want)
-	if got, err := GetBranchId(c); err != nil || got != want {
-		t.Fatalf("GetBranchId = %v, %v", got, err)
-	}
-
-	c.Set(CtxBranchId, want.String())
-	if got, err := GetBranchId(c); err != nil || got != want {
-		t.Fatalf("GetBranchId from string = %v, %v", got, err)
-	}
-
-	c.Set(CtxBranchId, &want)
-	if got, err := GetBranchId(c); err != nil || got != want {
-		t.Fatalf("GetBranchId from pointer = %v, %v", got, err)
-	}
-
-	c.Set(CtxBranchId, (*uuid.UUID)(nil))
-	if got, err := GetBranchId(c); err != nil || got != uuid.Nil {
-		t.Fatalf("GetBranchId from nil pointer = %v, %v", got, err)
-	}
-
-	c.Set(CtxBranchId, "bad")
-	if _, err := GetBranchId(c); err == nil {
-		t.Fatal("expected an error for an invalid string")
-	}
-
-	c.Set(CtxBranchId, 1)
-	if _, err := GetBranchId(c); err == nil {
-		t.Fatal("expected an error for an unsupported type")
+	if got, err := RequireBranchId(c); err != nil || got != want {
+		t.Fatalf("RequireBranchId = %v, %v", got, err)
 	}
 }
 
@@ -187,7 +200,7 @@ func TestSetAuth(t *testing.T) {
 	branch := uuid.New()
 	roles := []Role{{Slug: roleslug.Staff, BranchID: roleBranch(branch)}}
 
-	SetAuth(c, userID, "staff@example.com", roles, branch, "access-token")
+	SetAuth(c, userID, "staff@example.com", roles, "access-token")
 
 	if got, err := GetUserId(c); err != nil || got != userID {
 		t.Fatalf("user = %v, %v", got, err)
@@ -195,8 +208,8 @@ func TestSetAuth(t *testing.T) {
 	if got, err := GetEmail(c); err != nil || got != "staff@example.com" {
 		t.Fatalf("email = %q, %v", got, err)
 	}
-	if got, err := GetBranchId(c); err != nil || got != branch {
-		t.Fatalf("branch = %v, %v", got, err)
+	if _, ok := GetBranchId(c); ok {
+		t.Fatal("SetAuth must not set a branch scope")
 	}
 	if got, err := GetAccessToken(c); err != nil || got != "access-token" {
 		t.Fatalf("token = %q, %v", got, err)
@@ -211,6 +224,15 @@ func TestSetAuth(t *testing.T) {
 	gotRoles, _ = GetRoles(c)
 	if gotRoles[0].Slug != roleslug.Staff {
 		t.Fatal("SetAuth must copy the roles slice")
+	}
+}
+
+func TestSetBranchId(t *testing.T) {
+	c := newContext()
+	want := uuid.New()
+	SetBranchId(c, want)
+	if got, ok := GetBranchId(c); !ok || got != want {
+		t.Fatalf("SetBranchId = %v, %v", got, ok)
 	}
 }
 
