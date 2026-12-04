@@ -2,7 +2,6 @@ package validation
 
 import (
 	"reflect"
-	"regexp"
 	"strconv"
 	"unicode"
 	"unicode/utf8"
@@ -10,32 +9,6 @@ import (
 	"github.com/go-playground/validator/v10"
 	"golang.org/x/text/unicode/norm"
 )
-
-func IsUserName(fl validator.FieldLevel) bool {
-	s := fl.Field().String()
-
-	reAllowed := regexp.MustCompile(`^[a-zA-Z0-9._]{4,20}$`)
-	if !reAllowed.MatchString(s) {
-		return false
-	}
-
-	reRepeat := regexp.MustCompile(`[_.]{2}`)
-	if reRepeat.MatchString(s) {
-		return false
-	}
-
-	if s[0] == '.' || s[0] == '_' || s[len(s)-1] == '.' || s[len(s)-1] == '_' {
-		return false
-	}
-
-	return true
-}
-
-func NotEqualField(fl validator.FieldLevel) bool {
-	field := fl.Field().String()
-	other := fl.Parent().FieldByName(fl.Param()).String()
-	return field != other
-}
 
 func IsPasswordComplex(fl validator.FieldLevel) bool {
 	s := fl.Field().String()

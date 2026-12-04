@@ -106,6 +106,8 @@ type Database struct {
 // Jwt holds the confirmed ES256 token settings.
 type Jwt struct {
 	Algorithm     string `mapstructure:"algorithm"`
+	Issuer        string `mapstructure:"issuer"`
+	Audience      string `mapstructure:"audience"`
 	PublicKeyFile string `mapstructure:"public_key_file"`
 }
 

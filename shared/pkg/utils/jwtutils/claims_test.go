@@ -13,8 +13,10 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v4"
+	"github.com/google/uuid"
 
 	"github.com/hycat-team/littlecafe-backend/shared/application/constants/jwttype"
+	"github.com/hycat-team/littlecafe-backend/shared/domain/constants/roleslug"
 )
 
 func newPrivateKey(t *testing.T) *ecdsa.PrivateKey {
@@ -26,16 +28,32 @@ func newPrivateKey(t *testing.T) *ecdsa.PrivateKey {
 	return key
 }
 
-func signToken(t *testing.T, key any, method jwt.SigningMethod, tokenType jwttype.JwtType) string {
-	t.Helper()
-	claims := &CustomClaims{
-		Email:    "user@example.com",
-		RoleSlug: "USER",
-		Type:     tokenType,
+func newClaims(tokenType jwttype.JwtType) *CustomClaims {
+	return &CustomClaims{
+		Email: "user@example.com",
+		Roles: []RoleClaim{
+			{Role: roleslug.Guardian},
+			{Role: roleslug.Staff, BranchID: branchID(uuid.New())},
+		},
+		TokenVersion: 3,
+		Type:         tokenType,
 		RegisteredClaims: jwt.RegisteredClaims{
+			Subject:   uuid.NewString(),
+			Issuer:    DefaultIssuer,
+			Audience:  jwt.ClaimStrings{DefaultAudience},
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
+			IssuedAt:  jwt.NewNumericDate(time.Now()),
+			ID:        uuid.NewString(),
 		},
 	}
+}
+
+func branchID(id uuid.UUID) *uuid.UUID {
+	return &id
+}
+
+func signToken(t *testing.T, key any, method jwt.SigningMethod, claims *CustomClaims) string {
+	t.Helper()
 	signed, err := jwt.NewWithClaims(method, claims).SignedString(key)
 	if err != nil {
 		t.Fatalf("sign token: %v", err)
@@ -45,14 +63,27 @@ func signToken(t *testing.T, key any, method jwt.SigningMethod, tokenType jwttyp
 
 func TestValidateTokenES256(t *testing.T) {
 	key := newPrivateKey(t)
-	valid := signToken(t, key, jwt.SigningMethodES256, jwttype.AccessToken)
+	claims := newClaims(jwttype.AccessToken)
+	valid := signToken(t, key, jwt.SigningMethodES256, claims)
 
-	claims, err := ValidateTokenES256(valid, jwttype.AccessToken, &key.PublicKey)
+	got, err := ValidateTokenES256(valid, jwttype.AccessToken, &key.PublicKey)
 	if err != nil {
 		t.Fatalf("ValidateTokenES256: %v", err)
 	}
-	if claims.Email != "user@example.com" || claims.RoleSlug != "USER" {
-		t.Fatalf("claims = %+v", claims)
+	if got.Email != "user@example.com" {
+		t.Fatalf("Email = %q", got.Email)
+	}
+	if got.TokenVersion != 3 {
+		t.Fatalf("TokenVersion = %d, want 3", got.TokenVersion)
+	}
+	if len(got.Roles) != 2 {
+		t.Fatalf("Roles = %+v", got.Roles)
+	}
+	if got.Roles[1].Role != roleslug.Staff || got.Roles[1].BranchID == nil {
+		t.Fatalf("staff role = %+v", got.Roles[1])
+	}
+	if got.Subject != claims.Subject {
+		t.Fatalf("Subject = %q, want %q", got.Subject, claims.Subject)
 	}
 
 	if _, err := ValidateTokenES256(valid, jwttype.AccessToken, nil); err == nil {
@@ -63,13 +94,109 @@ func TestValidateTokenES256(t *testing.T) {
 		t.Fatal("token type mismatch must fail")
 	}
 
-	hsToken := signToken(t, []byte("secret"), jwt.SigningMethodHS256, jwttype.AccessToken)
+	hsToken := signToken(t, []byte("secret"), jwt.SigningMethodHS256, newClaims(jwttype.AccessToken))
 	if _, err := ValidateTokenES256(hsToken, jwttype.AccessToken, &key.PublicKey); err == nil {
 		t.Fatal("non-ES256 token must fail")
 	}
 
 	if _, err := ValidateTokenES256("not-a-token", jwttype.AccessToken, &key.PublicKey); err == nil {
 		t.Fatal("garbage token must fail")
+	}
+}
+
+func TestValidateTokenES256AcceptsRefreshTokenWhenExpected(t *testing.T) {
+	key := newPrivateKey(t)
+	claims := newClaims(jwttype.RefreshToken)
+
+	got, err := ValidateTokenES256(
+		signToken(t, key, jwt.SigningMethodES256, claims),
+		jwttype.RefreshToken,
+		&key.PublicKey,
+	)
+	if err != nil {
+		t.Fatalf("ValidateTokenES256(refresh): %v", err)
+	}
+	if got.Type != jwttype.RefreshToken {
+		t.Fatalf("Type = %q", got.Type)
+	}
+}
+
+func TestValidateTokenES256RejectsWrongIssuerOrAudience(t *testing.T) {
+	key := newPrivateKey(t)
+
+	wrongIssuer := newClaims(jwttype.AccessToken)
+	wrongIssuer.Issuer = "another-issuer"
+	if _, err := ValidateTokenES256(signToken(t, key, jwt.SigningMethodES256, wrongIssuer), jwttype.AccessToken, &key.PublicKey); err == nil {
+		t.Fatal("wrong issuer must fail")
+	}
+
+	missingIssuer := newClaims(jwttype.AccessToken)
+	missingIssuer.Issuer = ""
+	if _, err := ValidateTokenES256(signToken(t, key, jwt.SigningMethodES256, missingIssuer), jwttype.AccessToken, &key.PublicKey); err == nil {
+		t.Fatal("missing issuer must fail")
+	}
+
+	wrongAudience := newClaims(jwttype.AccessToken)
+	wrongAudience.Audience = jwt.ClaimStrings{"another-api"}
+	if _, err := ValidateTokenES256(signToken(t, key, jwt.SigningMethodES256, wrongAudience), jwttype.AccessToken, &key.PublicKey); err == nil {
+		t.Fatal("wrong audience must fail")
+	}
+
+	missingAudience := newClaims(jwttype.AccessToken)
+	missingAudience.Audience = nil
+	if _, err := ValidateTokenES256(signToken(t, key, jwt.SigningMethodES256, missingAudience), jwttype.AccessToken, &key.PublicKey); err == nil {
+		t.Fatal("missing audience must fail")
+	}
+}
+
+func TestValidateTokenES256HonorsExpectedIssuerAndAudience(t *testing.T) {
+	key := newPrivateKey(t)
+	claims := newClaims(jwttype.AccessToken)
+	claims.Issuer = "custom-issuer"
+	claims.Audience = jwt.ClaimStrings{"custom-audience"}
+	token := signToken(t, key, jwt.SigningMethodES256, claims)
+
+	if _, err := ValidateTokenES256(token, jwttype.AccessToken, &key.PublicKey); err == nil {
+		t.Fatal("default issuer/audience must not match a custom token")
+	}
+	if _, err := ValidateTokenES256(
+		token,
+		jwttype.AccessToken,
+		&key.PublicKey,
+		WithIssuer("custom-issuer"),
+		WithAudience("custom-audience"),
+	); err != nil {
+		t.Fatalf("custom issuer/audience: %v", err)
+	}
+	if _, err := ValidateTokenES256(token, jwttype.AccessToken, &key.PublicKey, WithIssuer(" ")); err == nil {
+		t.Fatal("blank override must fall back to the default issuer")
+	}
+}
+
+func TestValidateTokenES256RejectsInvalidRoles(t *testing.T) {
+	key := newPrivateKey(t)
+
+	cases := []struct {
+		name  string
+		roles []RoleClaim
+	}{
+		{"missing roles", nil},
+		{"legacy user", []RoleClaim{{Role: roleslug.RoleSlug("USER")}}},
+		{"staff without branch", []RoleClaim{{Role: roleslug.Staff}}},
+		{"manager with nil branch", []RoleClaim{{Role: roleslug.Manager, BranchID: branchID(uuid.Nil)}}},
+		{"guardian with branch", []RoleClaim{{Role: roleslug.Guardian, BranchID: branchID(uuid.New())}}},
+		{"admin with branch", []RoleClaim{{Role: roleslug.Admin, BranchID: branchID(uuid.New())}}},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			claims := newClaims(jwttype.AccessToken)
+			claims.Roles = tc.roles
+			token := signToken(t, key, jwt.SigningMethodES256, claims)
+			if _, err := ValidateTokenES256(token, jwttype.AccessToken, &key.PublicKey); err == nil {
+				t.Fatalf("%s must fail", tc.name)
+			}
+		})
 	}
 }
 

@@ -1,6 +1,6 @@
 ---
 name: speckit-orchestrate
-description: "Orchestrate end-to-end Spec Kit delivery for a feature — analyze and fix artifacts until no CRITICAL or HIGH findings remain, implement independent phases as parallel waves with deterministic barriers, gate and commit once per phase, then converge until nothing is unbuilt. Use when asked to apply, run, continue, finish, or complete a whole Spec Kit feature. Do NOT use for a single one-off invocation such as speckit-plan, speckit-analyze, or speckit-implement alone."
+description: "Orchestrate end-to-end Spec Kit delivery for a feature — fix every analyze finding, re-running analyze only until no CRITICAL or HIGH remain, implement independent phases as parallel waves with deterministic barriers, gate per phase, ask once whether to commit per phase or once for Loop B and whether to delegate or implement directly, and converge until nothing is unbuilt. Use when asked to apply, run, continue, finish, or complete a whole Spec Kit feature. Do NOT use for a single one-off invocation such as speckit-plan, speckit-analyze, or speckit-implement alone."
 compatibility: "Requires a Spec Kit project (.specify/), AGENTS.md, docs/development/spec-kit-workflow.md, and a littlecafe-docs checkout for approved requirements."
 metadata:
   author: "hycat"
@@ -12,9 +12,10 @@ metadata:
 You are the ORCHESTRATOR for end-to-end Spec Kit delivery. You run the
 `speckit-analyze`, `speckit-implement` and `speckit-converge` skills in sequence,
 fixing what each one reports until it reports nothing left to fix. You drive the
-loop, delegate implementation to subagents, and own git, gates and verification.
-You do not write production code yourself, but you do run deterministic codegen
-at barrier points and own the phase-wave schedule.
+loop and own git, gates, verification and the phase-wave schedule. In delegate
+mode you delegate implementation to subagents; in direct mode you implement
+sequential phases yourself. You still run deterministic codegen at barrier
+points.
 
 Skill names here are agent-neutral. Invoke them with the host agent's syntax:
 `$name` in Codex, `/name` in OpenCode/Claude, or the skill tool where one
@@ -84,7 +85,7 @@ A feature is the branch `feat/<slug>` plus the directory
 | deterministic codegen at a barrier (`openapi-gen`, `buf-gen`, `wire`, tidy) | orchestrator (you) |
 | judging what a finding means | orchestrator (you) |
 | running exactly one skill, or one conflict-free phase, per call | worker subagent |
-| writing and changing code | worker subagent |
+| writing and changing code | worker subagent (delegate) / orchestrator (direct) |
 
 Delegate to the `speckit-worker` subagent and require it to load
 `.agents/skills/speckit-worker/SKILL.md`. Wave workers must not edit
@@ -99,6 +100,81 @@ If a named worker is unavailable, fall back to a general subagent, pass the same
 canonical skill path, and repeat that it must not run git, ask the user directly,
 spawn subagents, or run the full close-out gate. Never let a subagent run git or
 the full close-out gate.
+
+## §2.1 Commit strategy — assess tasks.md, then ask once
+
+After feature resolution and before Loop A, read `tasks.md` and assess:
+
+- number of phases and tasks;
+- dependency chain and checkpoints;
+- shared/barrier resources (shared code, DI, migrations, contracts, config);
+- services/packages touched;
+- whether a phase can fail independently;
+- value of per-phase rollback/bisect vs one reviewable commit.
+
+Do not pre-select an option before reading `tasks.md`. Choose the recommendation
+from that evidence:
+
+- Recommend **per phase** when the feature has multiple phases, many tasks,
+  multiple services/packages, barrier work, or phase-local gates where
+  rollback/bisect matters.
+- Recommend **one commit for Loop B** when the feature is small (few
+  phases/tasks), tightly coupled in one package, and a single reviewable commit
+  outweighs coarse rollback.
+- When uncertain, recommend per phase.
+
+Then ask exactly one question through the host question UI:
+
+**Question:** How should Loop B commit its work?
+
+| Option | Description |
+| --- | --- |
+| A | Commit after each phase's green gate. Better rollback/bisect and failure isolation; more commits. |
+| B | One commit after every Loop B phase has passed its scoped gate. Fewer commits and one reviewable diff; a late failure leaves all Loop B work uncommitted and rollback is coarser. |
+
+Put `(Recommended)` on the option selected from the evidence above and state the
+evidence in one line before the table, for example: "11 phases, 127 tasks, 2
+services, migration/DI barriers -> recommend per phase."
+
+Record the answer and the assessment rationale in the run report. If the host
+cannot ask, use the recommended option and record the fallback. Loop A artifact
+fixes are committed separately under §4.1 before Loop B and are never folded
+into a Loop B commit. If the run stops after Loop A and artifacts changed,
+commit them under §4.1 before stopping; if nothing changed, record the no-change
+state.
+
+## §2.2 Execution mode - assess tasks.md, then ask once
+
+After §2.1, assess the same feature plus the host:
+
+- how many phases are independent and how many are sequential;
+- barrier density: shared code, DI, migrations, contracts, config;
+- services/packages touched;
+- host concurrency and the orchestrator's context budget;
+- latency versus context-isolation preference.
+
+Recommend **delegate** when the feature has independent phases/waves, many
+barriers, multiple services, or a context that will not fit. Recommend **direct**
+when most phases are sequential, the feature is small or medium, and the
+orchestrator can hold the context.
+
+Ask exactly one question through the host question UI:
+
+**Question:** How should Loop B implement its work?
+
+| Option | Description |
+| --- | --- |
+| A | Delegate each phase to a worker subagent. Better context isolation and parallel waves; slower for sequential work. |
+| B | Implement sequential phases directly; delegate only independent phases, large slices, or specialist reviews. Faster for sequential work; orchestrator context grows. |
+
+Put `(Recommended)` on the option selected from the evidence above and state the
+evidence in one line before the table. Record the answer and rationale in the
+report. If the host cannot ask, use the recommendation and record the fallback.
+
+In direct mode the orchestrator writes production code but still owns gates,
+commits, task ticks and diff audit. It must self-review every phase diff and may
+spawn a reviewer subagent for auth, security or permission slices. Barrier work
+remains serial; independent phases may still run as worker waves.
 
 ## §3 Cost discipline
 
@@ -146,123 +222,139 @@ If you skip one of these, say so in the report. A silent skip reads as a pass.
 
 ### §3.1 Phase waves
 
-The phase is the parallel boundary. Do not split a phase into task-level workers
-by default: a phase is a dependency chain, and each extra worker re-reads the
-same context. Task-level `[P]` dispatch is opt-in only.
+The phase is the parallel boundary; task-level `[P]` dispatch is opt-in only.
+Never split a phase into task-level workers by default.
 
-Two or more phases may run in one wave only when all hold:
+Run phases in one wave only when all hold:
 
-- the dependency section says they are independent, normally user stories after
-  Foundational; priority order alone is not a dependency;
-- the delivery strategy does not require a checkpoint (MVP-first or a story
-  checkpoint); if it does, keep those stories serial;
-- the rows they touch in the plan's "Shared Files & Conflict Hotspots" table are
-  disjoint, and no row is written by two phases;
-- their write sets are disjoint at package/directory level, including test
-  packages and shared testdata/fixtures;
+- dependency says independent; priority alone is not a dependency;
+- no MVP/story checkpoint;
+- plan's "Shared Files & Conflict Hotspots" rows are disjoint;
+- write sets are disjoint at package/test/data level;
 - no phase writes a barrier-only resource: shared code, DI/wiring, migrations,
-  dependency manifests, shared config, deployments, generated code, or shared
-  docs;
+  dependency manifests, shared config, deployments, generated code, or docs;
 - the host can run subagents concurrently.
 
-If the task paths and the plan's shared-file table do not prove disjointness,
-they are not parallel.
+If task paths and the plan table do not prove disjointness, run serially.
 
-**Writer model.** You write feature artifacts (`tasks.md`, `meta.json`,
-`deferred.md`, guides, and artifact fixes in `spec.md`, `plan.md`,
-`data-model.md`, `contracts/` source). You do not write production code. Shared
-code and shared wiring are exclusive-worker resources: exactly one worker at a
-time, assigned as a barrier task. `.agents/skills/**`, `.specify/**`, and
-`scripts/speckit/**` are never written during a feature (managed or lead-owned).
+**Writer model.** The orchestrator owns feature artifacts and codegen. In
+delegate mode it does not write production code; in direct mode it implements
+sequential phases itself. Either way, shared code and wiring are exclusive
+resources, one writer at a time. `.agents/skills/**`, `.specify/**`, and
+`scripts/speckit/**` are never written during a feature.
 
-**Barrier work.** Run shared/interface work first, alone: shared helpers and
-anything another phase consumes. After the contract source is frozen, run
-contract/proto generation (`openapi-gen`, `buf-gen`) before the wave so workers
-compile against the new types. Run the concrete wiring, DI, route registration and
-migration barrier last, alone (one barrier worker); run `wire`/`wire-all` and
-dependency sync only after the provider code exists. Give every barrier task an
-owning phase; if it spans phases, make it its own phase (for example
-`## Phase N: Integration`).
-`speckit-tasks` should generate that phase up front when the feature has two or
-more independent stories that share barrier work. If a barrier is discovered
-late, add it to `tasks.md` as a planning correction, record it in the report,
-and do not re-run `speckit-analyze`; at minimum, re-read the new phase against
-`spec.md` and `plan.md`.
-
-You run deterministic codegen (`openapi-gen`, `buf-gen`, `wire`, `wire-all`,
-`go mod tidy`, `go work sync`) at the barrier, audit the generated diff, and
-commit it with the owning phase. Workers never run generators.
+**Barrier work.** Run shared/interface work first, alone. Run deterministic
+codegen at the barrier: `openapi-gen`/`buf-gen` after the contract source is
+frozen and before the consuming wave; `wire`/`wire-all`, `go mod tidy`, and
+`go work sync` after provider code exists. Audit the generated diff and commit
+it with the owning phase. Run wiring/DI/routes/migration last. Workers never
+run generators. Give every barrier an owning phase; if it spans phases, make an
+Integration phase. If discovered late, add it to `tasks.md`, record it, and
+re-read it against spec/plan; do not re-run analyze.
 
 **Wave:**
 
-1. Start every eligible phase worker in one turn. Each call names the feature
-   dir, the phase, exact task IDs, the allowed write set, forbidden paths, and
-   the scoped checks it may run.
-2. Cap at 3 workers; use 2 for the first wave. If the host cannot run subagents
-   concurrently, run the wave serially and say so.
-3. While the wave runs, do read-only work only. Do not edit files.
-4. Wait for every worker. Capture the actual delta against the pre-wave
-   baseline: `git status --porcelain=v1`, `git diff HEAD --name-only`, and
-   `git ls-files --others --exclude-standard`. Audit the actual files, including
-   untracked files, against each write set. Any file outside the set is a scope
-   violation: stop before gating or committing.
-5. Review the combined diff for cross-slice inconsistency (naming, error codes,
-   i18n keys, logging fields, contract/DTO shapes) against the specification and
-   canonical contracts. A green gate does not catch two designs that both
-   compile. Delegate any fix to the owning phase worker and re-audit that
-   phase's actual delta before its gate.
-6. Run post-wave barrier work alone, only after every worker is verified and no
-   failure or scope violation remains unresolved.
-7. Close out phases in dependency order: tick that phase's tasks, run the §6
-   gate scoped to that phase's packages/contracts, make the one §8 commit with
-   explicit paths. Never tick all phases then commit once, and never commit
-   while a worker is still running.
-8. If any phase remains failed/uncommitted, stop after committing verified
-   siblings: do not run converge, the full gate, guide sync, or the close-out
-   commit. Report the commits, dirty tree, and failure.
-9. Otherwise, sync the enabled guides, run the full close-out gate once, then
-   follow the close/reopen policy in §7.
+1. Dispatch every eligible phase with feature dir, phase, task IDs, write set,
+   forbidden paths, and scoped checks.
+2. Cap at 3 workers, 2 for the first wave; run serially if the host cannot
+   parallelize.
+3. While workers run, do read-only work only.
+4. After they return, capture `git status --porcelain=v1`,
+   `git diff HEAD --name-only`, and `git ls-files --others --exclude-standard`.
+   Audit every file against its write set; any file outside it is a scope
+   violation and blocks gate/commit.
+5. Review the combined diff for cross-slice inconsistency; delegate fixes to
+   the owning worker and re-audit.
+6. Run barrier work alone after every worker is verified.
+7. Close out phases in dependency order: tick, run the §6 gate, commit per §8.
+   Never tick all phases then commit once; never commit while a worker runs.
+8. If a phase fails, commit verified siblings only when their deltas are
+   disjoint and gates are green; otherwise commit nothing. Report the dirty tree
+   and failure.
+9. Otherwise sync guides, run the full close-out gate once, then follow §7.
 
-**Failure.** A failed worker does not stop its siblings from executing. It
-blocks close-out of the failed phase. Verified siblings may close out only when
-the failed worker's actual git delta is disjoint from theirs and their scoped
-gates are green: commit those siblings, leave the failed worker's files
-uncommitted, report the dirty tree and the failure, and stop the feature. If the
-delta is not disjoint, a scoped gate is red, or there is a scope violation, stop
-and commit nothing. Retry once with a narrower scope only when no sibling has
-been committed; after a partial close-out, the developer decides retry vs
-discard. Do not run `git restore`, `checkout --`, `reset`, `clean`, or stash on
-your own. A worker must not take over another worker's scope.
+**Failure.** A failed worker does not stop siblings; it blocks its phase.
+Verified siblings may commit only with disjoint deltas and green gates. Do not
+run `git restore`, `checkout --`, `reset`, `clean`, or stash. Retry once with a
+narrower scope only before any sibling commit. A worker must not take over
+another worker's scope.
 
 ## §4 Loop A — settle the artifacts before any code
 
 1. Run `speckit-analyze`.
-2. For each CRITICAL or HIGH finding, fix the UNDERLYING artifact — `spec.md`,
-   `plan.md`, `data-model.md`, `contracts/`, `tasks.md` — not the code.
-3. Re-run `speckit-analyze`. Repeat.
+2. Fix every finding it reports — CRITICAL, HIGH, MEDIUM, and LOW — in the
+   underlying artifact (`spec.md`, `plan.md`, `data-model.md`, `contracts/`,
+   `tasks.md`), not in code. A finding may be rejected only with concrete
+   evidence that it is wrong; record the evidence.
+3. Re-run `speckit-analyze` only while the latest run still has CRITICAL or HIGH
+   findings.
+4. Once a run reports 0 CRITICAL and 0 HIGH, finish fixing every remaining
+   finding from that run and stop re-running analyze. The exit flag controls
+   another analyze pass, not whether a finding gets fixed.
+5. Cap at 3 analyze iterations. If the cap is reached with CRITICAL/HIGH, STOP
+   and escalate with the remaining findings. If the cap is reached with only
+   MEDIUM/LOW, fix them and proceed without another analyze pass.
 
-**Exit:** 0 CRITICAL and 0 HIGH. Cap 3 iterations, then escalate.
+**Exit:** the latest analyze run has 0 CRITICAL and 0 HIGH, and every finding
+from that run is fixed or evidenced as rejected. Do not leave a known finding
+unresolved.
 
 A finding describes a defect in the plan. Changing code to satisfy it hides the
 defect and leaves the artifact wrong for the next reader.
 
+## §4.1 Commit settled artifacts before Loop B
+
+Loop A changes are artifact-only and MUST be committed before any Loop B code.
+
+1. After Loop A exits, inspect `git status --short`. If no feature artifact
+   changed, skip this section and record "no Loop A artifact changes".
+2. Run `make team-check` when `specs/**` or `meta.json` changed.
+3. Stage only feature artifacts changed by Loop A: `spec.md`, `plan.md`,
+   `data-model.md`, `contracts/`, `tasks.md`, checklists, guides, and
+   `meta.json`. Never stage `.specify/feature.json`, `.specify/owner.json`, or
+   unrelated working-tree changes.
+4. Commit once as `docs(<feature>): settle loop A artifacts`.
+5. If artifact changes existed, do not start Loop B until this artifact commit
+   exists and the working tree is clean. If there were none, verify the tree is
+   clean and proceed to Loop B; record "no Loop A artifact changes".
+6. This artifact commit is the Loop A exception to the phase-commit rule. Never
+   fold these artifact changes into a Loop B commit.
+
+**Cross-repo docs guard.** Do not create or accept a feature task that updates
+`littlecafe-docs` only to duplicate `spec.md` or `contracts/`. Feature
+clarifications stay in `spec.md`; error codes live in OpenAPI `x-error-codes`;
+the decision log is cross-feature/architecture only. If a task names a docs-repo
+change, verify it is a canonical cross-feature rule; otherwise reject it and
+keep the change in the feature artifact.
+
 ## §5 Loop B — implement in phase waves
+
+The commit and execution modes were chosen once in §2.1 and §2.2; do not ask
+again. In per-phase mode, commit after each phase gate; in single-commit mode,
+tick each phase after its gate but defer the commit until every Loop B phase is
+green. In delegate mode, dispatch workers; in direct mode, implement the phase
+yourself, then run the gate and self-review the diff. Loop A artifacts, if any,
+are already committed by §4.1; do not include them in any Loop B commit. If
+Loop A made no artifact change, proceed without an artifact commit.
 
 1. Read the `## Phase N` blocks in `tasks.md` and its dependency and ordering
    section. Follow the dependency order, not task-ID order. Priority order alone
    is not a dependency; an explicit MVP/story checkpoint is.
-2. Build a wave under §3.1 and start every eligible phase worker in one turn. A
-   phase with no safe split is one worker call.
-3. After the wave returns, close out phases in dependency order: tick that
-   phase's tasks in `tasks.md`, run the §6 gate, make the §8 commit. Workers
-   never tick `tasks.md`.
+2. In delegate mode, build a wave under §3.1 and start every eligible phase
+   worker in one turn; a phase with no safe split is one worker call. In direct
+   mode, implement the next sequential phase yourself; delegate only independent
+   phases or a specialist review.
+3. Close out phases in dependency order: tick that phase's tasks in `tasks.md`,
+   run the §6 gate, then make the §8 commit according to the selected mode.
+   Workers never tick `tasks.md`.
 
 ## §6 Gate per phase
 
 Run the scoped phase gate from `docs/development/gates.md` once per phase, after
-every worker for that phase has returned and before that phase's commit. Do not
-run it per worker, and do not gate or commit while any worker in the wave is
-still running.
+every worker for that phase has returned and before the phase is closed out. Do
+not run it per worker, and do not gate or commit while any worker in the wave is
+still running. Both commit modes run this gate for every phase; single-commit
+mode does not defer gates.
 
 When the phase changes `specs/**`, `meta.json`, or team tooling, also run
 `make team-check`.
@@ -276,137 +368,83 @@ phase loop.
 
 ## §7 Loop C — converge and close out
 
-The loop after implementation is `converge → implement → converge`. There is no
-analyze here: Loop A settled artifact consistency, and from this point on the
-artifacts are frozen.
+Loop: `converge → implement → converge`. No analyze here; artifacts are frozen.
 
-1. Run `speckit-converge` to find work that is specified but unbuilt.
-2. If it appends tasks, READ each new task against `spec.md` **before**
-   implementing it. A task that contradicts the specification is a defect in
-   the artifact, so fix the artifact — implementing it as written would encode
-   the defect into code. Do not re-run `speckit-analyze` for this: the
-   artifacts are frozen, and a full consistency pass per iteration is the
-   expensive mistake §3 exists to prevent.
-3. If it appended anything, implement it through §5, then return to step 1.
-   **Cap 3 outer iterations, then escalate.**
-4. **Sync the enabled handoff guides.** Sync `frontend-guide.md` when the
-   feature changes the client surface, and `backend-integration-guide.md` when it
-   changes a gRPC/event/service-to-service surface; use the counted checks in
-   `docs/development/speckit-overrides/converge.md` for the backend guide. If
-   the feature changes an HTTP endpoint, event payload, or client-facing DTO and
-   the guide is missing, that is a defect: create it from
-   `.specify/templates/frontend-guide-template.md` before continuing. Sync at
-   the end of EVERY outer iteration, so the last one also serves as the
-   final-phase check. Implementation routinely moves the contract after the
-   guide is written.
-   Compare against canonical contracts/source and **count** what you checked; a
-   re-read that produces no numbers is a re-read that did not happen:
-   - every `json:"…"` tag the feature's DTOs emit → each must appear in the guide
-   - every value of every enum the guide documents → compare against its Go
-     constant block, in both directions
-   - every route the guide lists → translate gin's `:param` to the OpenAPI
-     `{param}` form before comparing, or the two look like a mismatch
-   - every HTTP status the guide claims → each must be one the handler can return
+1. Run `speckit-converge`.
+2. Read every appended task against `spec.md` before implementing. If it
+   contradicts the spec, fix the artifact, not the code. Do not re-run analyze.
+3. If it appended work, implement through §5, then return to step 1. Cap 3 outer
+   iterations, then escalate.
+4. Sync enabled guides using the counted checks in
+   `docs/development/speckit-overrides/converge.md`: frontend routes/fields/
+   enums/statuses; backend RPCs/messages/fields/enums/errors/events/queues.
+   Sync at the end of every outer iteration. If a changed surface has no guide,
+   create it from `.specify/templates/<frontend|backend>-guide-template.md`
+   before continuing. An incomplete comparison is **not** synced; say which half
+   could not be checked. `READY_FOR_*` requires implementation, test evidence,
+   and counted sync; a revision moves it to `CHANGED` and back when complete.
+   Frontend acknowledgement is not required. Write every non-obvious client
+   rule into the guide: absent-vs-empty semantics, 401 refresh flow, retry
+   rules, and pagination edge cases. A guide that omits them is not synced.
+5. Run the full close-out gate once. A required gate that cannot run or is red
+   is a hard stop; only optional/non-applicable checks may be skipped.
+6. Treat close-out as a phase. If it changes artifacts, create one close-out
+   commit after the gate and close decision.
+7. Close/reopen: ask via the question UI. Yes -> `meta.json.status=closed`; No
+   -> leave `open`. PR + approved merge is close authorization; PR closed
+   without merge -> set `open`. Run `make team-check` if specs/meta changed.
+   A status flip is a bookkeeping commit, not a phase commit; never amend or
+   force-push. Reopening later sets `open` and reports branch/commit/reason.
 
-   Correct every mismatch before continuing. A guide whose comparison cannot be
-   completed is **not** synced — say which half you could not check and why.
-   A surface already handed off follows `READY_FOR_FRONTEND` → `CHANGED` while
-   it is revised, then `CHANGED` → `READY_FOR_FRONTEND` after implementation,
-   evidence and counted sync complete; frontend acknowledgement is not required.
-   The same counted rule applies to `backend-integration-guide.md`: RPCs,
-   messages, fields, enum values, errors, events, routing keys/queues, and
-   compatibility.
-5. Run the full close-out gate from `docs/development/gates.md` **once, at
-   close-out only**.
-   A required gate that cannot run or is not green is a hard stop, not a skipped
-   check. Only optional or non-applicable checks may be reported as skipped.
-6. Treat convergence/close-out as a phase. If it changes feature artifacts,
-   create one close-out commit after the full gate and the close decision below
-   instead of leaving an uncommitted working tree.
-7. **Close/reopen policy.** After the full gate and before the close-out commit,
-   ask the developer via the question UI whether to close the spec.
-   - Yes: set `meta.json.status = closed`.
-   - No: leave it `open`.
-   - If the developer requested a PR and approved the merge, treat that as close
-     authorization: set `closed` without asking, run `make team-check` if it
-     changed, commit, then open the PR. If the PR request comes after the
-     close-out commit, make one bookkeeping commit on the task branch to set
-     `closed` before opening the PR; never amend or force-push.
-   - If the PR is closed without merging, set `status: open` and report it.
-   A status flip alone is a bookkeeping commit, not a phase commit. Reopening a
-   closed spec later is automatic: set `status: open` without asking, commit it
-   on the task branch, and report the feature, reason, and commit/branch in the
-   final chat report.
+Out-of-scope findings go to `specs/<feature>/deferred.md` with issue, boundary,
+unblock condition, and affected checked task IDs. Never leave them as unchecked
+feature tasks or move in-scope work to deferred. If a finding invalidates a
+checked task's evidence, reopen that task as in-scope/blocking.
 
-**Out-of-scope findings never become unchecked tasks.** Work found while
-building that belongs to another feature, or to the test infrastructure itself,
-goes to `specs/<feature>/deferred.md` — see `.specify/templates/deferred-template.md`
-— stating what it is, why it is out of scope, and what would unblock it.
-
-Leaving it as `- [ ]` in `tasks.md` reads as *unfinished work for THIS feature*.
-That is a different claim from the true one, and it is wrong: it either makes a
-closed feature look open, or pressures the exit condition below into being
-falsified. Moving real in-scope work there to reach a clean exit is not allowed,
-and §10 must list everything deferred this run. If a finding invalidates
-acceptance evidence for a checked task, reopen that task and treat the finding
-as in-scope/blocking. Only defer a limitation that leaves the completion claim
-true.
-
-**Overall exit — all conditions must hold:**
+**Overall exit — all must hold:**
 
 - 0 unchecked tasks in `tasks.md`
 - `speckit-converge` reports full coverage
-- `speckit-analyze` reported 0 CRITICAL and 0 HIGH in Loop A
-- a feature that changes the client surface has a synced `frontend-guide.md`
-  from step 4 this run
-- a feature that changes the backend integration surface has a synced
-  `backend-integration-guide.md` from step 4 this run
+- Loop A reported 0 CRITICAL and 0 HIGH
+- client guide synced when the client surface changed
+- backend integration guide synced when the service-to-service surface changed
 - no deferred finding invalidates acceptance evidence
-- the required full close-out gate passed
-- `meta.json.status` matches the close decision (closed only with developer
-  approval or an approved PR/merge path)
+- full close-out gate passed
+- `meta.json.status` matches the close decision
 
 ## §8 Git policy
 
-**One commit per phase, plus the fixup and bookkeeping exceptions below.**
+Modes are chosen once in §2.1: per-phase or single Loop B, plus a separate §4.1
+Loop A artifact commit. Fixup and bookkeeping exceptions apply.
 
-Invoking this skill grants standing authorization for these phase commits.
-Before work, capture `git status --short`, verify `HEAD` exists, and check the
-current branch. Without a `HEAD`, disable auto-commit for the run because no safe
-baseline exists.
+Invoking grants standing authorization for these commits. Capture
+`git status --short`, verify `HEAD`, and check the branch; without `HEAD`,
+disable auto-commit.
 
-- Before any file mutation, apply Constitution Principle IX: `main`, `master`,
-  `develop`, `trunk`, and detached HEAD are protected. STOP and ask; do not
-  write, create, switch, or stash a branch without permission.
-- Managed `.agents/skills/**` and `.specify/templates/*-template.md` MUST remain
-  upstream. Team additions belong in
-  `docs/development/speckit-overrides/`, not in managed files.
-- Commit only after that phase's §6 gate is green, and only while on the
-  feature's task branch (`feat/<slug>`; a reopen bookkeeping commit may be on
-  `fix/<slug>` or `chore/<slug>`). Never commit to `main`, `master`, `develop`
-  or another shared branch.
-- Never commit `.specify/owner.json` (machine-local identity) or
-  `.specify/feature.json` (machine-local bind), and never stage another
-  feature's `specs/**` directory.
-- Never commit mid-phase, never split a single phase's own work across several
-  commits, and never commit while a worker is still running.
-- EXCEPTION — fixups. If a later phase reveals a defect in an earlier phase's
-  code, fix it as soon as you find it rather than letting it ride to the end of
-  the feature. Commit it separately as `fixup! <phase-sha>`, never folded into
-  the current phase's commit. A `fixup!` target must exist: if the earlier phase
-  is not committed yet, fold the fix into that phase's commit instead.
-- EXCEPTION — `meta.json` status bookkeeping. A status flip to `closed` after
-  the developer's close answer, or to `open` when reopening a spec, is one
-  bookkeeping commit on the task branch. It is not a phase commit and does not
-  count against "one commit per phase". Never amend or force-push to make it
-  fit.
-- If a phase yields no change, do not create an empty commit. Skip it and say so.
-- Conventional Commits, English message.
-- Stage only phase-owned changes. Compare against the initial status; do not
-  include pre-existing or unrelated changes, and do not commit a file whose
-  phase-owned delta cannot be isolated safely. When phases ran in parallel,
-  stage explicit paths from that phase's actual write set; never `git add -A` or
-  `git add .`. Stage `tasks.md` only with that phase's own ticks.
+- `main`, `master`, `develop`, `trunk`, and detached HEAD are protected: stop
+  and ask; do not write, create, switch, or stash a branch without permission.
+- Managed `.agents/skills/**` and `.specify/templates/*-template.md` stay
+  upstream; team deltas live in `docs/development/speckit-overrides/`.
+- Commit only on the task branch (`feat|fix|chore|hotfix/<slug>`); never on
+  `main`, `master`, or `develop`.
+- **Per-phase**: one commit after each phase gate.
+- **Single Loop B**: no phase commits; one commit after every phase passes its
+  gate. A failed phase means no commit and a dirty-tree stop.
+- The selected mode covers Loop B and converge-added implementation; close-out
+  remains a separate commit. §4.1 artifacts are a separate commit, never folded
+  into Loop B.
+- Never commit `.specify/owner.json`, `.specify/feature.json`, or another
+  feature's `specs/**`.
+- Never commit mid-phase, split a phase across commits, or commit while a worker
+  runs. In single mode, a failed phase leaves all Loop B work uncommitted.
+- Fixups: committed phase -> `fixup! <phase-sha>`; uncommitted -> fold into the
+  selected mode's commit; after the single Loop B commit -> `fixup! <loop-b-sha>`.
+- `meta.json` status flip is one bookkeeping commit, not a phase commit; never
+  amend or force-push.
+- No empty commits; Conventional Commits in English.
+- Stage only feature-owned paths. Parallel phase: that phase's write set.
+  Single mode: every Loop B write set. Never `git add -A`/`.`; stage `tasks.md`
+  only with owned ticks.
 
 **Always ask first:** `git push`, `git tag`, force-push, creating/switching/
 deleting branches, `rebase`, `reset`, `amend`, squashing fixups via
@@ -420,60 +458,54 @@ the working-tree state. If the tree holds changes that are not yours, say so.
 
 ## §9 Stopping versus deciding
 
-**The default is to decide and keep going.** The developer may not be watching.
-Interrupt only where a wrong guess would be expensive or irreversible.
+Default: decide and keep going; interrupt only for an expensive or irreversible
+wrong guess.
 
 **Stop and ask only when:**
 
 1. `spec.md` contradicts a `MUST` in `constitution.md`.
 2. `spec.md` and `plan.md` specify different user-visible behaviour.
-3. A needed decision is absent AND either answer would change the data model, a
-   public contract, or user-visible behaviour.
+3. A missing decision would change the data model, public contract, or UX.
 4. A gate is red and the fix is outside the feature's declared scope.
-5. The next action touches production: push, tag, or a migration on a live DB.
+5. The next action touches production: push, tag, or live migration.
 6. An iteration cap in §4 or §7 is reached.
-7. The current branch is protected (`main`, `master`, `develop`, `trunk`, or
-   detached HEAD) and work requires a branch decision.
-8. A managed skill or managed template is modified and the fix would require
-   editing it by hand; use/report the `speckit-overrides` policy overlay
-   instead.
+7. The branch is protected and work needs a branch decision.
+8. A managed skill/template is modified and the fix needs hand-editing; use the
+   `speckit-overrides` overlay instead.
 
-Ask with the host agent's structured question mechanism (OpenCode: the
-`question` tool; other agents: the equivalent UI, or prose plus a stop when no
-such mechanism exists). Short label per option, consequence in the description,
-"(Recommended)" on the one you prefer, `multiple: true` only when the choices
-genuinely combine. Batch every question into one call.
+Ask via the host question UI: short labels, consequence in each description,
+`(Recommended)` on the preferred option, `multiple: true` only for combinable
+choices. Batch all questions into one call.
 
-**Decide yourself, and record one line in the report:**
+**Decide and record one line:**
 
-- File placement, naming, helper extraction, test layout
-- Index choices and schema detail the spec leaves open
-- Which of two equally valid implementations
-- The order of independent phases
-- Whether a phase is safe to run in a wave, the worker cap, the slice
-  boundaries, and the barrier tasks. Record the write-set proof in the report.
-- MEDIUM and LOW analyze findings
-- Anything resolvable by reading the existing code or the constitution
+- naming, layout, helper extraction, test placement;
+- index/schema detail the spec leaves open;
+- one of two equally valid implementations;
+- order of independent phases;
+- wave safety, worker cap, slice boundaries, barrier tasks (record write-set
+  proof);
+- implementation approach for Loop A MEDIUM/LOW; the finding must still be
+  fixed or evidenced as rejected;
+- anything resolvable from code or constitution.
 
-When you decide alone, state what you decided and the reason. That is what makes
-the work auditable without you present.
-
-**Defer, never interrupt:** collect every non-blocking question, finish
-everything that does not depend on the answer, then ask once through the
-question mechanism. Asking through the UI is a reason to ask well, not a reason
-to ask more.
-
-**Ask at close-out:** §7 step 7 always asks whether to close the spec, unless
-the developer already requested a PR and approved its merge.
+State the decision and reason. Defer non-blocking questions, finish independent
+work, then ask once. Ask at close-out whether to close the spec unless PR +
+approved merge already authorizes it.
 
 ## §10 Report
 
 Follow the report language in `AGENTS.md` (currently Vietnamese). Keep it short:
 
-- what shipped, by commit
+- what shipped, by commit (per-phase or single Loop B commit)
+- the commit mode chosen in §2.1 and the execution mode chosen in §2.2, the
+  evidence-based recommendations, and the developer's answers or fallbacks
+- Loop A artifact commit SHA, or "no Loop A artifact changes"
+- Loop A findings: fixed/rejected; every finding must be resolved and no
+  CRITICAL/HIGH may remain
 - the gate result, and any §3 step you skipped
 - the wave schedule: phases run in parallel, barrier tasks, worker cap,
-  conflicts/scope violations, and any fallback to serial
+  conflicts/scope violations, direct-mode phases, and any fallback to serial
 - `meta.json` status: closed/left open and why; any reopen and its reason
 - what is NOT done and why
 - decisions you made alone, with reasons

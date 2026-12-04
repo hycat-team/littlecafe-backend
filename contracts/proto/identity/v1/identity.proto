@@ -1,0 +1,134 @@
+syntax = "proto3";
+
+package littlecafe_backend.identity.v1;
+
+option go_package = "github.com/hycat-team/littlecafe-backend/contracts/proto/identity/v1;identityv1";
+
+// IdentityReadService is the read-only cross-service contract owned by
+// Commerce/Identity. There are no mutation RPCs. Mutations go through the owner
+// use cases or events.
+//
+// mTLS is mandatory; the caller service identity comes from its client
+// certificate. User-scoped reads forward the end-user JWT in metadata
+// `x-littlecafe-jwt`, and the locale in `x-littlecafe-locale`.
+service IdentityReadService {
+  rpc GetAccount(GetAccountRequest) returns (AccountSummary);
+  rpc GetBranch(GetBranchRequest) returns (BranchSummary);
+  rpc CheckGuardianLink(CheckGuardianLinkRequest) returns (CheckGuardianLinkResponse);
+  rpc GetChildProfile(GetChildProfileRequest) returns (ChildSnapshot);
+  rpc GetAccountContact(GetAccountContactRequest) returns (AccountContact);
+  rpc GetAccountInviteContact(GetAccountInviteContactRequest) returns (AccountInviteContact);
+  rpc GetRegistrationContact(GetRegistrationContactRequest) returns (RegistrationContact);
+  rpc GetAccountAuthState(GetAccountAuthStateRequest) returns (AccountAuthState);
+}
+
+enum AccountStatus {
+  ACCOUNT_STATUS_UNSPECIFIED = 0;
+  ACCOUNT_STATUS_ACTIVE = 1;
+  ACCOUNT_STATUS_DISABLED = 2;
+}
+
+enum BranchStatus {
+  BRANCH_STATUS_UNSPECIFIED = 0;
+  BRANCH_STATUS_ACTIVE = 1;
+  BRANCH_STATUS_DISABLED = 2;
+}
+
+enum ChildStatus {
+  CHILD_STATUS_UNSPECIFIED = 0;
+  CHILD_STATUS_ACTIVE = 1;
+  CHILD_STATUS_DELETED = 2;
+}
+
+enum Gender {
+  GENDER_UNSPECIFIED = 0;
+  GENDER_MALE = 1;
+  GENDER_FEMALE = 2;
+  GENDER_OTHER = 3;
+}
+
+// AccountSummary intentionally excludes email, phone, password, roles and
+// grant history.
+message AccountSummary {
+  string id = 1;
+  string display_name = 2;
+  AccountStatus status = 3;
+}
+
+message BranchSummary {
+  string id = 1;
+  string code = 2;
+  string name = 3;
+  BranchStatus status = 4;
+}
+
+message ChildSnapshot {
+  string id = 1;
+  string nickname = 2;
+  string date_of_birth = 3; // YYYY-MM-DD
+  Gender gender = 4;
+  ChildStatus status = 5;
+}
+
+// AccountContact contains PII for internal email delivery only. Callers must
+// not log it.
+message AccountContact {
+  string account_id = 1;
+  string email = 2;
+  string display_name = 3;
+  string locale = 4; // Optional preference; the event locale wins.
+}
+
+message AccountInviteContact {
+  string invite_id = 1;
+  string email = 2;
+}
+
+message RegistrationContact {
+  string registration_id = 1;
+  string email = 2;
+  string locale = 3;
+}
+
+message AccountAuthState {
+  string account_id = 1;
+  int64 token_version = 2;
+  AccountStatus status = 3;
+}
+
+message GetAccountRequest {
+  string account_id = 1;
+}
+
+message GetBranchRequest {
+  string branch_id = 1;
+}
+
+message CheckGuardianLinkRequest {
+  string guardian_id = 1;
+  string child_id = 2;
+}
+
+message CheckGuardianLinkResponse {
+  bool active = 1;
+}
+
+message GetChildProfileRequest {
+  string child_id = 1;
+}
+
+message GetAccountContactRequest {
+  string account_id = 1;
+}
+
+message GetAccountInviteContactRequest {
+  string invite_id = 1;
+}
+
+message GetRegistrationContactRequest {
+  string registration_id = 1;
+}
+
+message GetAccountAuthStateRequest {
+  string account_id = 1;
+}

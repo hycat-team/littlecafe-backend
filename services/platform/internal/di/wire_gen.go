@@ -45,7 +45,11 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 		return nil, err
 	}
 	outboxWorker := worker.NewOutboxWorker(outboxUseCase, outboxListener, configConfig, log)
-	v3 := newModuleWorkers()
+	notificationRepository := newNotificationRepository(gormDB)
+	deliveryAttemptRepository := newDeliveryAttemptRepository(gormDB)
+	emailSender := newNotificationEmailSender(cfg, log)
+	notificationDeps := NewNotificationDeps(notificationRepository, deliveryAttemptRepository, emailSender)
+	v3 := newModuleWorkers(notificationDeps)
 	workers := bootstrap.NewWorkers(outboxWorker, v3)
 	app := bootstrap.NewApp(configConfig, log, engine, server, workers)
 	return app, nil

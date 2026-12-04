@@ -17,30 +17,6 @@ import (
 	"github.com/hycat-team/littlecafe-backend/shared/application/constants/apperror"
 )
 
-func TestIsUserName(t *testing.T) {
-	v := binding.Validator.Engine().(*validator.Validate)
-	type payload struct {
-		Name string `binding:"username"`
-	}
-	cases := map[string]bool{
-		"alice":                 true,
-		"a.b_c1":                true,
-		"abc":                   false,
-		strings.Repeat("a", 21): false,
-		"bad name":              false,
-		"a__b":                  false,
-		".alice":                false,
-		"alice_":                false,
-		"":                      false,
-	}
-	for value, want := range cases {
-		err := v.Struct(payload{Name: value})
-		if got := err == nil; got != want {
-			t.Fatalf("username %q valid = %v, want %v (err %v)", value, got, want, err)
-		}
-	}
-}
-
 func TestIsPasswordComplex(t *testing.T) {
 	v := binding.Validator.Engine().(*validator.Validate)
 	type payload struct {
@@ -59,20 +35,6 @@ func TestIsPasswordComplex(t *testing.T) {
 		if got := err == nil; got != want {
 			t.Fatalf("password %q valid = %v, want %v", value, got, want)
 		}
-	}
-}
-
-func TestNotEqualField(t *testing.T) {
-	v := binding.Validator.Engine().(*validator.Validate)
-	type payload struct {
-		Password        string `binding:"required"`
-		ConfirmPassword string `binding:"nefield=Password"`
-	}
-	if err := v.Struct(payload{Password: "a", ConfirmPassword: "b"}); err != nil {
-		t.Fatalf("distinct fields must pass: %v", err)
-	}
-	if err := v.Struct(payload{Password: "a", ConfirmPassword: "a"}); err == nil {
-		t.Fatal("equal fields must fail")
 	}
 }
 
@@ -179,9 +141,7 @@ func TestParamHelpers(t *testing.T) {
 type messagePayload struct {
 	Name     string `json:"name" binding:"required" label:"Full name"`
 	Email    string `json:"email" binding:"email"`
-	UserName string `json:"userName" binding:"username"`
 	Password string `json:"password" binding:"password_complexity"`
-	Confirm  string `json:"confirm" binding:"nefield=Password"`
 	Code     string `json:"code" binding:"len=2"`
 	Score    int    `json:"score" binding:"gt=1,min=2,max=5"`
 	Label    string `json:"label" binding:"max=2"`
@@ -198,9 +158,7 @@ func TestTranslateValidationErrorCoversAllTags(t *testing.T) {
 	payload := messagePayload{
 		Name:     "",
 		Email:    "bad",
-		UserName: "a",
 		Password: "weak",
-		Confirm:  "",
 		Code:     "x",
 		Score:    0,
 		Label:    "abc",
@@ -215,7 +173,7 @@ func TestTranslateValidationErrorCoversAllTags(t *testing.T) {
 		t.Fatal("payload must fail validation")
 	}
 	appErr := TranslateValidationError(i18nContext(), err)
-	if appErr == nil || len(appErr.Errors) < 10 {
+	if appErr == nil || len(appErr.Errors) < 8 {
 		t.Fatalf("errors = %+v", appErr)
 	}
 	for _, item := range appErr.Errors {
@@ -261,18 +219,18 @@ func TestTranslateValidationErrorInputs(t *testing.T) {
 
 func TestLowerCamelCaseAndHumanize(t *testing.T) {
 	cases := map[string]string{
-		"":           "",
-		"UserName":   "userName",
-		"user_name":  "userName",
-		"user__name": "userName",
-		"Already":    "already",
+		"":              "",
+		"DisplayName":   "displayName",
+		"display_name":  "displayName",
+		"display__name": "displayName",
+		"Already":       "already",
 	}
 	for in, want := range cases {
 		if got := lowerCamelCase(in); got != want {
 			t.Fatalf("lowerCamelCase(%q) = %q, want %q", in, got, want)
 		}
 	}
-	if got := humanizeFieldName("UserName"); got != "user name" {
+	if got := humanizeFieldName("DisplayName"); got != "display name" {
 		t.Fatalf("humanizeFieldName = %q", got)
 	}
 	if got := humanizeFieldName(""); got != "" {

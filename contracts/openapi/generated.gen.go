@@ -4,8 +4,87 @@
 package openapi
 
 import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"time"
+
 	"github.com/gin-gonic/gin"
+	"github.com/oapi-codegen/runtime"
 	strictgin "github.com/oapi-codegen/runtime/strictmiddleware/gin"
+	openapi_types "github.com/oapi-codegen/runtime/types"
+)
+
+const (
+	AccessTokenCookieScopes  = "accessTokenCookie.Scopes"
+	BearerAuthScopes         = "bearerAuth.Scopes"
+	RefreshTokenCookieScopes = "refreshTokenCookie.Scopes"
+)
+
+// Defines values for AccountInviteStatus.
+const (
+	AccountInviteStatusACCEPTED AccountInviteStatus = "ACCEPTED"
+	AccountInviteStatusEXPIRED  AccountInviteStatus = "EXPIRED"
+	AccountInviteStatusPENDING  AccountInviteStatus = "PENDING"
+	AccountInviteStatusREVOKED  AccountInviteStatus = "REVOKED"
+)
+
+// Defines values for AccountStatus.
+const (
+	AccountStatusACTIVE   AccountStatus = "ACTIVE"
+	AccountStatusDISABLED AccountStatus = "DISABLED"
+)
+
+// Defines values for BranchStatus.
+const (
+	BranchStatusACTIVE   BranchStatus = "ACTIVE"
+	BranchStatusDISABLED BranchStatus = "DISABLED"
+)
+
+// Defines values for ChildStatus.
+const (
+	ACTIVE  ChildStatus = "ACTIVE"
+	DELETED ChildStatus = "DELETED"
+)
+
+// Defines values for Gender.
+const (
+	FEMALE      Gender = "FEMALE"
+	MALE        Gender = "MALE"
+	OTHER       Gender = "OTHER"
+	UNSPECIFIED Gender = "UNSPECIFIED"
+)
+
+// Defines values for GuardianLinkStatus.
+const (
+	GuardianLinkStatusACTIVE  GuardianLinkStatus = "ACTIVE"
+	GuardianLinkStatusREVOKED GuardianLinkStatus = "REVOKED"
+)
+
+// Defines values for RegistrationState.
+const (
+	EXPIRED RegistrationState = "EXPIRED"
+	PENDING RegistrationState = "PENDING"
+)
+
+// Defines values for Role.
+const (
+	RoleADMIN    Role = "ADMIN"
+	RoleGUARDIAN Role = "GUARDIAN"
+	RoleMANAGER  Role = "MANAGER"
+	RoleSTAFF    Role = "STAFF"
+)
+
+// Defines values for StaffRole.
+const (
+	StaffRoleMANAGER StaffRole = "MANAGER"
+	StaffRoleSTAFF   StaffRole = "STAFF"
+)
+
+// Defines values for TokenResponseTokenType.
+const (
+	Bearer TokenResponseTokenType = "Bearer"
 )
 
 // Defines values for AcceptLanguage.
@@ -14,6 +93,115 @@ const (
 	Vi AcceptLanguage = "vi"
 )
 
+// AcceptAccountInviteRequest defines model for AcceptAccountInviteRequest.
+type AcceptAccountInviteRequest struct {
+	// DisplayName Required when accepting without an account session.
+	DisplayName *string `json:"displayName,omitempty"`
+
+	// Password Required when accepting without an account session.
+	Password *string `json:"password,omitempty"`
+
+	// Phone Required when accepting without an account session.
+	Phone *string `json:"phone,omitempty"`
+	Token string  `json:"token"`
+}
+
+// AcceptGuardianInviteRequest defines model for AcceptGuardianInviteRequest.
+type AcceptGuardianInviteRequest struct {
+	Code string `json:"code"`
+}
+
+// AccountDetail defines model for AccountDetail.
+type AccountDetail struct {
+	CreatedAt    time.Time           `json:"createdAt"`
+	DisplayName  string              `json:"displayName"`
+	Email        openapi_types.Email `json:"email"`
+	GoogleLinked bool                `json:"googleLinked"`
+	Id           openapi_types.UUID  `json:"id"`
+	Phone        *string             `json:"phone"`
+	RoleGrants   []RoleGrant         `json:"roleGrants"`
+	Roles        []AccountRole       `json:"roles"`
+	Status       AccountStatus       `json:"status"`
+	UpdatedAt    time.Time           `json:"updatedAt"`
+}
+
+// AccountInvite defines model for AccountInvite.
+type AccountInvite struct {
+	AcceptedAt *time.Time          `json:"acceptedAt"`
+	BranchId   openapi_types.UUID  `json:"branchId"`
+	CreatedAt  time.Time           `json:"createdAt"`
+	Email      openapi_types.Email `json:"email"`
+	ExpiresAt  time.Time           `json:"expiresAt"`
+	Id         openapi_types.UUID  `json:"id"`
+	InvitedBy  openapi_types.UUID  `json:"invitedBy"`
+	Role       StaffRole           `json:"role"`
+	Status     AccountInviteStatus `json:"status"`
+}
+
+// AccountInviteAcceptance defines model for AccountInviteAcceptance.
+type AccountInviteAcceptance struct {
+	AccountCreated bool               `json:"accountCreated"`
+	AccountId      openapi_types.UUID `json:"accountId"`
+	BranchId       openapi_types.UUID `json:"branchId"`
+	InviteId       openapi_types.UUID `json:"inviteId"`
+	Role           StaffRole          `json:"role"`
+}
+
+// AccountInvitePage defines model for AccountInvitePage.
+type AccountInvitePage struct {
+	Items      []AccountInvite `json:"items"`
+	Limit      int             `json:"limit"`
+	Page       int             `json:"page"`
+	TotalItems int64           `json:"totalItems"`
+}
+
+// AccountInviteStatus defines model for AccountInviteStatus.
+type AccountInviteStatus string
+
+// AccountPage defines model for AccountPage.
+type AccountPage struct {
+	Items      []AccountSummary `json:"items"`
+	Limit      int              `json:"limit"`
+	Page       int              `json:"page"`
+	TotalItems int64            `json:"totalItems"`
+}
+
+// AccountProfile defines model for AccountProfile.
+type AccountProfile struct {
+	CreatedAt   time.Time           `json:"createdAt"`
+	DisplayName string              `json:"displayName"`
+	Email       openapi_types.Email `json:"email"`
+	Id          openapi_types.UUID  `json:"id"`
+	Phone       *string             `json:"phone"`
+	Roles       []AccountRole       `json:"roles"`
+	Status      AccountStatus       `json:"status"`
+	UpdatedAt   time.Time           `json:"updatedAt"`
+}
+
+// AccountRole defines model for AccountRole.
+type AccountRole struct {
+	// BranchId Present for STAFF and MANAGER active grants.
+	BranchId *openapi_types.UUID `json:"branchId"`
+
+	// BranchName Branch display name for STAFF and MANAGER active grants.
+	BranchName *string `json:"branchName"`
+	Role       Role    `json:"role"`
+}
+
+// AccountStatus defines model for AccountStatus.
+type AccountStatus string
+
+// AccountSummary defines model for AccountSummary.
+type AccountSummary struct {
+	CreatedAt   time.Time           `json:"createdAt"`
+	DisplayName string              `json:"displayName"`
+	Email       openapi_types.Email `json:"email"`
+	Id          openapi_types.UUID  `json:"id"`
+	Phone       *string             `json:"phone"`
+	Roles       []AccountRole       `json:"roles"`
+	Status      AccountStatus       `json:"status"`
+}
+
 // AdminPage defines model for AdminPage.
 type AdminPage struct {
 	// Items Page items. Empty pages return [] and never null.
@@ -21,6 +209,119 @@ type AdminPage struct {
 	Limit      int           `json:"limit"`
 	Page       int           `json:"page"`
 	TotalItems int64         `json:"totalItems"`
+}
+
+// Branch defines model for Branch.
+type Branch struct {
+	Address *string `json:"address"`
+
+	// Code Immutable uppercase slug.
+	Code       string             `json:"code"`
+	CreatedAt  time.Time          `json:"createdAt"`
+	DisabledAt *time.Time         `json:"disabledAt"`
+	Id         openapi_types.UUID `json:"id"`
+	Name       string             `json:"name"`
+	Phone      *string            `json:"phone"`
+	Status     BranchStatus       `json:"status"`
+	UpdatedAt  time.Time          `json:"updatedAt"`
+}
+
+// BranchPage defines model for BranchPage.
+type BranchPage struct {
+	// HasMore Whether another page exists.
+	HasMore bool     `json:"hasMore"`
+	Items   []Branch `json:"items"`
+
+	// NextCursor Opaque base64url cursor for the next page. Omitted when hasMore is false.
+	NextCursor *string `json:"nextCursor,omitempty"`
+}
+
+// BranchStatus defines model for BranchStatus.
+type BranchStatus string
+
+// ChangePasswordRequest defines model for ChangePasswordRequest.
+type ChangePasswordRequest struct {
+	// CurrentPassword Required when the account already has a local password.
+	CurrentPassword  *string `json:"currentPassword"`
+	LogoutAllDevices *bool   `json:"logoutAllDevices,omitempty"`
+	NewPassword      string  `json:"newPassword"`
+}
+
+// ChildDetail defines model for ChildDetail.
+type ChildDetail struct {
+	CreatedAt     time.Time             `json:"createdAt"`
+	DateOfBirth   openapi_types.Date    `json:"dateOfBirth"`
+	Gender        Gender                `json:"gender"`
+	GuardianLinks []GuardianLinkSummary `json:"guardianLinks"`
+	Id            openapi_types.UUID    `json:"id"`
+	Nickname      string                `json:"nickname"`
+	Status        ChildStatus           `json:"status"`
+}
+
+// ChildPage defines model for ChildPage.
+type ChildPage struct {
+	// HasMore Whether another page exists.
+	HasMore bool           `json:"hasMore"`
+	Items   []ChildSummary `json:"items"`
+
+	// NextCursor Opaque base64url cursor for the next page. Omitted when hasMore is false.
+	NextCursor *string `json:"nextCursor,omitempty"`
+}
+
+// ChildStatus defines model for ChildStatus.
+type ChildStatus string
+
+// ChildSummary defines model for ChildSummary.
+type ChildSummary struct {
+	CreatedAt   time.Time          `json:"createdAt"`
+	DateOfBirth openapi_types.Date `json:"dateOfBirth"`
+	Gender      Gender             `json:"gender"`
+	Id          openapi_types.UUID `json:"id"`
+	Nickname    string             `json:"nickname"`
+	Status      ChildStatus        `json:"status"`
+}
+
+// ConfirmForgotPasswordOtpRequest defines model for ConfirmForgotPasswordOtpRequest.
+type ConfirmForgotPasswordOtpRequest struct {
+	Email   openapi_types.Email `json:"email"`
+	OtpCode string              `json:"otpCode"`
+}
+
+// ConfirmRegistrationOtpRequest defines model for ConfirmRegistrationOtpRequest.
+type ConfirmRegistrationOtpRequest struct {
+	Email          *string             `binding:"omitempty,email" json:"email,omitempty"`
+	OtpCode        string              `binding:"required,numeric,len=6" json:"otpCode"`
+	RegistrationId *openapi_types.UUID `json:"registrationId,omitempty"`
+	union          json.RawMessage
+}
+
+// ConfirmRegistrationOtpRequest0 defines model for .
+type ConfirmRegistrationOtpRequest0 = interface{}
+
+// ConfirmRegistrationOtpRequest1 defines model for .
+type ConfirmRegistrationOtpRequest1 = interface{}
+
+// CreateAccountInviteRequest defines model for CreateAccountInviteRequest.
+type CreateAccountInviteRequest struct {
+	BranchId openapi_types.UUID  `json:"branchId"`
+	Email    openapi_types.Email `json:"email"`
+	Role     StaffRole           `json:"role"`
+}
+
+// CreateBranchRequest defines model for CreateBranchRequest.
+type CreateBranchRequest struct {
+	Address *string `json:"address"`
+	Code    string  `json:"code"`
+	Name    string  `json:"name"`
+	Phone   *string `json:"phone"`
+}
+
+// CreateChildRequest defines model for CreateChildRequest.
+type CreateChildRequest struct {
+	// DateOfBirth Must not be in the future.
+	DateOfBirth openapi_types.Date `json:"dateOfBirth"`
+	Gender      Gender             `json:"gender"`
+	Nickname    string             `json:"nickname"`
 }
 
 // CursorPage defines model for CursorPage.
@@ -33,6 +334,78 @@ type CursorPage struct {
 
 	// NextCursor Opaque base64url cursor for the next page. Omitted when hasMore is false.
 	NextCursor *string `json:"nextCursor,omitempty"`
+}
+
+// DisableBranchRequest defines model for DisableBranchRequest.
+type DisableBranchRequest struct {
+	Reason *string `json:"reason"`
+}
+
+// ForgotPasswordRequest defines model for ForgotPasswordRequest.
+type ForgotPasswordRequest struct {
+	Email openapi_types.Email `json:"email"`
+}
+
+// Gender defines model for Gender.
+type Gender string
+
+// GoogleExchangeRequest defines model for GoogleExchangeRequest.
+type GoogleExchangeRequest struct {
+	Code        string `binding:"required" json:"code"`
+	RedirectUri string `binding:"required,url" json:"redirectUri"`
+}
+
+// GoogleUnlinkConfirmRequest defines model for GoogleUnlinkConfirmRequest.
+type GoogleUnlinkConfirmRequest struct {
+	OtpCode string `binding:"required,numeric,len=6" json:"otpCode"`
+}
+
+// GrantRoleRequest defines model for GrantRoleRequest.
+type GrantRoleRequest struct {
+	BranchId *openapi_types.UUID `json:"branchId"`
+
+	// Email Email of an existing account; never written to logs.
+	Email  openapi_types.Email `json:"email"`
+	Reason *string             `json:"reason"`
+	Role   Role                `json:"role"`
+}
+
+// GuardianInvite defines model for GuardianInvite.
+type GuardianInvite struct {
+	Code      string    `json:"code"`
+	ExpiresAt time.Time `json:"expiresAt"`
+}
+
+// GuardianLink defines model for GuardianLink.
+type GuardianLink struct {
+	ChildId    openapi_types.UUID `json:"childId"`
+	CreatedAt  time.Time          `json:"createdAt"`
+	GuardianId openapi_types.UUID `json:"guardianId"`
+	Id         openapi_types.UUID `json:"id"`
+}
+
+// GuardianLinkStatus defines model for GuardianLinkStatus.
+type GuardianLinkStatus string
+
+// GuardianLinkSummary defines model for GuardianLinkSummary.
+type GuardianLinkSummary struct {
+	CreatedAt  time.Time          `json:"createdAt"`
+	GuardianId openapi_types.UUID `json:"guardianId"`
+	LinkId     openapi_types.UUID `json:"linkId"`
+	RevokedAt  *time.Time         `json:"revokedAt"`
+	Status     GuardianLinkStatus `json:"status"`
+}
+
+// LoginRequest defines model for LoginRequest.
+type LoginRequest struct {
+	Email    string `binding:"required,email" json:"email"`
+	Password string `binding:"required" json:"password"`
+}
+
+// LogoutRequest defines model for LogoutRequest.
+type LogoutRequest struct {
+	// RefreshToken Falls back to the refresh_token cookie when omitted.
+	RefreshToken *string `json:"refreshToken,omitempty"`
 }
 
 // ProblemDetails defines model for ProblemDetails.
@@ -58,6 +431,107 @@ type ProblemDetails struct {
 	Type string `json:"type"`
 }
 
+// RefreshRequest defines model for RefreshRequest.
+type RefreshRequest struct {
+	// RefreshToken Falls back to the refresh_token cookie when omitted.
+	RefreshToken *string `json:"refreshToken,omitempty"`
+}
+
+// RegisterAccepted defines model for RegisterAccepted.
+type RegisterAccepted struct {
+	MaskedEmail              string             `json:"maskedEmail"`
+	OtpExpiresInSeconds      int                `json:"otpExpiresInSeconds"`
+	RegistrationId           openapi_types.UUID `json:"registrationId"`
+	ResendAvailableInSeconds int                `json:"resendAvailableInSeconds"`
+}
+
+// RegisterRequest defines model for RegisterRequest.
+type RegisterRequest struct {
+	DisplayName string `binding:"required,min=2,nfcmax=100" json:"displayName"`
+	Email       string `binding:"required,email,max=254" json:"email"`
+
+	// Password Existing password strength validator applies.
+	Password string `binding:"required,min=8,max=128,password_complexity" json:"password"`
+	Phone    string `binding:"required" json:"phone"`
+}
+
+// RegistrationState defines model for RegistrationState.
+type RegistrationState string
+
+// RegistrationStatus defines model for RegistrationStatus.
+type RegistrationStatus struct {
+	MaskedEmail              string             `json:"maskedEmail"`
+	OtpExpiresInSeconds      int                `json:"otpExpiresInSeconds"`
+	RegistrationId           openapi_types.UUID `json:"registrationId"`
+	ResendAvailableInSeconds int                `json:"resendAvailableInSeconds"`
+	Status                   RegistrationState  `json:"status"`
+}
+
+// ResendForgotPasswordOtpRequest defines model for ResendForgotPasswordOtpRequest.
+type ResendForgotPasswordOtpRequest struct {
+	Email openapi_types.Email `json:"email"`
+}
+
+// ResendRegistrationOtpRequest defines model for ResendRegistrationOtpRequest.
+type ResendRegistrationOtpRequest struct {
+	Email          *string             `binding:"omitempty,email" json:"email,omitempty"`
+	RegistrationId *openapi_types.UUID `json:"registrationId,omitempty"`
+	union          json.RawMessage
+}
+
+// ResendRegistrationOtpRequest0 defines model for .
+type ResendRegistrationOtpRequest0 = interface{}
+
+// ResendRegistrationOtpRequest1 defines model for .
+type ResendRegistrationOtpRequest1 = interface{}
+
+// ResetPasswordRequest defines model for ResetPasswordRequest.
+type ResetPasswordRequest struct {
+	LogoutAllDevices *bool  `json:"logoutAllDevices,omitempty"`
+	NewPassword      string `json:"newPassword"`
+	ResetToken       string `json:"resetToken"`
+}
+
+// ResetTokenResponse defines model for ResetTokenResponse.
+type ResetTokenResponse struct {
+	ExpiresInSeconds int    `json:"expiresInSeconds"`
+	ResetToken       string `json:"resetToken"`
+}
+
+// RevokeRoleGrantRequest defines model for RevokeRoleGrantRequest.
+type RevokeRoleGrantRequest struct {
+	Reason *string `json:"reason"`
+}
+
+// Role defines model for Role.
+type Role string
+
+// RoleGrant defines model for RoleGrant.
+type RoleGrant struct {
+	AccountEmail openapi_types.Email `json:"accountEmail"`
+	AccountId    openapi_types.UUID  `json:"accountId"`
+	BranchId     *openapi_types.UUID `json:"branchId"`
+	BranchName   *string             `json:"branchName"`
+	CreatedAt    time.Time           `json:"createdAt"`
+	GrantedBy    *openapi_types.UUID `json:"grantedBy"`
+	Id           openapi_types.UUID  `json:"id"`
+	Reason       *string             `json:"reason"`
+	RevokedAt    *time.Time          `json:"revokedAt"`
+	RevokedBy    *openapi_types.UUID `json:"revokedBy"`
+	Role         Role                `json:"role"`
+}
+
+// RoleGrantPage defines model for RoleGrantPage.
+type RoleGrantPage struct {
+	Items      []RoleGrant `json:"items"`
+	Limit      int         `json:"limit"`
+	Page       int         `json:"page"`
+	TotalItems int64       `json:"totalItems"`
+}
+
+// StaffRole defines model for StaffRole.
+type StaffRole string
+
 // SuccessResponse defines model for SuccessResponse.
 type SuccessResponse struct {
 	// Data Response payload. Concrete operations narrow this schema with allOf. May be null when the operation has no data.
@@ -65,6 +539,54 @@ type SuccessResponse struct {
 
 	// Message Client-facing success message localized for the request locale.
 	Message string `json:"message"`
+}
+
+// TokenAccount defines model for TokenAccount.
+type TokenAccount struct {
+	DisplayName string              `json:"displayName"`
+	Email       openapi_types.Email `json:"email"`
+	Id          openapi_types.UUID  `json:"id"`
+	Phone       *string             `json:"phone"`
+	Roles       []AccountRole       `json:"roles"`
+}
+
+// TokenResponse defines model for TokenResponse.
+type TokenResponse struct {
+	// AccessToken ES256 access JWT. BFF keeps it server-side.
+	AccessToken                 string       `json:"accessToken"`
+	AccessTokenExpiresInSeconds int          `json:"accessTokenExpiresInSeconds"`
+	Account                     TokenAccount `json:"account"`
+
+	// RefreshToken Opaque refresh token. BFF keeps it server-side.
+	RefreshToken                 string                 `json:"refreshToken"`
+	RefreshTokenExpiresInSeconds int                    `json:"refreshTokenExpiresInSeconds"`
+	TokenType                    TokenResponseTokenType `json:"tokenType"`
+}
+
+// TokenResponseTokenType defines model for TokenResponse.TokenType.
+type TokenResponseTokenType string
+
+// UpdateBranchRequest defines model for UpdateBranchRequest.
+type UpdateBranchRequest struct {
+	Address *string `json:"address"`
+	Name    *string `json:"name,omitempty"`
+	Phone   *string `json:"phone"`
+}
+
+// UpdateChildRequest defines model for UpdateChildRequest.
+type UpdateChildRequest struct {
+	DateOfBirth *openapi_types.Date `json:"dateOfBirth,omitempty"`
+	Gender      *Gender             `json:"gender,omitempty"`
+	Nickname    *string             `json:"nickname,omitempty"`
+}
+
+// UpdateProfileRequest defines model for UpdateProfileRequest.
+type UpdateProfileRequest struct {
+	// DisplayName Omit or null to keep the current value.
+	DisplayName *string `binding:"omitempty,min=2,nfcmax=100" json:"displayName,omitempty"`
+
+	// Phone Omit or null to keep the current value. Send an empty string to clear the phone number; any other value must match the pattern.
+	Phone *string `json:"phone"`
 }
 
 // ValidationErrorItem defines model for ValidationErrorItem.
@@ -79,11 +601,44 @@ type ValidationErrorItem struct {
 // AcceptLanguage defines model for AcceptLanguage.
 type AcceptLanguage string
 
+// AccountIdParam defines model for AccountIdParam.
+type AccountIdParam = openapi_types.UUID
+
+// BranchIdParam defines model for BranchIdParam.
+type BranchIdParam = openapi_types.UUID
+
+// ChildIdParam defines model for ChildIdParam.
+type ChildIdParam = openapi_types.UUID
+
+// CursorParam defines model for CursorParam.
+type CursorParam = string
+
+// GrantIdParam defines model for GrantIdParam.
+type GrantIdParam = openapi_types.UUID
+
 // IdempotencyKey defines model for IdempotencyKey.
 type IdempotencyKey = string
 
+// InviteIdParam defines model for InviteIdParam.
+type InviteIdParam = openapi_types.UUID
+
 // LastEventId defines model for LastEventId.
 type LastEventId = string
+
+// LimitParam defines model for LimitParam.
+type LimitParam = int
+
+// LinkIdParam defines model for LinkIdParam.
+type LinkIdParam = openapi_types.UUID
+
+// PageParam defines model for PageParam.
+type PageParam = int
+
+// PageSizeParam defines model for PageSizeParam.
+type PageSizeParam = int
+
+// RegistrationIdParam defines model for RegistrationIdParam.
+type RegistrationIdParam = openapi_types.UUID
 
 // BadRequest defines model for BadRequest.
 type BadRequest = ProblemDetails
@@ -93,6 +648,9 @@ type Conflict = ProblemDetails
 
 // Forbidden defines model for Forbidden.
 type Forbidden = ProblemDetails
+
+// Gone defines model for Gone.
+type Gone = ProblemDetails
 
 // InternalError defines model for InternalError.
 type InternalError = ProblemDetails
@@ -109,8 +667,612 @@ type TooManyRequests = ProblemDetails
 // Unauthorized defines model for Unauthorized.
 type Unauthorized = ProblemDetails
 
+// ListAccountInvitesParams defines parameters for ListAccountInvites.
+type ListAccountInvitesParams struct {
+	Status   *AccountInviteStatus `form:"status,omitempty" json:"status,omitempty"`
+	BranchId *openapi_types.UUID  `form:"branchId,omitempty" json:"branchId,omitempty"`
+	Email    *openapi_types.Email `form:"email,omitempty" json:"email,omitempty"`
+
+	// Page One-based page number for admin tables.
+	Page *PageParam `form:"page,omitempty" json:"page,omitempty"`
+
+	// Limit Page size for admin tables.
+	Limit *PageSizeParam `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// CreateAccountInviteParams defines parameters for CreateAccountInvite.
+type CreateAccountInviteParams struct {
+	// IdempotencyKey Opaque client-generated key for important mutations. 16-128 characters. The same key with a different request payload returns 409. Required for order, booking, hold, payment, top-up, refund, withdrawal, and capacity mutations.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// ResendAccountInviteParams defines parameters for ResendAccountInvite.
+type ResendAccountInviteParams struct {
+	// IdempotencyKey Opaque client-generated key for important mutations. 16-128 characters. The same key with a different request payload returns 409. Required for order, booking, hold, payment, top-up, refund, withdrawal, and capacity mutations.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// RevokeAccountInviteParams defines parameters for RevokeAccountInvite.
+type RevokeAccountInviteParams struct {
+	// IdempotencyKey Opaque client-generated key for important mutations. 16-128 characters. The same key with a different request payload returns 409. Required for order, booking, hold, payment, top-up, refund, withdrawal, and capacity mutations.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// ListAccountsParams defines parameters for ListAccounts.
+type ListAccountsParams struct {
+	Email    *openapi_types.Email `form:"email,omitempty" json:"email,omitempty"`
+	Status   *AccountStatus       `form:"status,omitempty" json:"status,omitempty"`
+	Role     *Role                `form:"role,omitempty" json:"role,omitempty"`
+	BranchId *openapi_types.UUID  `form:"branchId,omitempty" json:"branchId,omitempty"`
+
+	// Page One-based page number for admin tables.
+	Page *PageParam `form:"page,omitempty" json:"page,omitempty"`
+
+	// Limit Page size for admin tables.
+	Limit *PageSizeParam `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// DisableAccountParams defines parameters for DisableAccount.
+type DisableAccountParams struct {
+	// IdempotencyKey Opaque client-generated key for important mutations. 16-128 characters. The same key with a different request payload returns 409. Required for order, booking, hold, payment, top-up, refund, withdrawal, and capacity mutations.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// EnableAccountParams defines parameters for EnableAccount.
+type EnableAccountParams struct {
+	// IdempotencyKey Opaque client-generated key for important mutations. 16-128 characters. The same key with a different request payload returns 409. Required for order, booking, hold, payment, top-up, refund, withdrawal, and capacity mutations.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// RevokeAccountSessionsParams defines parameters for RevokeAccountSessions.
+type RevokeAccountSessionsParams struct {
+	// IdempotencyKey Opaque client-generated key for important mutations. 16-128 characters. The same key with a different request payload returns 409. Required for order, booking, hold, payment, top-up, refund, withdrawal, and capacity mutations.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// ListAccountRoleGrantsParams defines parameters for ListAccountRoleGrants.
+type ListAccountRoleGrantsParams struct {
+	// Page One-based page number for admin tables.
+	Page *PageParam `form:"page,omitempty" json:"page,omitempty"`
+
+	// Limit Page size for admin tables.
+	Limit *PageSizeParam `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListBranchesParams defines parameters for ListBranches.
+type ListBranchesParams struct {
+	IncludeDisabled *bool `form:"includeDisabled,omitempty" json:"includeDisabled,omitempty"`
+
+	// Cursor Opaque base64url cursor returned by the previous page.
+	Cursor *CursorParam `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Page size for cursor-paginated client lists.
+	Limit *LimitParam `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// CreateBranchParams defines parameters for CreateBranch.
+type CreateBranchParams struct {
+	// IdempotencyKey Opaque client-generated key for important mutations. 16-128 characters. The same key with a different request payload returns 409. Required for order, booking, hold, payment, top-up, refund, withdrawal, and capacity mutations.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// UpdateBranchParams defines parameters for UpdateBranch.
+type UpdateBranchParams struct {
+	// IdempotencyKey Opaque client-generated key for important mutations. 16-128 characters. The same key with a different request payload returns 409. Required for order, booking, hold, payment, top-up, refund, withdrawal, and capacity mutations.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// DisableBranchParams defines parameters for DisableBranch.
+type DisableBranchParams struct {
+	// IdempotencyKey Opaque client-generated key for important mutations. 16-128 characters. The same key with a different request payload returns 409. Required for order, booking, hold, payment, top-up, refund, withdrawal, and capacity mutations.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// EnableBranchParams defines parameters for EnableBranch.
+type EnableBranchParams struct {
+	// IdempotencyKey Opaque client-generated key for important mutations. 16-128 characters. The same key with a different request payload returns 409. Required for order, booking, hold, payment, top-up, refund, withdrawal, and capacity mutations.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// ListChildrenParams defines parameters for ListChildren.
+type ListChildrenParams struct {
+	// Cursor Opaque base64url cursor returned by the previous page.
+	Cursor *CursorParam `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Page size for cursor-paginated client lists.
+	Limit *LimitParam `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// CreateChildParams defines parameters for CreateChild.
+type CreateChildParams struct {
+	// IdempotencyKey Opaque client-generated key for important mutations. 16-128 characters. The same key with a different request payload returns 409. Required for order, booking, hold, payment, top-up, refund, withdrawal, and capacity mutations.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// UpdateChildParams defines parameters for UpdateChild.
+type UpdateChildParams struct {
+	// IdempotencyKey Opaque client-generated key for important mutations. 16-128 characters. The same key with a different request payload returns 409. Required for order, booking, hold, payment, top-up, refund, withdrawal, and capacity mutations.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// RevokeGuardianLinkParams defines parameters for RevokeGuardianLink.
+type RevokeGuardianLinkParams struct {
+	// IdempotencyKey Opaque client-generated key for important mutations. 16-128 characters. The same key with a different request payload returns 409. Required for order, booking, hold, payment, top-up, refund, withdrawal, and capacity mutations.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// ListRoleGrantsParams defines parameters for ListRoleGrants.
+type ListRoleGrantsParams struct {
+	BranchId  *openapi_types.UUID `form:"branchId,omitempty" json:"branchId,omitempty"`
+	Role      *Role               `form:"role,omitempty" json:"role,omitempty"`
+	AccountId *openapi_types.UUID `form:"accountId,omitempty" json:"accountId,omitempty"`
+
+	// Page One-based page number for admin tables.
+	Page *PageParam `form:"page,omitempty" json:"page,omitempty"`
+
+	// Limit Page size for admin tables.
+	Limit *PageSizeParam `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// GrantRoleParams defines parameters for GrantRole.
+type GrantRoleParams struct {
+	// IdempotencyKey Opaque client-generated key for important mutations. 16-128 characters. The same key with a different request payload returns 409. Required for order, booking, hold, payment, top-up, refund, withdrawal, and capacity mutations.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// RevokeRoleGrantParams defines parameters for RevokeRoleGrant.
+type RevokeRoleGrantParams struct {
+	// IdempotencyKey Opaque client-generated key for important mutations. 16-128 characters. The same key with a different request payload returns 409. Required for order, booking, hold, payment, top-up, refund, withdrawal, and capacity mutations.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// CreateAccountInviteJSONRequestBody defines body for CreateAccountInvite for application/json ContentType.
+type CreateAccountInviteJSONRequestBody = CreateAccountInviteRequest
+
+// AcceptAccountInviteJSONRequestBody defines body for AcceptAccountInvite for application/json ContentType.
+type AcceptAccountInviteJSONRequestBody = AcceptAccountInviteRequest
+
+// UpdateMyAccountJSONRequestBody defines body for UpdateMyAccount for application/json ContentType.
+type UpdateMyAccountJSONRequestBody = UpdateProfileRequest
+
+// ChangePasswordJSONRequestBody defines body for ChangePassword for application/json ContentType.
+type ChangePasswordJSONRequestBody = ChangePasswordRequest
+
+// ForgotPasswordJSONRequestBody defines body for ForgotPassword for application/json ContentType.
+type ForgotPasswordJSONRequestBody = ForgotPasswordRequest
+
+// ConfirmForgotPasswordOtpJSONRequestBody defines body for ConfirmForgotPasswordOtp for application/json ContentType.
+type ConfirmForgotPasswordOtpJSONRequestBody = ConfirmForgotPasswordOtpRequest
+
+// ResendForgotPasswordOtpJSONRequestBody defines body for ResendForgotPasswordOtp for application/json ContentType.
+type ResendForgotPasswordOtpJSONRequestBody = ResendForgotPasswordOtpRequest
+
+// GoogleExchangeJSONRequestBody defines body for GoogleExchange for application/json ContentType.
+type GoogleExchangeJSONRequestBody = GoogleExchangeRequest
+
+// LinkGoogleJSONRequestBody defines body for LinkGoogle for application/json ContentType.
+type LinkGoogleJSONRequestBody = GoogleExchangeRequest
+
+// ConfirmGoogleUnlinkJSONRequestBody defines body for ConfirmGoogleUnlink for application/json ContentType.
+type ConfirmGoogleUnlinkJSONRequestBody = GoogleUnlinkConfirmRequest
+
+// LoginJSONRequestBody defines body for Login for application/json ContentType.
+type LoginJSONRequestBody = LoginRequest
+
+// LogoutJSONRequestBody defines body for Logout for application/json ContentType.
+type LogoutJSONRequestBody = LogoutRequest
+
+// RefreshSessionJSONRequestBody defines body for RefreshSession for application/json ContentType.
+type RefreshSessionJSONRequestBody = RefreshRequest
+
+// RegisterGuardianJSONRequestBody defines body for RegisterGuardian for application/json ContentType.
+type RegisterGuardianJSONRequestBody = RegisterRequest
+
+// ConfirmRegistrationOtpJSONRequestBody defines body for ConfirmRegistrationOtp for application/json ContentType.
+type ConfirmRegistrationOtpJSONRequestBody = ConfirmRegistrationOtpRequest
+
+// ResendRegistrationOtpJSONRequestBody defines body for ResendRegistrationOtp for application/json ContentType.
+type ResendRegistrationOtpJSONRequestBody = ResendRegistrationOtpRequest
+
+// ResetPasswordJSONRequestBody defines body for ResetPassword for application/json ContentType.
+type ResetPasswordJSONRequestBody = ResetPasswordRequest
+
+// CreateBranchJSONRequestBody defines body for CreateBranch for application/json ContentType.
+type CreateBranchJSONRequestBody = CreateBranchRequest
+
+// UpdateBranchJSONRequestBody defines body for UpdateBranch for application/json ContentType.
+type UpdateBranchJSONRequestBody = UpdateBranchRequest
+
+// DisableBranchJSONRequestBody defines body for DisableBranch for application/json ContentType.
+type DisableBranchJSONRequestBody = DisableBranchRequest
+
+// CreateChildJSONRequestBody defines body for CreateChild for application/json ContentType.
+type CreateChildJSONRequestBody = CreateChildRequest
+
+// UpdateChildJSONRequestBody defines body for UpdateChild for application/json ContentType.
+type UpdateChildJSONRequestBody = UpdateChildRequest
+
+// AcceptGuardianInviteJSONRequestBody defines body for AcceptGuardianInvite for application/json ContentType.
+type AcceptGuardianInviteJSONRequestBody = AcceptGuardianInviteRequest
+
+// GrantRoleJSONRequestBody defines body for GrantRole for application/json ContentType.
+type GrantRoleJSONRequestBody = GrantRoleRequest
+
+// RevokeRoleGrantJSONRequestBody defines body for RevokeRoleGrant for application/json ContentType.
+type RevokeRoleGrantJSONRequestBody = RevokeRoleGrantRequest
+
+// AsConfirmRegistrationOtpRequest0 returns the union data inside the ConfirmRegistrationOtpRequest as a ConfirmRegistrationOtpRequest0
+func (t ConfirmRegistrationOtpRequest) AsConfirmRegistrationOtpRequest0() (ConfirmRegistrationOtpRequest0, error) {
+	var body ConfirmRegistrationOtpRequest0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromConfirmRegistrationOtpRequest0 overwrites any union data inside the ConfirmRegistrationOtpRequest as the provided ConfirmRegistrationOtpRequest0
+func (t *ConfirmRegistrationOtpRequest) FromConfirmRegistrationOtpRequest0(v ConfirmRegistrationOtpRequest0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeConfirmRegistrationOtpRequest0 performs a merge with any union data inside the ConfirmRegistrationOtpRequest, using the provided ConfirmRegistrationOtpRequest0
+func (t *ConfirmRegistrationOtpRequest) MergeConfirmRegistrationOtpRequest0(v ConfirmRegistrationOtpRequest0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsConfirmRegistrationOtpRequest1 returns the union data inside the ConfirmRegistrationOtpRequest as a ConfirmRegistrationOtpRequest1
+func (t ConfirmRegistrationOtpRequest) AsConfirmRegistrationOtpRequest1() (ConfirmRegistrationOtpRequest1, error) {
+	var body ConfirmRegistrationOtpRequest1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromConfirmRegistrationOtpRequest1 overwrites any union data inside the ConfirmRegistrationOtpRequest as the provided ConfirmRegistrationOtpRequest1
+func (t *ConfirmRegistrationOtpRequest) FromConfirmRegistrationOtpRequest1(v ConfirmRegistrationOtpRequest1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeConfirmRegistrationOtpRequest1 performs a merge with any union data inside the ConfirmRegistrationOtpRequest, using the provided ConfirmRegistrationOtpRequest1
+func (t *ConfirmRegistrationOtpRequest) MergeConfirmRegistrationOtpRequest1(v ConfirmRegistrationOtpRequest1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ConfirmRegistrationOtpRequest) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	object := make(map[string]json.RawMessage)
+	if t.union != nil {
+		err = json.Unmarshal(b, &object)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	if t.Email != nil {
+		object["email"], err = json.Marshal(t.Email)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'email': %w", err)
+		}
+	}
+
+	object["otpCode"], err = json.Marshal(t.OtpCode)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'otpCode': %w", err)
+	}
+
+	if t.RegistrationId != nil {
+		object["registrationId"], err = json.Marshal(t.RegistrationId)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'registrationId': %w", err)
+		}
+	}
+	b, err = json.Marshal(object)
+	return b, err
+}
+
+func (t *ConfirmRegistrationOtpRequest) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	if err != nil {
+		return err
+	}
+	object := make(map[string]json.RawMessage)
+	err = json.Unmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["email"]; found {
+		err = json.Unmarshal(raw, &t.Email)
+		if err != nil {
+			return fmt.Errorf("error reading 'email': %w", err)
+		}
+	}
+
+	if raw, found := object["otpCode"]; found {
+		err = json.Unmarshal(raw, &t.OtpCode)
+		if err != nil {
+			return fmt.Errorf("error reading 'otpCode': %w", err)
+		}
+	}
+
+	if raw, found := object["registrationId"]; found {
+		err = json.Unmarshal(raw, &t.RegistrationId)
+		if err != nil {
+			return fmt.Errorf("error reading 'registrationId': %w", err)
+		}
+	}
+
+	return err
+}
+
+// AsResendRegistrationOtpRequest0 returns the union data inside the ResendRegistrationOtpRequest as a ResendRegistrationOtpRequest0
+func (t ResendRegistrationOtpRequest) AsResendRegistrationOtpRequest0() (ResendRegistrationOtpRequest0, error) {
+	var body ResendRegistrationOtpRequest0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromResendRegistrationOtpRequest0 overwrites any union data inside the ResendRegistrationOtpRequest as the provided ResendRegistrationOtpRequest0
+func (t *ResendRegistrationOtpRequest) FromResendRegistrationOtpRequest0(v ResendRegistrationOtpRequest0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeResendRegistrationOtpRequest0 performs a merge with any union data inside the ResendRegistrationOtpRequest, using the provided ResendRegistrationOtpRequest0
+func (t *ResendRegistrationOtpRequest) MergeResendRegistrationOtpRequest0(v ResendRegistrationOtpRequest0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsResendRegistrationOtpRequest1 returns the union data inside the ResendRegistrationOtpRequest as a ResendRegistrationOtpRequest1
+func (t ResendRegistrationOtpRequest) AsResendRegistrationOtpRequest1() (ResendRegistrationOtpRequest1, error) {
+	var body ResendRegistrationOtpRequest1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromResendRegistrationOtpRequest1 overwrites any union data inside the ResendRegistrationOtpRequest as the provided ResendRegistrationOtpRequest1
+func (t *ResendRegistrationOtpRequest) FromResendRegistrationOtpRequest1(v ResendRegistrationOtpRequest1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeResendRegistrationOtpRequest1 performs a merge with any union data inside the ResendRegistrationOtpRequest, using the provided ResendRegistrationOtpRequest1
+func (t *ResendRegistrationOtpRequest) MergeResendRegistrationOtpRequest1(v ResendRegistrationOtpRequest1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ResendRegistrationOtpRequest) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	object := make(map[string]json.RawMessage)
+	if t.union != nil {
+		err = json.Unmarshal(b, &object)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	if t.Email != nil {
+		object["email"], err = json.Marshal(t.Email)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'email': %w", err)
+		}
+	}
+
+	if t.RegistrationId != nil {
+		object["registrationId"], err = json.Marshal(t.RegistrationId)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'registrationId': %w", err)
+		}
+	}
+	b, err = json.Marshal(object)
+	return b, err
+}
+
+func (t *ResendRegistrationOtpRequest) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	if err != nil {
+		return err
+	}
+	object := make(map[string]json.RawMessage)
+	err = json.Unmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["email"]; found {
+		err = json.Unmarshal(raw, &t.Email)
+		if err != nil {
+			return fmt.Errorf("error reading 'email': %w", err)
+		}
+	}
+
+	if raw, found := object["registrationId"]; found {
+		err = json.Unmarshal(raw, &t.RegistrationId)
+		if err != nil {
+			return fmt.Errorf("error reading 'registrationId': %w", err)
+		}
+	}
+
+	return err
+}
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// List Staff and Manager invites
+	// (GET /identity/account-invites)
+	ListAccountInvites(c *gin.Context, params ListAccountInvitesParams)
+	// Invite a Staff or Manager by email
+	// (POST /identity/account-invites)
+	CreateAccountInvite(c *gin.Context, params CreateAccountInviteParams)
+	// Accept an account invite
+	// (POST /identity/account-invites/accept)
+	AcceptAccountInvite(c *gin.Context)
+	// Resend a pending account invite
+	// (POST /identity/account-invites/{inviteId}/resend)
+	ResendAccountInvite(c *gin.Context, inviteId InviteIdParam, params ResendAccountInviteParams)
+	// Revoke a pending account invite
+	// (POST /identity/account-invites/{inviteId}/revoke)
+	RevokeAccountInvite(c *gin.Context, inviteId InviteIdParam, params RevokeAccountInviteParams)
+	// Search accounts
+	// (GET /identity/accounts)
+	ListAccounts(c *gin.Context, params ListAccountsParams)
+	// Read the authenticated account profile
+	// (GET /identity/accounts/me)
+	GetMyAccount(c *gin.Context)
+	// Update display name or phone
+	// (PATCH /identity/accounts/me)
+	UpdateMyAccount(c *gin.Context)
+	// Read an account as Admin
+	// (GET /identity/accounts/{accountId})
+	GetAccount(c *gin.Context, accountId AccountIdParam)
+	// Disable an account and revoke all its sessions
+	// (POST /identity/accounts/{accountId}/disable)
+	DisableAccount(c *gin.Context, accountId AccountIdParam, params DisableAccountParams)
+	// Enable a disabled account
+	// (POST /identity/accounts/{accountId}/enable)
+	EnableAccount(c *gin.Context, accountId AccountIdParam, params EnableAccountParams)
+	// Revoke all sessions of an account as Admin
+	// (POST /identity/accounts/{accountId}/revoke-sessions)
+	RevokeAccountSessions(c *gin.Context, accountId AccountIdParam, params RevokeAccountSessionsParams)
+	// List role-grant history for an account
+	// (GET /identity/accounts/{accountId}/role-grants)
+	ListAccountRoleGrants(c *gin.Context, accountId AccountIdParam, params ListAccountRoleGrantsParams)
+	// Change the password of the authenticated account
+	// (POST /identity/auth/change-password)
+	ChangePassword(c *gin.Context)
+	// Request a password-reset OTP
+	// (POST /identity/auth/forgot-password)
+	ForgotPassword(c *gin.Context)
+	// Confirm the password-reset OTP and receive a reset token
+	// (POST /identity/auth/forgot-password/confirm-otp)
+	ConfirmForgotPasswordOtp(c *gin.Context)
+	// Resend the password-reset OTP
+	// (POST /identity/auth/forgot-password/resend-otp)
+	ResendForgotPasswordOtp(c *gin.Context)
+	// Exchange a Google authorization code for a session
+	// (POST /identity/auth/google/exchange)
+	GoogleExchange(c *gin.Context)
+	// Link a Google identity to the authenticated account
+	// (POST /identity/auth/google/link)
+	LinkGoogle(c *gin.Context)
+	// Confirm Google unlink with the email OTP
+	// (POST /identity/auth/google/unlink/confirm)
+	ConfirmGoogleUnlink(c *gin.Context)
+	// Request an OTP to unlink Google
+	// (POST /identity/auth/google/unlink/request)
+	RequestGoogleUnlink(c *gin.Context)
+	// Sign in with email and password
+	// (POST /identity/auth/login)
+	Login(c *gin.Context)
+	// Revoke the current session family
+	// (POST /identity/auth/logout)
+	Logout(c *gin.Context)
+	// Revoke every session for the authenticated account
+	// (POST /identity/auth/logout-all)
+	LogoutAll(c *gin.Context)
+	// Rotate the refresh session and issue a new access token
+	// (POST /identity/auth/refresh)
+	RefreshSession(c *gin.Context)
+	// Register a Guardian account and send an email OTP
+	// (POST /identity/auth/register)
+	RegisterGuardian(c *gin.Context)
+	// Confirm registration OTP and create the account
+	// (POST /identity/auth/register/confirm-otp)
+	ConfirmRegistrationOtp(c *gin.Context)
+	// Resend the registration OTP
+	// (POST /identity/auth/register/resend-otp)
+	ResendRegistrationOtp(c *gin.Context)
+	// Read pending registration status
+	// (GET /identity/auth/registrations/{registrationId})
+	GetRegistrationStatus(c *gin.Context, registrationId RegistrationIdParam)
+	// Set a new password with a one-time reset token
+	// (POST /identity/auth/reset-password)
+	ResetPassword(c *gin.Context)
+	// List branches
+	// (GET /identity/branches)
+	ListBranches(c *gin.Context, params ListBranchesParams)
+	// Create a branch
+	// (POST /identity/branches)
+	CreateBranch(c *gin.Context, params CreateBranchParams)
+	// Read a branch
+	// (GET /identity/branches/{branchId})
+	GetBranch(c *gin.Context, branchId BranchIdParam)
+	// Update branch details
+	// (PATCH /identity/branches/{branchId})
+	UpdateBranch(c *gin.Context, branchId BranchIdParam, params UpdateBranchParams)
+	// Disable a branch
+	// (POST /identity/branches/{branchId}/disable)
+	DisableBranch(c *gin.Context, branchId BranchIdParam, params DisableBranchParams)
+	// Enable a branch
+	// (POST /identity/branches/{branchId}/enable)
+	EnableBranch(c *gin.Context, branchId BranchIdParam, params EnableBranchParams)
+	// List children linked to the authenticated Guardian
+	// (GET /identity/children)
+	ListChildren(c *gin.Context, params ListChildrenParams)
+	// Create a child profile and an active GuardianLink
+	// (POST /identity/children)
+	CreateChild(c *gin.Context, params CreateChildParams)
+	// Read a child profile as a linked Guardian
+	// (GET /identity/children/{childId})
+	GetChild(c *gin.Context, childId ChildIdParam)
+	// Update a child profile as a linked Guardian
+	// (PATCH /identity/children/{childId})
+	UpdateChild(c *gin.Context, childId ChildIdParam, params UpdateChildParams)
+	// Create a one-time Guardian invite code
+	// (POST /identity/children/{childId}/guardian-invites)
+	CreateGuardianInvite(c *gin.Context, childId ChildIdParam)
+	// Revoke a GuardianLink
+	// (DELETE /identity/children/{childId}/guardian-links/{linkId})
+	RevokeGuardianLink(c *gin.Context, childId ChildIdParam, linkId LinkIdParam, params RevokeGuardianLinkParams)
+	// Accept a Guardian invite code
+	// (POST /identity/guardian-invites/accept)
+	AcceptGuardianInvite(c *gin.Context)
+	// List role grants
+	// (GET /identity/role-grants)
+	ListRoleGrants(c *gin.Context, params ListRoleGrantsParams)
+	// Grant a role to an existing account
+	// (POST /identity/role-grants)
+	GrantRole(c *gin.Context, params GrantRoleParams)
+	// Revoke an active role grant
+	// (POST /identity/role-grants/{grantId}/revoke)
+	RevokeRoleGrant(c *gin.Context, grantId GrantIdParam, params RevokeRoleGrantParams)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -121,6 +1283,1563 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(c *gin.Context)
+
+// ListAccountInvites operation middleware
+func (siw *ServerInterfaceWrapper) ListAccountInvites(c *gin.Context) {
+
+	var err error
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListAccountInvitesParams
+
+	// ------------- Optional query parameter "status" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "status", c.Request.URL.Query(), &params.Status)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter status: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "branchId" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "branchId", c.Request.URL.Query(), &params.BranchId)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter branchId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "email" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "email", c.Request.URL.Query(), &params.Email)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter email: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "page" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "page", c.Request.URL.Query(), &params.Page)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter page: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "limit", c.Request.URL.Query(), &params.Limit)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter limit: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ListAccountInvites(c, params)
+}
+
+// CreateAccountInvite operation middleware
+func (siw *ServerInterfaceWrapper) CreateAccountInvite(c *gin.Context) {
+
+	var err error
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateAccountInviteParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Idempotency-Key, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Idempotency-Key: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter Idempotency-Key is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreateAccountInvite(c, params)
+}
+
+// AcceptAccountInvite operation middleware
+func (siw *ServerInterfaceWrapper) AcceptAccountInvite(c *gin.Context) {
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.AcceptAccountInvite(c)
+}
+
+// ResendAccountInvite operation middleware
+func (siw *ServerInterfaceWrapper) ResendAccountInvite(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "inviteId" -------------
+	var inviteId InviteIdParam
+
+	err = runtime.BindStyledParameterWithOptions("simple", "inviteId", c.Param("inviteId"), &inviteId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter inviteId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ResendAccountInviteParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Idempotency-Key, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Idempotency-Key: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter Idempotency-Key is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ResendAccountInvite(c, inviteId, params)
+}
+
+// RevokeAccountInvite operation middleware
+func (siw *ServerInterfaceWrapper) RevokeAccountInvite(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "inviteId" -------------
+	var inviteId InviteIdParam
+
+	err = runtime.BindStyledParameterWithOptions("simple", "inviteId", c.Param("inviteId"), &inviteId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter inviteId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RevokeAccountInviteParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Idempotency-Key, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Idempotency-Key: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter Idempotency-Key is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.RevokeAccountInvite(c, inviteId, params)
+}
+
+// ListAccounts operation middleware
+func (siw *ServerInterfaceWrapper) ListAccounts(c *gin.Context) {
+
+	var err error
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListAccountsParams
+
+	// ------------- Optional query parameter "email" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "email", c.Request.URL.Query(), &params.Email)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter email: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "status" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "status", c.Request.URL.Query(), &params.Status)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter status: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "role" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "role", c.Request.URL.Query(), &params.Role)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter role: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "branchId" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "branchId", c.Request.URL.Query(), &params.BranchId)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter branchId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "page" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "page", c.Request.URL.Query(), &params.Page)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter page: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "limit", c.Request.URL.Query(), &params.Limit)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter limit: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ListAccounts(c, params)
+}
+
+// GetMyAccount operation middleware
+func (siw *ServerInterfaceWrapper) GetMyAccount(c *gin.Context) {
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetMyAccount(c)
+}
+
+// UpdateMyAccount operation middleware
+func (siw *ServerInterfaceWrapper) UpdateMyAccount(c *gin.Context) {
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.UpdateMyAccount(c)
+}
+
+// GetAccount operation middleware
+func (siw *ServerInterfaceWrapper) GetAccount(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "accountId" -------------
+	var accountId AccountIdParam
+
+	err = runtime.BindStyledParameterWithOptions("simple", "accountId", c.Param("accountId"), &accountId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter accountId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetAccount(c, accountId)
+}
+
+// DisableAccount operation middleware
+func (siw *ServerInterfaceWrapper) DisableAccount(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "accountId" -------------
+	var accountId AccountIdParam
+
+	err = runtime.BindStyledParameterWithOptions("simple", "accountId", c.Param("accountId"), &accountId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter accountId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DisableAccountParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Idempotency-Key, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Idempotency-Key: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter Idempotency-Key is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.DisableAccount(c, accountId, params)
+}
+
+// EnableAccount operation middleware
+func (siw *ServerInterfaceWrapper) EnableAccount(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "accountId" -------------
+	var accountId AccountIdParam
+
+	err = runtime.BindStyledParameterWithOptions("simple", "accountId", c.Param("accountId"), &accountId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter accountId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params EnableAccountParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Idempotency-Key, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Idempotency-Key: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter Idempotency-Key is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.EnableAccount(c, accountId, params)
+}
+
+// RevokeAccountSessions operation middleware
+func (siw *ServerInterfaceWrapper) RevokeAccountSessions(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "accountId" -------------
+	var accountId AccountIdParam
+
+	err = runtime.BindStyledParameterWithOptions("simple", "accountId", c.Param("accountId"), &accountId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter accountId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RevokeAccountSessionsParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Idempotency-Key, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Idempotency-Key: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter Idempotency-Key is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.RevokeAccountSessions(c, accountId, params)
+}
+
+// ListAccountRoleGrants operation middleware
+func (siw *ServerInterfaceWrapper) ListAccountRoleGrants(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "accountId" -------------
+	var accountId AccountIdParam
+
+	err = runtime.BindStyledParameterWithOptions("simple", "accountId", c.Param("accountId"), &accountId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter accountId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListAccountRoleGrantsParams
+
+	// ------------- Optional query parameter "page" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "page", c.Request.URL.Query(), &params.Page)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter page: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "limit", c.Request.URL.Query(), &params.Limit)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter limit: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ListAccountRoleGrants(c, accountId, params)
+}
+
+// ChangePassword operation middleware
+func (siw *ServerInterfaceWrapper) ChangePassword(c *gin.Context) {
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ChangePassword(c)
+}
+
+// ForgotPassword operation middleware
+func (siw *ServerInterfaceWrapper) ForgotPassword(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ForgotPassword(c)
+}
+
+// ConfirmForgotPasswordOtp operation middleware
+func (siw *ServerInterfaceWrapper) ConfirmForgotPasswordOtp(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ConfirmForgotPasswordOtp(c)
+}
+
+// ResendForgotPasswordOtp operation middleware
+func (siw *ServerInterfaceWrapper) ResendForgotPasswordOtp(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ResendForgotPasswordOtp(c)
+}
+
+// GoogleExchange operation middleware
+func (siw *ServerInterfaceWrapper) GoogleExchange(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GoogleExchange(c)
+}
+
+// LinkGoogle operation middleware
+func (siw *ServerInterfaceWrapper) LinkGoogle(c *gin.Context) {
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.LinkGoogle(c)
+}
+
+// ConfirmGoogleUnlink operation middleware
+func (siw *ServerInterfaceWrapper) ConfirmGoogleUnlink(c *gin.Context) {
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ConfirmGoogleUnlink(c)
+}
+
+// RequestGoogleUnlink operation middleware
+func (siw *ServerInterfaceWrapper) RequestGoogleUnlink(c *gin.Context) {
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.RequestGoogleUnlink(c)
+}
+
+// Login operation middleware
+func (siw *ServerInterfaceWrapper) Login(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.Login(c)
+}
+
+// Logout operation middleware
+func (siw *ServerInterfaceWrapper) Logout(c *gin.Context) {
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.Logout(c)
+}
+
+// LogoutAll operation middleware
+func (siw *ServerInterfaceWrapper) LogoutAll(c *gin.Context) {
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.LogoutAll(c)
+}
+
+// RefreshSession operation middleware
+func (siw *ServerInterfaceWrapper) RefreshSession(c *gin.Context) {
+
+	c.Set(RefreshTokenCookieScopes, []string{})
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.RefreshSession(c)
+}
+
+// RegisterGuardian operation middleware
+func (siw *ServerInterfaceWrapper) RegisterGuardian(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.RegisterGuardian(c)
+}
+
+// ConfirmRegistrationOtp operation middleware
+func (siw *ServerInterfaceWrapper) ConfirmRegistrationOtp(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ConfirmRegistrationOtp(c)
+}
+
+// ResendRegistrationOtp operation middleware
+func (siw *ServerInterfaceWrapper) ResendRegistrationOtp(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ResendRegistrationOtp(c)
+}
+
+// GetRegistrationStatus operation middleware
+func (siw *ServerInterfaceWrapper) GetRegistrationStatus(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "registrationId" -------------
+	var registrationId RegistrationIdParam
+
+	err = runtime.BindStyledParameterWithOptions("simple", "registrationId", c.Param("registrationId"), &registrationId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter registrationId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetRegistrationStatus(c, registrationId)
+}
+
+// ResetPassword operation middleware
+func (siw *ServerInterfaceWrapper) ResetPassword(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ResetPassword(c)
+}
+
+// ListBranches operation middleware
+func (siw *ServerInterfaceWrapper) ListBranches(c *gin.Context) {
+
+	var err error
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListBranchesParams
+
+	// ------------- Optional query parameter "includeDisabled" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "includeDisabled", c.Request.URL.Query(), &params.IncludeDisabled)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter includeDisabled: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "cursor", c.Request.URL.Query(), &params.Cursor)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter cursor: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "limit", c.Request.URL.Query(), &params.Limit)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter limit: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ListBranches(c, params)
+}
+
+// CreateBranch operation middleware
+func (siw *ServerInterfaceWrapper) CreateBranch(c *gin.Context) {
+
+	var err error
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateBranchParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Idempotency-Key, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Idempotency-Key: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter Idempotency-Key is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreateBranch(c, params)
+}
+
+// GetBranch operation middleware
+func (siw *ServerInterfaceWrapper) GetBranch(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "branchId" -------------
+	var branchId BranchIdParam
+
+	err = runtime.BindStyledParameterWithOptions("simple", "branchId", c.Param("branchId"), &branchId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter branchId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetBranch(c, branchId)
+}
+
+// UpdateBranch operation middleware
+func (siw *ServerInterfaceWrapper) UpdateBranch(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "branchId" -------------
+	var branchId BranchIdParam
+
+	err = runtime.BindStyledParameterWithOptions("simple", "branchId", c.Param("branchId"), &branchId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter branchId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateBranchParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Idempotency-Key, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Idempotency-Key: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter Idempotency-Key is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.UpdateBranch(c, branchId, params)
+}
+
+// DisableBranch operation middleware
+func (siw *ServerInterfaceWrapper) DisableBranch(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "branchId" -------------
+	var branchId BranchIdParam
+
+	err = runtime.BindStyledParameterWithOptions("simple", "branchId", c.Param("branchId"), &branchId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter branchId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DisableBranchParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Idempotency-Key, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Idempotency-Key: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter Idempotency-Key is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.DisableBranch(c, branchId, params)
+}
+
+// EnableBranch operation middleware
+func (siw *ServerInterfaceWrapper) EnableBranch(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "branchId" -------------
+	var branchId BranchIdParam
+
+	err = runtime.BindStyledParameterWithOptions("simple", "branchId", c.Param("branchId"), &branchId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter branchId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params EnableBranchParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Idempotency-Key, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Idempotency-Key: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter Idempotency-Key is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.EnableBranch(c, branchId, params)
+}
+
+// ListChildren operation middleware
+func (siw *ServerInterfaceWrapper) ListChildren(c *gin.Context) {
+
+	var err error
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListChildrenParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "cursor", c.Request.URL.Query(), &params.Cursor)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter cursor: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "limit", c.Request.URL.Query(), &params.Limit)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter limit: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ListChildren(c, params)
+}
+
+// CreateChild operation middleware
+func (siw *ServerInterfaceWrapper) CreateChild(c *gin.Context) {
+
+	var err error
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateChildParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Idempotency-Key, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Idempotency-Key: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter Idempotency-Key is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreateChild(c, params)
+}
+
+// GetChild operation middleware
+func (siw *ServerInterfaceWrapper) GetChild(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "childId" -------------
+	var childId ChildIdParam
+
+	err = runtime.BindStyledParameterWithOptions("simple", "childId", c.Param("childId"), &childId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter childId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetChild(c, childId)
+}
+
+// UpdateChild operation middleware
+func (siw *ServerInterfaceWrapper) UpdateChild(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "childId" -------------
+	var childId ChildIdParam
+
+	err = runtime.BindStyledParameterWithOptions("simple", "childId", c.Param("childId"), &childId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter childId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateChildParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Idempotency-Key, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Idempotency-Key: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter Idempotency-Key is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.UpdateChild(c, childId, params)
+}
+
+// CreateGuardianInvite operation middleware
+func (siw *ServerInterfaceWrapper) CreateGuardianInvite(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "childId" -------------
+	var childId ChildIdParam
+
+	err = runtime.BindStyledParameterWithOptions("simple", "childId", c.Param("childId"), &childId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter childId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreateGuardianInvite(c, childId)
+}
+
+// RevokeGuardianLink operation middleware
+func (siw *ServerInterfaceWrapper) RevokeGuardianLink(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "childId" -------------
+	var childId ChildIdParam
+
+	err = runtime.BindStyledParameterWithOptions("simple", "childId", c.Param("childId"), &childId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter childId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "linkId" -------------
+	var linkId LinkIdParam
+
+	err = runtime.BindStyledParameterWithOptions("simple", "linkId", c.Param("linkId"), &linkId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter linkId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RevokeGuardianLinkParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Idempotency-Key, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Idempotency-Key: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter Idempotency-Key is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.RevokeGuardianLink(c, childId, linkId, params)
+}
+
+// AcceptGuardianInvite operation middleware
+func (siw *ServerInterfaceWrapper) AcceptGuardianInvite(c *gin.Context) {
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.AcceptGuardianInvite(c)
+}
+
+// ListRoleGrants operation middleware
+func (siw *ServerInterfaceWrapper) ListRoleGrants(c *gin.Context) {
+
+	var err error
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListRoleGrantsParams
+
+	// ------------- Optional query parameter "branchId" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "branchId", c.Request.URL.Query(), &params.BranchId)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter branchId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "role" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "role", c.Request.URL.Query(), &params.Role)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter role: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "accountId" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "accountId", c.Request.URL.Query(), &params.AccountId)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter accountId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "page" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "page", c.Request.URL.Query(), &params.Page)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter page: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "limit", c.Request.URL.Query(), &params.Limit)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter limit: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ListRoleGrants(c, params)
+}
+
+// GrantRole operation middleware
+func (siw *ServerInterfaceWrapper) GrantRole(c *gin.Context) {
+
+	var err error
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GrantRoleParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Idempotency-Key, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Idempotency-Key: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter Idempotency-Key is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GrantRole(c, params)
+}
+
+// RevokeRoleGrant operation middleware
+func (siw *ServerInterfaceWrapper) RevokeRoleGrant(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "grantId" -------------
+	var grantId GrantIdParam
+
+	err = runtime.BindStyledParameterWithOptions("simple", "grantId", c.Param("grantId"), &grantId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter grantId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RevokeRoleGrantParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Idempotency-Key, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Idempotency-Key: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter Idempotency-Key is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.RevokeRoleGrant(c, grantId, params)
+}
 
 // GinServerOptions provides options for the Gin server.
 type GinServerOptions struct {
@@ -136,7 +2855,65 @@ func RegisterHandlers(router gin.IRouter, si ServerInterface) {
 
 // RegisterHandlersWithOptions creates http.Handler with additional options
 func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options GinServerOptions) {
+	errorHandler := options.ErrorHandler
+	if errorHandler == nil {
+		errorHandler = func(c *gin.Context, err error, statusCode int) {
+			c.JSON(statusCode, gin.H{"msg": err.Error()})
+		}
+	}
 
+	wrapper := ServerInterfaceWrapper{
+		Handler:            si,
+		HandlerMiddlewares: options.Middlewares,
+		ErrorHandler:       errorHandler,
+	}
+
+	router.GET(options.BaseURL+"/identity/account-invites", wrapper.ListAccountInvites)
+	router.POST(options.BaseURL+"/identity/account-invites", wrapper.CreateAccountInvite)
+	router.POST(options.BaseURL+"/identity/account-invites/accept", wrapper.AcceptAccountInvite)
+	router.POST(options.BaseURL+"/identity/account-invites/:inviteId/resend", wrapper.ResendAccountInvite)
+	router.POST(options.BaseURL+"/identity/account-invites/:inviteId/revoke", wrapper.RevokeAccountInvite)
+	router.GET(options.BaseURL+"/identity/accounts", wrapper.ListAccounts)
+	router.GET(options.BaseURL+"/identity/accounts/me", wrapper.GetMyAccount)
+	router.PATCH(options.BaseURL+"/identity/accounts/me", wrapper.UpdateMyAccount)
+	router.GET(options.BaseURL+"/identity/accounts/:accountId", wrapper.GetAccount)
+	router.POST(options.BaseURL+"/identity/accounts/:accountId/disable", wrapper.DisableAccount)
+	router.POST(options.BaseURL+"/identity/accounts/:accountId/enable", wrapper.EnableAccount)
+	router.POST(options.BaseURL+"/identity/accounts/:accountId/revoke-sessions", wrapper.RevokeAccountSessions)
+	router.GET(options.BaseURL+"/identity/accounts/:accountId/role-grants", wrapper.ListAccountRoleGrants)
+	router.POST(options.BaseURL+"/identity/auth/change-password", wrapper.ChangePassword)
+	router.POST(options.BaseURL+"/identity/auth/forgot-password", wrapper.ForgotPassword)
+	router.POST(options.BaseURL+"/identity/auth/forgot-password/confirm-otp", wrapper.ConfirmForgotPasswordOtp)
+	router.POST(options.BaseURL+"/identity/auth/forgot-password/resend-otp", wrapper.ResendForgotPasswordOtp)
+	router.POST(options.BaseURL+"/identity/auth/google/exchange", wrapper.GoogleExchange)
+	router.POST(options.BaseURL+"/identity/auth/google/link", wrapper.LinkGoogle)
+	router.POST(options.BaseURL+"/identity/auth/google/unlink/confirm", wrapper.ConfirmGoogleUnlink)
+	router.POST(options.BaseURL+"/identity/auth/google/unlink/request", wrapper.RequestGoogleUnlink)
+	router.POST(options.BaseURL+"/identity/auth/login", wrapper.Login)
+	router.POST(options.BaseURL+"/identity/auth/logout", wrapper.Logout)
+	router.POST(options.BaseURL+"/identity/auth/logout-all", wrapper.LogoutAll)
+	router.POST(options.BaseURL+"/identity/auth/refresh", wrapper.RefreshSession)
+	router.POST(options.BaseURL+"/identity/auth/register", wrapper.RegisterGuardian)
+	router.POST(options.BaseURL+"/identity/auth/register/confirm-otp", wrapper.ConfirmRegistrationOtp)
+	router.POST(options.BaseURL+"/identity/auth/register/resend-otp", wrapper.ResendRegistrationOtp)
+	router.GET(options.BaseURL+"/identity/auth/registrations/:registrationId", wrapper.GetRegistrationStatus)
+	router.POST(options.BaseURL+"/identity/auth/reset-password", wrapper.ResetPassword)
+	router.GET(options.BaseURL+"/identity/branches", wrapper.ListBranches)
+	router.POST(options.BaseURL+"/identity/branches", wrapper.CreateBranch)
+	router.GET(options.BaseURL+"/identity/branches/:branchId", wrapper.GetBranch)
+	router.PATCH(options.BaseURL+"/identity/branches/:branchId", wrapper.UpdateBranch)
+	router.POST(options.BaseURL+"/identity/branches/:branchId/disable", wrapper.DisableBranch)
+	router.POST(options.BaseURL+"/identity/branches/:branchId/enable", wrapper.EnableBranch)
+	router.GET(options.BaseURL+"/identity/children", wrapper.ListChildren)
+	router.POST(options.BaseURL+"/identity/children", wrapper.CreateChild)
+	router.GET(options.BaseURL+"/identity/children/:childId", wrapper.GetChild)
+	router.PATCH(options.BaseURL+"/identity/children/:childId", wrapper.UpdateChild)
+	router.POST(options.BaseURL+"/identity/children/:childId/guardian-invites", wrapper.CreateGuardianInvite)
+	router.DELETE(options.BaseURL+"/identity/children/:childId/guardian-links/:linkId", wrapper.RevokeGuardianLink)
+	router.POST(options.BaseURL+"/identity/guardian-invites/accept", wrapper.AcceptGuardianInvite)
+	router.GET(options.BaseURL+"/identity/role-grants", wrapper.ListRoleGrants)
+	router.POST(options.BaseURL+"/identity/role-grants", wrapper.GrantRole)
+	router.POST(options.BaseURL+"/identity/role-grants/:grantId/revoke", wrapper.RevokeRoleGrant)
 }
 
 type BadRequestApplicationProblemPlusJSONResponse ProblemDetails
@@ -144,6 +2921,8 @@ type BadRequestApplicationProblemPlusJSONResponse ProblemDetails
 type ConflictApplicationProblemPlusJSONResponse ProblemDetails
 
 type ForbiddenApplicationProblemPlusJSONResponse ProblemDetails
+
+type GoneApplicationProblemPlusJSONResponse ProblemDetails
 
 type InternalErrorApplicationProblemPlusJSONResponse ProblemDetails
 
@@ -163,10 +2942,3134 @@ type TooManyRequestsApplicationProblemPlusJSONResponse struct {
 	Headers TooManyRequestsResponseHeaders
 }
 
-type UnauthorizedApplicationProblemPlusJSONResponse ProblemDetails
+type UnauthorizedResponseHeaders struct {
+	WWWAuthenticate string
+}
+type UnauthorizedApplicationProblemPlusJSONResponse struct {
+	Body ProblemDetails
+
+	Headers UnauthorizedResponseHeaders
+}
+
+type ListAccountInvitesRequestObject struct {
+	Params ListAccountInvitesParams
+}
+
+type ListAccountInvitesResponseObject interface {
+	VisitListAccountInvitesResponse(w http.ResponseWriter) error
+}
+
+type ListAccountInvites200ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type ListAccountInvites200JSONResponse struct {
+	Body struct {
+		// Data Offset-paginated account-invite table.
+		Data AccountInvitePage `json:"data"`
+
+		// Message Client-facing success message localized for the request locale.
+		Message string `json:"message"`
+	}
+	Headers ListAccountInvites200ResponseHeaders
+}
+
+func (response ListAccountInvites200JSONResponse) VisitListAccountInvitesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ListAccountInvites401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ListAccountInvites401ApplicationProblemPlusJSONResponse) VisitListAccountInvitesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ListAccountInvites403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListAccountInvites403ApplicationProblemPlusJSONResponse) VisitListAccountInvitesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreateAccountInviteRequestObject struct {
+	Params CreateAccountInviteParams
+	Body   *CreateAccountInviteJSONRequestBody
+}
+
+type CreateAccountInviteResponseObject interface {
+	VisitCreateAccountInviteResponse(w http.ResponseWriter) error
+}
+
+type CreateAccountInvite201ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type CreateAccountInvite201JSONResponse struct {
+	Body struct {
+		Data AccountInvite `json:"data"`
+
+		// Message Client-facing success message localized for the request locale.
+		Message string `json:"message"`
+	}
+	Headers CreateAccountInvite201ResponseHeaders
+}
+
+func (response CreateAccountInvite201JSONResponse) VisitCreateAccountInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(201)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type CreateAccountInvite400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateAccountInvite400ApplicationProblemPlusJSONResponse) VisitCreateAccountInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreateAccountInvite401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateAccountInvite401ApplicationProblemPlusJSONResponse) VisitCreateAccountInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type CreateAccountInvite403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateAccountInvite403ApplicationProblemPlusJSONResponse) VisitCreateAccountInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreateAccountInvite404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateAccountInvite404ApplicationProblemPlusJSONResponse) VisitCreateAccountInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreateAccountInvite409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response CreateAccountInvite409ApplicationProblemPlusJSONResponse) VisitCreateAccountInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type AcceptAccountInviteRequestObject struct {
+	Body *AcceptAccountInviteJSONRequestBody
+}
+
+type AcceptAccountInviteResponseObject interface {
+	VisitAcceptAccountInviteResponse(w http.ResponseWriter) error
+}
+
+type AcceptAccountInvite200ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type AcceptAccountInvite200JSONResponse struct {
+	Body struct {
+		Data AccountInviteAcceptance `json:"data"`
+
+		// Message Client-facing success message localized for the request locale.
+		Message string `json:"message"`
+	}
+	Headers AcceptAccountInvite200ResponseHeaders
+}
+
+func (response AcceptAccountInvite200JSONResponse) VisitAcceptAccountInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type AcceptAccountInvite400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response AcceptAccountInvite400ApplicationProblemPlusJSONResponse) VisitAcceptAccountInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type AcceptAccountInvite401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response AcceptAccountInvite401ApplicationProblemPlusJSONResponse) VisitAcceptAccountInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type AcceptAccountInvite403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response AcceptAccountInvite403ApplicationProblemPlusJSONResponse) VisitAcceptAccountInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type AcceptAccountInvite404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response AcceptAccountInvite404ApplicationProblemPlusJSONResponse) VisitAcceptAccountInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type AcceptAccountInvite409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response AcceptAccountInvite409ApplicationProblemPlusJSONResponse) VisitAcceptAccountInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ResendAccountInviteRequestObject struct {
+	InviteId InviteIdParam `json:"inviteId"`
+	Params   ResendAccountInviteParams
+}
+
+type ResendAccountInviteResponseObject interface {
+	VisitResendAccountInviteResponse(w http.ResponseWriter) error
+}
+
+type ResendAccountInvite200ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type ResendAccountInvite200JSONResponse struct {
+	Body struct {
+		Data AccountInvite `json:"data"`
+
+		// Message Client-facing success message localized for the request locale.
+		Message string `json:"message"`
+	}
+	Headers ResendAccountInvite200ResponseHeaders
+}
+
+func (response ResendAccountInvite200JSONResponse) VisitResendAccountInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ResendAccountInvite401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ResendAccountInvite401ApplicationProblemPlusJSONResponse) VisitResendAccountInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ResendAccountInvite403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ResendAccountInvite403ApplicationProblemPlusJSONResponse) VisitResendAccountInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ResendAccountInvite404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ResendAccountInvite404ApplicationProblemPlusJSONResponse) VisitResendAccountInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ResendAccountInvite409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response ResendAccountInvite409ApplicationProblemPlusJSONResponse) VisitResendAccountInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ResendAccountInvite429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response ResendAccountInvite429ApplicationProblemPlusJSONResponse) VisitResendAccountInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("RateLimit-Limit", fmt.Sprint(response.Headers.RateLimitLimit))
+	w.Header().Set("RateLimit-Remaining", fmt.Sprint(response.Headers.RateLimitRemaining))
+	w.Header().Set("RateLimit-Reset", fmt.Sprint(response.Headers.RateLimitReset))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type RevokeAccountInviteRequestObject struct {
+	InviteId InviteIdParam `json:"inviteId"`
+	Params   RevokeAccountInviteParams
+}
+
+type RevokeAccountInviteResponseObject interface {
+	VisitRevokeAccountInviteResponse(w http.ResponseWriter) error
+}
+
+type RevokeAccountInvite200ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type RevokeAccountInvite200JSONResponse struct {
+	Body struct {
+		Data AccountInvite `json:"data"`
+
+		// Message Client-facing success message localized for the request locale.
+		Message string `json:"message"`
+	}
+	Headers RevokeAccountInvite200ResponseHeaders
+}
+
+func (response RevokeAccountInvite200JSONResponse) VisitRevokeAccountInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type RevokeAccountInvite401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeAccountInvite401ApplicationProblemPlusJSONResponse) VisitRevokeAccountInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type RevokeAccountInvite403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeAccountInvite403ApplicationProblemPlusJSONResponse) VisitRevokeAccountInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RevokeAccountInvite404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeAccountInvite404ApplicationProblemPlusJSONResponse) VisitRevokeAccountInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RevokeAccountInvite409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeAccountInvite409ApplicationProblemPlusJSONResponse) VisitRevokeAccountInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ListAccountsRequestObject struct {
+	Params ListAccountsParams
+}
+
+type ListAccountsResponseObject interface {
+	VisitListAccountsResponse(w http.ResponseWriter) error
+}
+
+type ListAccounts200ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type ListAccounts200JSONResponse struct {
+	Body struct {
+		// Data Offset-paginated account table.
+		Data AccountPage `json:"data"`
+
+		// Message Client-facing success message localized for the request locale.
+		Message string `json:"message"`
+	}
+	Headers ListAccounts200ResponseHeaders
+}
+
+func (response ListAccounts200JSONResponse) VisitListAccountsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ListAccounts401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ListAccounts401ApplicationProblemPlusJSONResponse) VisitListAccountsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ListAccounts403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListAccounts403ApplicationProblemPlusJSONResponse) VisitListAccountsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type GetMyAccountRequestObject struct {
+}
+
+type GetMyAccountResponseObject interface {
+	VisitGetMyAccountResponse(w http.ResponseWriter) error
+}
+
+type GetMyAccount200ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type GetMyAccount200JSONResponse struct {
+	Body struct {
+		Data AccountProfile `json:"data"`
+
+		// Message Client-facing success message localized for the request locale.
+		Message string `json:"message"`
+	}
+	Headers GetMyAccount200ResponseHeaders
+}
+
+func (response GetMyAccount200JSONResponse) VisitGetMyAccountResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type GetMyAccount401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response GetMyAccount401ApplicationProblemPlusJSONResponse) VisitGetMyAccountResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type UpdateMyAccountRequestObject struct {
+	Body *UpdateMyAccountJSONRequestBody
+}
+
+type UpdateMyAccountResponseObject interface {
+	VisitUpdateMyAccountResponse(w http.ResponseWriter) error
+}
+
+type UpdateMyAccount200ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type UpdateMyAccount200JSONResponse struct {
+	Body struct {
+		Data AccountProfile `json:"data"`
+
+		// Message Client-facing success message localized for the request locale.
+		Message string `json:"message"`
+	}
+	Headers UpdateMyAccount200ResponseHeaders
+}
+
+func (response UpdateMyAccount200JSONResponse) VisitUpdateMyAccountResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type UpdateMyAccount400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateMyAccount400ApplicationProblemPlusJSONResponse) VisitUpdateMyAccountResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateMyAccount401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateMyAccount401ApplicationProblemPlusJSONResponse) VisitUpdateMyAccountResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type GetAccountRequestObject struct {
+	AccountId AccountIdParam `json:"accountId"`
+}
+
+type GetAccountResponseObject interface {
+	VisitGetAccountResponse(w http.ResponseWriter) error
+}
+
+type GetAccount200ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type GetAccount200JSONResponse struct {
+	Body struct {
+		Data AccountDetail `json:"data"`
+
+		// Message Client-facing success message localized for the request locale.
+		Message string `json:"message"`
+	}
+	Headers GetAccount200ResponseHeaders
+}
+
+func (response GetAccount200JSONResponse) VisitGetAccountResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type GetAccount401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response GetAccount401ApplicationProblemPlusJSONResponse) VisitGetAccountResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type GetAccount403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetAccount403ApplicationProblemPlusJSONResponse) VisitGetAccountResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type GetAccount404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetAccount404ApplicationProblemPlusJSONResponse) VisitGetAccountResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type DisableAccountRequestObject struct {
+	AccountId AccountIdParam `json:"accountId"`
+	Params    DisableAccountParams
+}
+
+type DisableAccountResponseObject interface {
+	VisitDisableAccountResponse(w http.ResponseWriter) error
+}
+
+type DisableAccount200ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type DisableAccount200JSONResponse struct {
+	Body struct {
+		Data AccountDetail `json:"data"`
+
+		// Message Client-facing success message localized for the request locale.
+		Message string `json:"message"`
+	}
+	Headers DisableAccount200ResponseHeaders
+}
+
+func (response DisableAccount200JSONResponse) VisitDisableAccountResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type DisableAccount401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response DisableAccount401ApplicationProblemPlusJSONResponse) VisitDisableAccountResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type DisableAccount403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DisableAccount403ApplicationProblemPlusJSONResponse) VisitDisableAccountResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type DisableAccount404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DisableAccount404ApplicationProblemPlusJSONResponse) VisitDisableAccountResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type DisableAccount409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response DisableAccount409ApplicationProblemPlusJSONResponse) VisitDisableAccountResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type EnableAccountRequestObject struct {
+	AccountId AccountIdParam `json:"accountId"`
+	Params    EnableAccountParams
+}
+
+type EnableAccountResponseObject interface {
+	VisitEnableAccountResponse(w http.ResponseWriter) error
+}
+
+type EnableAccount200ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type EnableAccount200JSONResponse struct {
+	Body struct {
+		Data AccountDetail `json:"data"`
+
+		// Message Client-facing success message localized for the request locale.
+		Message string `json:"message"`
+	}
+	Headers EnableAccount200ResponseHeaders
+}
+
+func (response EnableAccount200JSONResponse) VisitEnableAccountResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type EnableAccount401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response EnableAccount401ApplicationProblemPlusJSONResponse) VisitEnableAccountResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type EnableAccount403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response EnableAccount403ApplicationProblemPlusJSONResponse) VisitEnableAccountResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type EnableAccount404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response EnableAccount404ApplicationProblemPlusJSONResponse) VisitEnableAccountResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RevokeAccountSessionsRequestObject struct {
+	AccountId AccountIdParam `json:"accountId"`
+	Params    RevokeAccountSessionsParams
+}
+
+type RevokeAccountSessionsResponseObject interface {
+	VisitRevokeAccountSessionsResponse(w http.ResponseWriter) error
+}
+
+type RevokeAccountSessions204Response struct {
+}
+
+func (response RevokeAccountSessions204Response) VisitRevokeAccountSessionsResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RevokeAccountSessions401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeAccountSessions401ApplicationProblemPlusJSONResponse) VisitRevokeAccountSessionsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type RevokeAccountSessions403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeAccountSessions403ApplicationProblemPlusJSONResponse) VisitRevokeAccountSessionsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RevokeAccountSessions404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeAccountSessions404ApplicationProblemPlusJSONResponse) VisitRevokeAccountSessionsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ListAccountRoleGrantsRequestObject struct {
+	AccountId AccountIdParam `json:"accountId"`
+	Params    ListAccountRoleGrantsParams
+}
+
+type ListAccountRoleGrantsResponseObject interface {
+	VisitListAccountRoleGrantsResponse(w http.ResponseWriter) error
+}
+
+type ListAccountRoleGrants200ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type ListAccountRoleGrants200JSONResponse struct {
+	Body struct {
+		// Data Offset-paginated role-grant table.
+		Data RoleGrantPage `json:"data"`
+
+		// Message Client-facing success message localized for the request locale.
+		Message string `json:"message"`
+	}
+	Headers ListAccountRoleGrants200ResponseHeaders
+}
+
+func (response ListAccountRoleGrants200JSONResponse) VisitListAccountRoleGrantsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ListAccountRoleGrants401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ListAccountRoleGrants401ApplicationProblemPlusJSONResponse) VisitListAccountRoleGrantsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ListAccountRoleGrants403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListAccountRoleGrants403ApplicationProblemPlusJSONResponse) VisitListAccountRoleGrantsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ListAccountRoleGrants404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListAccountRoleGrants404ApplicationProblemPlusJSONResponse) VisitListAccountRoleGrantsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ChangePasswordRequestObject struct {
+	Body *ChangePasswordJSONRequestBody
+}
+
+type ChangePasswordResponseObject interface {
+	VisitChangePasswordResponse(w http.ResponseWriter) error
+}
+
+type ChangePassword200ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type ChangePassword200JSONResponse struct {
+	Body    SuccessResponse
+	Headers ChangePassword200ResponseHeaders
+}
+
+func (response ChangePassword200JSONResponse) VisitChangePasswordResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ChangePassword400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ChangePassword400ApplicationProblemPlusJSONResponse) VisitChangePasswordResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ChangePassword401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ChangePassword401ApplicationProblemPlusJSONResponse) VisitChangePasswordResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ChangePassword403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ChangePassword403ApplicationProblemPlusJSONResponse) VisitChangePasswordResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ForgotPasswordRequestObject struct {
+	Body *ForgotPasswordJSONRequestBody
+}
+
+type ForgotPasswordResponseObject interface {
+	VisitForgotPasswordResponse(w http.ResponseWriter) error
+}
+
+type ForgotPassword202ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type ForgotPassword202JSONResponse struct {
+	Body    SuccessResponse
+	Headers ForgotPassword202ResponseHeaders
+}
+
+func (response ForgotPassword202JSONResponse) VisitForgotPasswordResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(202)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ForgotPassword429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response ForgotPassword429ApplicationProblemPlusJSONResponse) VisitForgotPasswordResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("RateLimit-Limit", fmt.Sprint(response.Headers.RateLimitLimit))
+	w.Header().Set("RateLimit-Remaining", fmt.Sprint(response.Headers.RateLimitRemaining))
+	w.Header().Set("RateLimit-Reset", fmt.Sprint(response.Headers.RateLimitReset))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ConfirmForgotPasswordOtpRequestObject struct {
+	Body *ConfirmForgotPasswordOtpJSONRequestBody
+}
+
+type ConfirmForgotPasswordOtpResponseObject interface {
+	VisitConfirmForgotPasswordOtpResponse(w http.ResponseWriter) error
+}
+
+type ConfirmForgotPasswordOtp200ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type ConfirmForgotPasswordOtp200JSONResponse struct {
+	Body struct {
+		Data ResetTokenResponse `json:"data"`
+
+		// Message Client-facing success message localized for the request locale.
+		Message string `json:"message"`
+	}
+	Headers ConfirmForgotPasswordOtp200ResponseHeaders
+}
+
+func (response ConfirmForgotPasswordOtp200JSONResponse) VisitConfirmForgotPasswordOtpResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ConfirmForgotPasswordOtp400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmForgotPasswordOtp400ApplicationProblemPlusJSONResponse) VisitConfirmForgotPasswordOtpResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ConfirmForgotPasswordOtp410ApplicationProblemPlusJSONResponse struct {
+	GoneApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmForgotPasswordOtp410ApplicationProblemPlusJSONResponse) VisitConfirmForgotPasswordOtpResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(410)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ConfirmForgotPasswordOtp429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmForgotPasswordOtp429ApplicationProblemPlusJSONResponse) VisitConfirmForgotPasswordOtpResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("RateLimit-Limit", fmt.Sprint(response.Headers.RateLimitLimit))
+	w.Header().Set("RateLimit-Remaining", fmt.Sprint(response.Headers.RateLimitRemaining))
+	w.Header().Set("RateLimit-Reset", fmt.Sprint(response.Headers.RateLimitReset))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ResendForgotPasswordOtpRequestObject struct {
+	Body *ResendForgotPasswordOtpJSONRequestBody
+}
+
+type ResendForgotPasswordOtpResponseObject interface {
+	VisitResendForgotPasswordOtpResponse(w http.ResponseWriter) error
+}
+
+type ResendForgotPasswordOtp202ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type ResendForgotPasswordOtp202JSONResponse struct {
+	Body    SuccessResponse
+	Headers ResendForgotPasswordOtp202ResponseHeaders
+}
+
+func (response ResendForgotPasswordOtp202JSONResponse) VisitResendForgotPasswordOtpResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(202)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ResendForgotPasswordOtp400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ResendForgotPasswordOtp400ApplicationProblemPlusJSONResponse) VisitResendForgotPasswordOtpResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ResendForgotPasswordOtp429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response ResendForgotPasswordOtp429ApplicationProblemPlusJSONResponse) VisitResendForgotPasswordOtpResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("RateLimit-Limit", fmt.Sprint(response.Headers.RateLimitLimit))
+	w.Header().Set("RateLimit-Remaining", fmt.Sprint(response.Headers.RateLimitRemaining))
+	w.Header().Set("RateLimit-Reset", fmt.Sprint(response.Headers.RateLimitReset))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type GoogleExchangeRequestObject struct {
+	Body *GoogleExchangeJSONRequestBody
+}
+
+type GoogleExchangeResponseObject interface {
+	VisitGoogleExchangeResponse(w http.ResponseWriter) error
+}
+
+type GoogleExchange200ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type GoogleExchange200JSONResponse struct {
+	Body struct {
+		Data TokenResponse `json:"data"`
+
+		// Message Client-facing success message localized for the request locale.
+		Message string `json:"message"`
+	}
+	Headers GoogleExchange200ResponseHeaders
+}
+
+func (response GoogleExchange200JSONResponse) VisitGoogleExchangeResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type GoogleExchange400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GoogleExchange400ApplicationProblemPlusJSONResponse) VisitGoogleExchangeResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type GoogleExchange401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response GoogleExchange401ApplicationProblemPlusJSONResponse) VisitGoogleExchangeResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type GoogleExchange409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response GoogleExchange409ApplicationProblemPlusJSONResponse) VisitGoogleExchangeResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type GoogleExchange503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response GoogleExchange503ApplicationProblemPlusJSONResponse) VisitGoogleExchangeResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type LinkGoogleRequestObject struct {
+	Body *LinkGoogleJSONRequestBody
+}
+
+type LinkGoogleResponseObject interface {
+	VisitLinkGoogleResponse(w http.ResponseWriter) error
+}
+
+type LinkGoogle200ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type LinkGoogle200JSONResponse struct {
+	Body struct {
+		Data AccountProfile `json:"data"`
+
+		// Message Client-facing success message localized for the request locale.
+		Message string `json:"message"`
+	}
+	Headers LinkGoogle200ResponseHeaders
+}
+
+func (response LinkGoogle200JSONResponse) VisitLinkGoogleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type LinkGoogle401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response LinkGoogle401ApplicationProblemPlusJSONResponse) VisitLinkGoogleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type LinkGoogle403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response LinkGoogle403ApplicationProblemPlusJSONResponse) VisitLinkGoogleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type LinkGoogle409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response LinkGoogle409ApplicationProblemPlusJSONResponse) VisitLinkGoogleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type LinkGoogle503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response LinkGoogle503ApplicationProblemPlusJSONResponse) VisitLinkGoogleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ConfirmGoogleUnlinkRequestObject struct {
+	Body *ConfirmGoogleUnlinkJSONRequestBody
+}
+
+type ConfirmGoogleUnlinkResponseObject interface {
+	VisitConfirmGoogleUnlinkResponse(w http.ResponseWriter) error
+}
+
+type ConfirmGoogleUnlink200ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type ConfirmGoogleUnlink200JSONResponse struct {
+	Body    SuccessResponse
+	Headers ConfirmGoogleUnlink200ResponseHeaders
+}
+
+func (response ConfirmGoogleUnlink200JSONResponse) VisitConfirmGoogleUnlinkResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ConfirmGoogleUnlink400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmGoogleUnlink400ApplicationProblemPlusJSONResponse) VisitConfirmGoogleUnlinkResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ConfirmGoogleUnlink401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmGoogleUnlink401ApplicationProblemPlusJSONResponse) VisitConfirmGoogleUnlinkResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ConfirmGoogleUnlink403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmGoogleUnlink403ApplicationProblemPlusJSONResponse) VisitConfirmGoogleUnlinkResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ConfirmGoogleUnlink410ApplicationProblemPlusJSONResponse struct {
+	GoneApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmGoogleUnlink410ApplicationProblemPlusJSONResponse) VisitConfirmGoogleUnlinkResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(410)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RequestGoogleUnlinkRequestObject struct {
+}
+
+type RequestGoogleUnlinkResponseObject interface {
+	VisitRequestGoogleUnlinkResponse(w http.ResponseWriter) error
+}
+
+type RequestGoogleUnlink202ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type RequestGoogleUnlink202JSONResponse struct {
+	Body    SuccessResponse
+	Headers RequestGoogleUnlink202ResponseHeaders
+}
+
+func (response RequestGoogleUnlink202JSONResponse) VisitRequestGoogleUnlinkResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(202)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type RequestGoogleUnlink401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response RequestGoogleUnlink401ApplicationProblemPlusJSONResponse) VisitRequestGoogleUnlinkResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type RequestGoogleUnlink403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response RequestGoogleUnlink403ApplicationProblemPlusJSONResponse) VisitRequestGoogleUnlinkResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RequestGoogleUnlink409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response RequestGoogleUnlink409ApplicationProblemPlusJSONResponse) VisitRequestGoogleUnlinkResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RequestGoogleUnlink429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response RequestGoogleUnlink429ApplicationProblemPlusJSONResponse) VisitRequestGoogleUnlinkResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("RateLimit-Limit", fmt.Sprint(response.Headers.RateLimitLimit))
+	w.Header().Set("RateLimit-Remaining", fmt.Sprint(response.Headers.RateLimitRemaining))
+	w.Header().Set("RateLimit-Reset", fmt.Sprint(response.Headers.RateLimitReset))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type LoginRequestObject struct {
+	Body *LoginJSONRequestBody
+}
+
+type LoginResponseObject interface {
+	VisitLoginResponse(w http.ResponseWriter) error
+}
+
+type Login200ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type Login200JSONResponse struct {
+	Body struct {
+		Data TokenResponse `json:"data"`
+
+		// Message Client-facing success message localized for the request locale.
+		Message string `json:"message"`
+	}
+	Headers Login200ResponseHeaders
+}
+
+func (response Login200JSONResponse) VisitLoginResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type Login401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response Login401ApplicationProblemPlusJSONResponse) VisitLoginResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type Login403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response Login403ApplicationProblemPlusJSONResponse) VisitLoginResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type Login429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response Login429ApplicationProblemPlusJSONResponse) VisitLoginResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("RateLimit-Limit", fmt.Sprint(response.Headers.RateLimitLimit))
+	w.Header().Set("RateLimit-Remaining", fmt.Sprint(response.Headers.RateLimitRemaining))
+	w.Header().Set("RateLimit-Reset", fmt.Sprint(response.Headers.RateLimitReset))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type LogoutRequestObject struct {
+	Body *LogoutJSONRequestBody
+}
+
+type LogoutResponseObject interface {
+	VisitLogoutResponse(w http.ResponseWriter) error
+}
+
+type Logout204Response struct {
+}
+
+func (response Logout204Response) VisitLogoutResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type Logout401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response Logout401ApplicationProblemPlusJSONResponse) VisitLogoutResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type LogoutAllRequestObject struct {
+}
+
+type LogoutAllResponseObject interface {
+	VisitLogoutAllResponse(w http.ResponseWriter) error
+}
+
+type LogoutAll204Response struct {
+}
+
+func (response LogoutAll204Response) VisitLogoutAllResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type LogoutAll401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response LogoutAll401ApplicationProblemPlusJSONResponse) VisitLogoutAllResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type RefreshSessionRequestObject struct {
+	Body *RefreshSessionJSONRequestBody
+}
+
+type RefreshSessionResponseObject interface {
+	VisitRefreshSessionResponse(w http.ResponseWriter) error
+}
+
+type RefreshSession200ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type RefreshSession200JSONResponse struct {
+	Body struct {
+		Data TokenResponse `json:"data"`
+
+		// Message Client-facing success message localized for the request locale.
+		Message string `json:"message"`
+	}
+	Headers RefreshSession200ResponseHeaders
+}
+
+func (response RefreshSession200JSONResponse) VisitRefreshSessionResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type RefreshSession401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response RefreshSession401ApplicationProblemPlusJSONResponse) VisitRefreshSessionResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type RefreshSession403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response RefreshSession403ApplicationProblemPlusJSONResponse) VisitRefreshSessionResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RegisterGuardianRequestObject struct {
+	Body *RegisterGuardianJSONRequestBody
+}
+
+type RegisterGuardianResponseObject interface {
+	VisitRegisterGuardianResponse(w http.ResponseWriter) error
+}
+
+type RegisterGuardian202ResponseHeaders struct {
+	ContentLanguage string
+	Location        string
+}
+
+type RegisterGuardian202JSONResponse struct {
+	Body struct {
+		Data RegisterAccepted `json:"data"`
+
+		// Message Client-facing success message localized for the request locale.
+		Message string `json:"message"`
+	}
+	Headers RegisterGuardian202ResponseHeaders
+}
+
+func (response RegisterGuardian202JSONResponse) VisitRegisterGuardianResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.Header().Set("Location", fmt.Sprint(response.Headers.Location))
+	w.WriteHeader(202)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type RegisterGuardian400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response RegisterGuardian400ApplicationProblemPlusJSONResponse) VisitRegisterGuardianResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RegisterGuardian409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response RegisterGuardian409ApplicationProblemPlusJSONResponse) VisitRegisterGuardianResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RegisterGuardian429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response RegisterGuardian429ApplicationProblemPlusJSONResponse) VisitRegisterGuardianResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("RateLimit-Limit", fmt.Sprint(response.Headers.RateLimitLimit))
+	w.Header().Set("RateLimit-Remaining", fmt.Sprint(response.Headers.RateLimitRemaining))
+	w.Header().Set("RateLimit-Reset", fmt.Sprint(response.Headers.RateLimitReset))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ConfirmRegistrationOtpRequestObject struct {
+	Body *ConfirmRegistrationOtpJSONRequestBody
+}
+
+type ConfirmRegistrationOtpResponseObject interface {
+	VisitConfirmRegistrationOtpResponse(w http.ResponseWriter) error
+}
+
+type ConfirmRegistrationOtp200ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type ConfirmRegistrationOtp200JSONResponse struct {
+	Body struct {
+		Data TokenResponse `json:"data"`
+
+		// Message Client-facing success message localized for the request locale.
+		Message string `json:"message"`
+	}
+	Headers ConfirmRegistrationOtp200ResponseHeaders
+}
+
+func (response ConfirmRegistrationOtp200JSONResponse) VisitConfirmRegistrationOtpResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ConfirmRegistrationOtp400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmRegistrationOtp400ApplicationProblemPlusJSONResponse) VisitConfirmRegistrationOtpResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ConfirmRegistrationOtp409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmRegistrationOtp409ApplicationProblemPlusJSONResponse) VisitConfirmRegistrationOtpResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ConfirmRegistrationOtp410ApplicationProblemPlusJSONResponse struct {
+	GoneApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmRegistrationOtp410ApplicationProblemPlusJSONResponse) VisitConfirmRegistrationOtpResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(410)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ConfirmRegistrationOtp429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmRegistrationOtp429ApplicationProblemPlusJSONResponse) VisitConfirmRegistrationOtpResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("RateLimit-Limit", fmt.Sprint(response.Headers.RateLimitLimit))
+	w.Header().Set("RateLimit-Remaining", fmt.Sprint(response.Headers.RateLimitRemaining))
+	w.Header().Set("RateLimit-Reset", fmt.Sprint(response.Headers.RateLimitReset))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ResendRegistrationOtpRequestObject struct {
+	Body *ResendRegistrationOtpJSONRequestBody
+}
+
+type ResendRegistrationOtpResponseObject interface {
+	VisitResendRegistrationOtpResponse(w http.ResponseWriter) error
+}
+
+type ResendRegistrationOtp202ResponseHeaders struct {
+	ContentLanguage string
+	Location        string
+}
+
+type ResendRegistrationOtp202JSONResponse struct {
+	Body struct {
+		Data RegisterAccepted `json:"data"`
+
+		// Message Client-facing success message localized for the request locale.
+		Message string `json:"message"`
+	}
+	Headers ResendRegistrationOtp202ResponseHeaders
+}
+
+func (response ResendRegistrationOtp202JSONResponse) VisitResendRegistrationOtpResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.Header().Set("Location", fmt.Sprint(response.Headers.Location))
+	w.WriteHeader(202)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ResendRegistrationOtp400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ResendRegistrationOtp400ApplicationProblemPlusJSONResponse) VisitResendRegistrationOtpResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ResendRegistrationOtp404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ResendRegistrationOtp404ApplicationProblemPlusJSONResponse) VisitResendRegistrationOtpResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ResendRegistrationOtp410ApplicationProblemPlusJSONResponse struct {
+	GoneApplicationProblemPlusJSONResponse
+}
+
+func (response ResendRegistrationOtp410ApplicationProblemPlusJSONResponse) VisitResendRegistrationOtpResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(410)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ResendRegistrationOtp429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response ResendRegistrationOtp429ApplicationProblemPlusJSONResponse) VisitResendRegistrationOtpResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("RateLimit-Limit", fmt.Sprint(response.Headers.RateLimitLimit))
+	w.Header().Set("RateLimit-Remaining", fmt.Sprint(response.Headers.RateLimitRemaining))
+	w.Header().Set("RateLimit-Reset", fmt.Sprint(response.Headers.RateLimitReset))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type GetRegistrationStatusRequestObject struct {
+	RegistrationId RegistrationIdParam `json:"registrationId"`
+}
+
+type GetRegistrationStatusResponseObject interface {
+	VisitGetRegistrationStatusResponse(w http.ResponseWriter) error
+}
+
+type GetRegistrationStatus200ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type GetRegistrationStatus200JSONResponse struct {
+	Body struct {
+		Data RegistrationStatus `json:"data"`
+
+		// Message Client-facing success message localized for the request locale.
+		Message string `json:"message"`
+	}
+	Headers GetRegistrationStatus200ResponseHeaders
+}
+
+func (response GetRegistrationStatus200JSONResponse) VisitGetRegistrationStatusResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type GetRegistrationStatus404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetRegistrationStatus404ApplicationProblemPlusJSONResponse) VisitGetRegistrationStatusResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ResetPasswordRequestObject struct {
+	Body *ResetPasswordJSONRequestBody
+}
+
+type ResetPasswordResponseObject interface {
+	VisitResetPasswordResponse(w http.ResponseWriter) error
+}
+
+type ResetPassword200ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type ResetPassword200JSONResponse struct {
+	Body    SuccessResponse
+	Headers ResetPassword200ResponseHeaders
+}
+
+func (response ResetPassword200JSONResponse) VisitResetPasswordResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ResetPassword400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ResetPassword400ApplicationProblemPlusJSONResponse) VisitResetPasswordResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ResetPassword410ApplicationProblemPlusJSONResponse struct {
+	GoneApplicationProblemPlusJSONResponse
+}
+
+func (response ResetPassword410ApplicationProblemPlusJSONResponse) VisitResetPasswordResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(410)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ListBranchesRequestObject struct {
+	Params ListBranchesParams
+}
+
+type ListBranchesResponseObject interface {
+	VisitListBranchesResponse(w http.ResponseWriter) error
+}
+
+type ListBranches200ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type ListBranches200JSONResponse struct {
+	Body struct {
+		// Data Cursor-paginated branch list.
+		Data BranchPage `json:"data"`
+
+		// Message Client-facing success message localized for the request locale.
+		Message string `json:"message"`
+	}
+	Headers ListBranches200ResponseHeaders
+}
+
+func (response ListBranches200JSONResponse) VisitListBranchesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ListBranches400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListBranches400ApplicationProblemPlusJSONResponse) VisitListBranchesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ListBranches403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListBranches403ApplicationProblemPlusJSONResponse) VisitListBranchesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreateBranchRequestObject struct {
+	Params CreateBranchParams
+	Body   *CreateBranchJSONRequestBody
+}
+
+type CreateBranchResponseObject interface {
+	VisitCreateBranchResponse(w http.ResponseWriter) error
+}
+
+type CreateBranch201ResponseHeaders struct {
+	ContentLanguage string
+	Location        string
+}
+
+type CreateBranch201JSONResponse struct {
+	Body struct {
+		Data Branch `json:"data"`
+
+		// Message Client-facing success message localized for the request locale.
+		Message string `json:"message"`
+	}
+	Headers CreateBranch201ResponseHeaders
+}
+
+func (response CreateBranch201JSONResponse) VisitCreateBranchResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.Header().Set("Location", fmt.Sprint(response.Headers.Location))
+	w.WriteHeader(201)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type CreateBranch400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateBranch400ApplicationProblemPlusJSONResponse) VisitCreateBranchResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreateBranch401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateBranch401ApplicationProblemPlusJSONResponse) VisitCreateBranchResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type CreateBranch403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateBranch403ApplicationProblemPlusJSONResponse) VisitCreateBranchResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreateBranch409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response CreateBranch409ApplicationProblemPlusJSONResponse) VisitCreateBranchResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type GetBranchRequestObject struct {
+	BranchId BranchIdParam `json:"branchId"`
+}
+
+type GetBranchResponseObject interface {
+	VisitGetBranchResponse(w http.ResponseWriter) error
+}
+
+type GetBranch200ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type GetBranch200JSONResponse struct {
+	Body struct {
+		Data Branch `json:"data"`
+
+		// Message Client-facing success message localized for the request locale.
+		Message string `json:"message"`
+	}
+	Headers GetBranch200ResponseHeaders
+}
+
+func (response GetBranch200JSONResponse) VisitGetBranchResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type GetBranch404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetBranch404ApplicationProblemPlusJSONResponse) VisitGetBranchResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateBranchRequestObject struct {
+	BranchId BranchIdParam `json:"branchId"`
+	Params   UpdateBranchParams
+	Body     *UpdateBranchJSONRequestBody
+}
+
+type UpdateBranchResponseObject interface {
+	VisitUpdateBranchResponse(w http.ResponseWriter) error
+}
+
+type UpdateBranch200ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type UpdateBranch200JSONResponse struct {
+	Body struct {
+		Data Branch `json:"data"`
+
+		// Message Client-facing success message localized for the request locale.
+		Message string `json:"message"`
+	}
+	Headers UpdateBranch200ResponseHeaders
+}
+
+func (response UpdateBranch200JSONResponse) VisitUpdateBranchResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type UpdateBranch400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateBranch400ApplicationProblemPlusJSONResponse) VisitUpdateBranchResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateBranch401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateBranch401ApplicationProblemPlusJSONResponse) VisitUpdateBranchResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type UpdateBranch403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateBranch403ApplicationProblemPlusJSONResponse) VisitUpdateBranchResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateBranch404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateBranch404ApplicationProblemPlusJSONResponse) VisitUpdateBranchResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type DisableBranchRequestObject struct {
+	BranchId BranchIdParam `json:"branchId"`
+	Params   DisableBranchParams
+	Body     *DisableBranchJSONRequestBody
+}
+
+type DisableBranchResponseObject interface {
+	VisitDisableBranchResponse(w http.ResponseWriter) error
+}
+
+type DisableBranch200ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type DisableBranch200JSONResponse struct {
+	Body struct {
+		Data Branch `json:"data"`
+
+		// Message Client-facing success message localized for the request locale.
+		Message string `json:"message"`
+	}
+	Headers DisableBranch200ResponseHeaders
+}
+
+func (response DisableBranch200JSONResponse) VisitDisableBranchResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type DisableBranch401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response DisableBranch401ApplicationProblemPlusJSONResponse) VisitDisableBranchResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type DisableBranch403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DisableBranch403ApplicationProblemPlusJSONResponse) VisitDisableBranchResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type DisableBranch404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DisableBranch404ApplicationProblemPlusJSONResponse) VisitDisableBranchResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type DisableBranch409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response DisableBranch409ApplicationProblemPlusJSONResponse) VisitDisableBranchResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type EnableBranchRequestObject struct {
+	BranchId BranchIdParam `json:"branchId"`
+	Params   EnableBranchParams
+}
+
+type EnableBranchResponseObject interface {
+	VisitEnableBranchResponse(w http.ResponseWriter) error
+}
+
+type EnableBranch200ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type EnableBranch200JSONResponse struct {
+	Body struct {
+		Data Branch `json:"data"`
+
+		// Message Client-facing success message localized for the request locale.
+		Message string `json:"message"`
+	}
+	Headers EnableBranch200ResponseHeaders
+}
+
+func (response EnableBranch200JSONResponse) VisitEnableBranchResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type EnableBranch401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response EnableBranch401ApplicationProblemPlusJSONResponse) VisitEnableBranchResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type EnableBranch403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response EnableBranch403ApplicationProblemPlusJSONResponse) VisitEnableBranchResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type EnableBranch404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response EnableBranch404ApplicationProblemPlusJSONResponse) VisitEnableBranchResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ListChildrenRequestObject struct {
+	Params ListChildrenParams
+}
+
+type ListChildrenResponseObject interface {
+	VisitListChildrenResponse(w http.ResponseWriter) error
+}
+
+type ListChildren200ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type ListChildren200JSONResponse struct {
+	Body struct {
+		// Data Cursor-paginated child list.
+		Data ChildPage `json:"data"`
+
+		// Message Client-facing success message localized for the request locale.
+		Message string `json:"message"`
+	}
+	Headers ListChildren200ResponseHeaders
+}
+
+func (response ListChildren200JSONResponse) VisitListChildrenResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ListChildren401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ListChildren401ApplicationProblemPlusJSONResponse) VisitListChildrenResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ListChildren403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListChildren403ApplicationProblemPlusJSONResponse) VisitListChildrenResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreateChildRequestObject struct {
+	Params CreateChildParams
+	Body   *CreateChildJSONRequestBody
+}
+
+type CreateChildResponseObject interface {
+	VisitCreateChildResponse(w http.ResponseWriter) error
+}
+
+type CreateChild201ResponseHeaders struct {
+	ContentLanguage string
+	Location        string
+}
+
+type CreateChild201JSONResponse struct {
+	Body struct {
+		Data ChildDetail `json:"data"`
+
+		// Message Client-facing success message localized for the request locale.
+		Message string `json:"message"`
+	}
+	Headers CreateChild201ResponseHeaders
+}
+
+func (response CreateChild201JSONResponse) VisitCreateChildResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.Header().Set("Location", fmt.Sprint(response.Headers.Location))
+	w.WriteHeader(201)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type CreateChild400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateChild400ApplicationProblemPlusJSONResponse) VisitCreateChildResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreateChild401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateChild401ApplicationProblemPlusJSONResponse) VisitCreateChildResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type CreateChild403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateChild403ApplicationProblemPlusJSONResponse) VisitCreateChildResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreateChild409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response CreateChild409ApplicationProblemPlusJSONResponse) VisitCreateChildResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type GetChildRequestObject struct {
+	ChildId ChildIdParam `json:"childId"`
+}
+
+type GetChildResponseObject interface {
+	VisitGetChildResponse(w http.ResponseWriter) error
+}
+
+type GetChild200ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type GetChild200JSONResponse struct {
+	Body struct {
+		Data ChildDetail `json:"data"`
+
+		// Message Client-facing success message localized for the request locale.
+		Message string `json:"message"`
+	}
+	Headers GetChild200ResponseHeaders
+}
+
+func (response GetChild200JSONResponse) VisitGetChildResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type GetChild401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response GetChild401ApplicationProblemPlusJSONResponse) VisitGetChildResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type GetChild403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetChild403ApplicationProblemPlusJSONResponse) VisitGetChildResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type GetChild404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetChild404ApplicationProblemPlusJSONResponse) VisitGetChildResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateChildRequestObject struct {
+	ChildId ChildIdParam `json:"childId"`
+	Params  UpdateChildParams
+	Body    *UpdateChildJSONRequestBody
+}
+
+type UpdateChildResponseObject interface {
+	VisitUpdateChildResponse(w http.ResponseWriter) error
+}
+
+type UpdateChild200ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type UpdateChild200JSONResponse struct {
+	Body struct {
+		Data ChildDetail `json:"data"`
+
+		// Message Client-facing success message localized for the request locale.
+		Message string `json:"message"`
+	}
+	Headers UpdateChild200ResponseHeaders
+}
+
+func (response UpdateChild200JSONResponse) VisitUpdateChildResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type UpdateChild400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateChild400ApplicationProblemPlusJSONResponse) VisitUpdateChildResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateChild401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateChild401ApplicationProblemPlusJSONResponse) VisitUpdateChildResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type UpdateChild403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateChild403ApplicationProblemPlusJSONResponse) VisitUpdateChildResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateChild404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateChild404ApplicationProblemPlusJSONResponse) VisitUpdateChildResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreateGuardianInviteRequestObject struct {
+	ChildId ChildIdParam `json:"childId"`
+}
+
+type CreateGuardianInviteResponseObject interface {
+	VisitCreateGuardianInviteResponse(w http.ResponseWriter) error
+}
+
+type CreateGuardianInvite201ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type CreateGuardianInvite201JSONResponse struct {
+	Body struct {
+		Data GuardianInvite `json:"data"`
+
+		// Message Client-facing success message localized for the request locale.
+		Message string `json:"message"`
+	}
+	Headers CreateGuardianInvite201ResponseHeaders
+}
+
+func (response CreateGuardianInvite201JSONResponse) VisitCreateGuardianInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(201)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type CreateGuardianInvite401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateGuardianInvite401ApplicationProblemPlusJSONResponse) VisitCreateGuardianInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type CreateGuardianInvite403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateGuardianInvite403ApplicationProblemPlusJSONResponse) VisitCreateGuardianInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreateGuardianInvite404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateGuardianInvite404ApplicationProblemPlusJSONResponse) VisitCreateGuardianInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreateGuardianInvite429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response CreateGuardianInvite429ApplicationProblemPlusJSONResponse) VisitCreateGuardianInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("RateLimit-Limit", fmt.Sprint(response.Headers.RateLimitLimit))
+	w.Header().Set("RateLimit-Remaining", fmt.Sprint(response.Headers.RateLimitRemaining))
+	w.Header().Set("RateLimit-Reset", fmt.Sprint(response.Headers.RateLimitReset))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type RevokeGuardianLinkRequestObject struct {
+	ChildId ChildIdParam `json:"childId"`
+	LinkId  LinkIdParam  `json:"linkId"`
+	Params  RevokeGuardianLinkParams
+}
+
+type RevokeGuardianLinkResponseObject interface {
+	VisitRevokeGuardianLinkResponse(w http.ResponseWriter) error
+}
+
+type RevokeGuardianLink204Response struct {
+}
+
+func (response RevokeGuardianLink204Response) VisitRevokeGuardianLinkResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RevokeGuardianLink401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeGuardianLink401ApplicationProblemPlusJSONResponse) VisitRevokeGuardianLinkResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type RevokeGuardianLink403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeGuardianLink403ApplicationProblemPlusJSONResponse) VisitRevokeGuardianLinkResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RevokeGuardianLink404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeGuardianLink404ApplicationProblemPlusJSONResponse) VisitRevokeGuardianLinkResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type AcceptGuardianInviteRequestObject struct {
+	Body *AcceptGuardianInviteJSONRequestBody
+}
+
+type AcceptGuardianInviteResponseObject interface {
+	VisitAcceptGuardianInviteResponse(w http.ResponseWriter) error
+}
+
+type AcceptGuardianInvite200ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type AcceptGuardianInvite200JSONResponse struct {
+	Body struct {
+		Data GuardianLink `json:"data"`
+
+		// Message Client-facing success message localized for the request locale.
+		Message string `json:"message"`
+	}
+	Headers AcceptGuardianInvite200ResponseHeaders
+}
+
+func (response AcceptGuardianInvite200JSONResponse) VisitAcceptGuardianInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type AcceptGuardianInvite400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response AcceptGuardianInvite400ApplicationProblemPlusJSONResponse) VisitAcceptGuardianInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type AcceptGuardianInvite401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response AcceptGuardianInvite401ApplicationProblemPlusJSONResponse) VisitAcceptGuardianInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type AcceptGuardianInvite403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response AcceptGuardianInvite403ApplicationProblemPlusJSONResponse) VisitAcceptGuardianInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type AcceptGuardianInvite404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response AcceptGuardianInvite404ApplicationProblemPlusJSONResponse) VisitAcceptGuardianInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type AcceptGuardianInvite409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response AcceptGuardianInvite409ApplicationProblemPlusJSONResponse) VisitAcceptGuardianInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type AcceptGuardianInvite429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response AcceptGuardianInvite429ApplicationProblemPlusJSONResponse) VisitAcceptGuardianInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("RateLimit-Limit", fmt.Sprint(response.Headers.RateLimitLimit))
+	w.Header().Set("RateLimit-Remaining", fmt.Sprint(response.Headers.RateLimitRemaining))
+	w.Header().Set("RateLimit-Reset", fmt.Sprint(response.Headers.RateLimitReset))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ListRoleGrantsRequestObject struct {
+	Params ListRoleGrantsParams
+}
+
+type ListRoleGrantsResponseObject interface {
+	VisitListRoleGrantsResponse(w http.ResponseWriter) error
+}
+
+type ListRoleGrants200ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type ListRoleGrants200JSONResponse struct {
+	Body struct {
+		// Data Offset-paginated role-grant table.
+		Data RoleGrantPage `json:"data"`
+
+		// Message Client-facing success message localized for the request locale.
+		Message string `json:"message"`
+	}
+	Headers ListRoleGrants200ResponseHeaders
+}
+
+func (response ListRoleGrants200JSONResponse) VisitListRoleGrantsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ListRoleGrants401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ListRoleGrants401ApplicationProblemPlusJSONResponse) VisitListRoleGrantsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ListRoleGrants403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListRoleGrants403ApplicationProblemPlusJSONResponse) VisitListRoleGrantsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type GrantRoleRequestObject struct {
+	Params GrantRoleParams
+	Body   *GrantRoleJSONRequestBody
+}
+
+type GrantRoleResponseObject interface {
+	VisitGrantRoleResponse(w http.ResponseWriter) error
+}
+
+type GrantRole201ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type GrantRole201JSONResponse struct {
+	Body struct {
+		Data RoleGrant `json:"data"`
+
+		// Message Client-facing success message localized for the request locale.
+		Message string `json:"message"`
+	}
+	Headers GrantRole201ResponseHeaders
+}
+
+func (response GrantRole201JSONResponse) VisitGrantRoleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(201)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type GrantRole400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GrantRole400ApplicationProblemPlusJSONResponse) VisitGrantRoleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type GrantRole401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response GrantRole401ApplicationProblemPlusJSONResponse) VisitGrantRoleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type GrantRole403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GrantRole403ApplicationProblemPlusJSONResponse) VisitGrantRoleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type GrantRole404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GrantRole404ApplicationProblemPlusJSONResponse) VisitGrantRoleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type GrantRole409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response GrantRole409ApplicationProblemPlusJSONResponse) VisitGrantRoleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RevokeRoleGrantRequestObject struct {
+	GrantId GrantIdParam `json:"grantId"`
+	Params  RevokeRoleGrantParams
+	Body    *RevokeRoleGrantJSONRequestBody
+}
+
+type RevokeRoleGrantResponseObject interface {
+	VisitRevokeRoleGrantResponse(w http.ResponseWriter) error
+}
+
+type RevokeRoleGrant200ResponseHeaders struct {
+	ContentLanguage string
+}
+
+type RevokeRoleGrant200JSONResponse struct {
+	Body struct {
+		Data RoleGrant `json:"data"`
+
+		// Message Client-facing success message localized for the request locale.
+		Message string `json:"message"`
+	}
+	Headers RevokeRoleGrant200ResponseHeaders
+}
+
+func (response RevokeRoleGrant200JSONResponse) VisitRevokeRoleGrantResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Language", fmt.Sprint(response.Headers.ContentLanguage))
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type RevokeRoleGrant401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeRoleGrant401ApplicationProblemPlusJSONResponse) VisitRevokeRoleGrantResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type RevokeRoleGrant403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeRoleGrant403ApplicationProblemPlusJSONResponse) VisitRevokeRoleGrantResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RevokeRoleGrant404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeRoleGrant404ApplicationProblemPlusJSONResponse) VisitRevokeRoleGrantResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RevokeRoleGrant409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeRoleGrant409ApplicationProblemPlusJSONResponse) VisitRevokeRoleGrantResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
 
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
+	// List Staff and Manager invites
+	// (GET /identity/account-invites)
+	ListAccountInvites(ctx context.Context, request ListAccountInvitesRequestObject) (ListAccountInvitesResponseObject, error)
+	// Invite a Staff or Manager by email
+	// (POST /identity/account-invites)
+	CreateAccountInvite(ctx context.Context, request CreateAccountInviteRequestObject) (CreateAccountInviteResponseObject, error)
+	// Accept an account invite
+	// (POST /identity/account-invites/accept)
+	AcceptAccountInvite(ctx context.Context, request AcceptAccountInviteRequestObject) (AcceptAccountInviteResponseObject, error)
+	// Resend a pending account invite
+	// (POST /identity/account-invites/{inviteId}/resend)
+	ResendAccountInvite(ctx context.Context, request ResendAccountInviteRequestObject) (ResendAccountInviteResponseObject, error)
+	// Revoke a pending account invite
+	// (POST /identity/account-invites/{inviteId}/revoke)
+	RevokeAccountInvite(ctx context.Context, request RevokeAccountInviteRequestObject) (RevokeAccountInviteResponseObject, error)
+	// Search accounts
+	// (GET /identity/accounts)
+	ListAccounts(ctx context.Context, request ListAccountsRequestObject) (ListAccountsResponseObject, error)
+	// Read the authenticated account profile
+	// (GET /identity/accounts/me)
+	GetMyAccount(ctx context.Context, request GetMyAccountRequestObject) (GetMyAccountResponseObject, error)
+	// Update display name or phone
+	// (PATCH /identity/accounts/me)
+	UpdateMyAccount(ctx context.Context, request UpdateMyAccountRequestObject) (UpdateMyAccountResponseObject, error)
+	// Read an account as Admin
+	// (GET /identity/accounts/{accountId})
+	GetAccount(ctx context.Context, request GetAccountRequestObject) (GetAccountResponseObject, error)
+	// Disable an account and revoke all its sessions
+	// (POST /identity/accounts/{accountId}/disable)
+	DisableAccount(ctx context.Context, request DisableAccountRequestObject) (DisableAccountResponseObject, error)
+	// Enable a disabled account
+	// (POST /identity/accounts/{accountId}/enable)
+	EnableAccount(ctx context.Context, request EnableAccountRequestObject) (EnableAccountResponseObject, error)
+	// Revoke all sessions of an account as Admin
+	// (POST /identity/accounts/{accountId}/revoke-sessions)
+	RevokeAccountSessions(ctx context.Context, request RevokeAccountSessionsRequestObject) (RevokeAccountSessionsResponseObject, error)
+	// List role-grant history for an account
+	// (GET /identity/accounts/{accountId}/role-grants)
+	ListAccountRoleGrants(ctx context.Context, request ListAccountRoleGrantsRequestObject) (ListAccountRoleGrantsResponseObject, error)
+	// Change the password of the authenticated account
+	// (POST /identity/auth/change-password)
+	ChangePassword(ctx context.Context, request ChangePasswordRequestObject) (ChangePasswordResponseObject, error)
+	// Request a password-reset OTP
+	// (POST /identity/auth/forgot-password)
+	ForgotPassword(ctx context.Context, request ForgotPasswordRequestObject) (ForgotPasswordResponseObject, error)
+	// Confirm the password-reset OTP and receive a reset token
+	// (POST /identity/auth/forgot-password/confirm-otp)
+	ConfirmForgotPasswordOtp(ctx context.Context, request ConfirmForgotPasswordOtpRequestObject) (ConfirmForgotPasswordOtpResponseObject, error)
+	// Resend the password-reset OTP
+	// (POST /identity/auth/forgot-password/resend-otp)
+	ResendForgotPasswordOtp(ctx context.Context, request ResendForgotPasswordOtpRequestObject) (ResendForgotPasswordOtpResponseObject, error)
+	// Exchange a Google authorization code for a session
+	// (POST /identity/auth/google/exchange)
+	GoogleExchange(ctx context.Context, request GoogleExchangeRequestObject) (GoogleExchangeResponseObject, error)
+	// Link a Google identity to the authenticated account
+	// (POST /identity/auth/google/link)
+	LinkGoogle(ctx context.Context, request LinkGoogleRequestObject) (LinkGoogleResponseObject, error)
+	// Confirm Google unlink with the email OTP
+	// (POST /identity/auth/google/unlink/confirm)
+	ConfirmGoogleUnlink(ctx context.Context, request ConfirmGoogleUnlinkRequestObject) (ConfirmGoogleUnlinkResponseObject, error)
+	// Request an OTP to unlink Google
+	// (POST /identity/auth/google/unlink/request)
+	RequestGoogleUnlink(ctx context.Context, request RequestGoogleUnlinkRequestObject) (RequestGoogleUnlinkResponseObject, error)
+	// Sign in with email and password
+	// (POST /identity/auth/login)
+	Login(ctx context.Context, request LoginRequestObject) (LoginResponseObject, error)
+	// Revoke the current session family
+	// (POST /identity/auth/logout)
+	Logout(ctx context.Context, request LogoutRequestObject) (LogoutResponseObject, error)
+	// Revoke every session for the authenticated account
+	// (POST /identity/auth/logout-all)
+	LogoutAll(ctx context.Context, request LogoutAllRequestObject) (LogoutAllResponseObject, error)
+	// Rotate the refresh session and issue a new access token
+	// (POST /identity/auth/refresh)
+	RefreshSession(ctx context.Context, request RefreshSessionRequestObject) (RefreshSessionResponseObject, error)
+	// Register a Guardian account and send an email OTP
+	// (POST /identity/auth/register)
+	RegisterGuardian(ctx context.Context, request RegisterGuardianRequestObject) (RegisterGuardianResponseObject, error)
+	// Confirm registration OTP and create the account
+	// (POST /identity/auth/register/confirm-otp)
+	ConfirmRegistrationOtp(ctx context.Context, request ConfirmRegistrationOtpRequestObject) (ConfirmRegistrationOtpResponseObject, error)
+	// Resend the registration OTP
+	// (POST /identity/auth/register/resend-otp)
+	ResendRegistrationOtp(ctx context.Context, request ResendRegistrationOtpRequestObject) (ResendRegistrationOtpResponseObject, error)
+	// Read pending registration status
+	// (GET /identity/auth/registrations/{registrationId})
+	GetRegistrationStatus(ctx context.Context, request GetRegistrationStatusRequestObject) (GetRegistrationStatusResponseObject, error)
+	// Set a new password with a one-time reset token
+	// (POST /identity/auth/reset-password)
+	ResetPassword(ctx context.Context, request ResetPasswordRequestObject) (ResetPasswordResponseObject, error)
+	// List branches
+	// (GET /identity/branches)
+	ListBranches(ctx context.Context, request ListBranchesRequestObject) (ListBranchesResponseObject, error)
+	// Create a branch
+	// (POST /identity/branches)
+	CreateBranch(ctx context.Context, request CreateBranchRequestObject) (CreateBranchResponseObject, error)
+	// Read a branch
+	// (GET /identity/branches/{branchId})
+	GetBranch(ctx context.Context, request GetBranchRequestObject) (GetBranchResponseObject, error)
+	// Update branch details
+	// (PATCH /identity/branches/{branchId})
+	UpdateBranch(ctx context.Context, request UpdateBranchRequestObject) (UpdateBranchResponseObject, error)
+	// Disable a branch
+	// (POST /identity/branches/{branchId}/disable)
+	DisableBranch(ctx context.Context, request DisableBranchRequestObject) (DisableBranchResponseObject, error)
+	// Enable a branch
+	// (POST /identity/branches/{branchId}/enable)
+	EnableBranch(ctx context.Context, request EnableBranchRequestObject) (EnableBranchResponseObject, error)
+	// List children linked to the authenticated Guardian
+	// (GET /identity/children)
+	ListChildren(ctx context.Context, request ListChildrenRequestObject) (ListChildrenResponseObject, error)
+	// Create a child profile and an active GuardianLink
+	// (POST /identity/children)
+	CreateChild(ctx context.Context, request CreateChildRequestObject) (CreateChildResponseObject, error)
+	// Read a child profile as a linked Guardian
+	// (GET /identity/children/{childId})
+	GetChild(ctx context.Context, request GetChildRequestObject) (GetChildResponseObject, error)
+	// Update a child profile as a linked Guardian
+	// (PATCH /identity/children/{childId})
+	UpdateChild(ctx context.Context, request UpdateChildRequestObject) (UpdateChildResponseObject, error)
+	// Create a one-time Guardian invite code
+	// (POST /identity/children/{childId}/guardian-invites)
+	CreateGuardianInvite(ctx context.Context, request CreateGuardianInviteRequestObject) (CreateGuardianInviteResponseObject, error)
+	// Revoke a GuardianLink
+	// (DELETE /identity/children/{childId}/guardian-links/{linkId})
+	RevokeGuardianLink(ctx context.Context, request RevokeGuardianLinkRequestObject) (RevokeGuardianLinkResponseObject, error)
+	// Accept a Guardian invite code
+	// (POST /identity/guardian-invites/accept)
+	AcceptGuardianInvite(ctx context.Context, request AcceptGuardianInviteRequestObject) (AcceptGuardianInviteResponseObject, error)
+	// List role grants
+	// (GET /identity/role-grants)
+	ListRoleGrants(ctx context.Context, request ListRoleGrantsRequestObject) (ListRoleGrantsResponseObject, error)
+	// Grant a role to an existing account
+	// (POST /identity/role-grants)
+	GrantRole(ctx context.Context, request GrantRoleRequestObject) (GrantRoleResponseObject, error)
+	// Revoke an active role grant
+	// (POST /identity/role-grants/{grantId}/revoke)
+	RevokeRoleGrant(ctx context.Context, request RevokeRoleGrantRequestObject) (RevokeRoleGrantResponseObject, error)
 }
 
 type StrictHandlerFunc = strictgin.StrictGinHandlerFunc
@@ -179,4 +6082,1419 @@ func NewStrictHandler(ssi StrictServerInterface, middlewares []StrictMiddlewareF
 type strictHandler struct {
 	ssi         StrictServerInterface
 	middlewares []StrictMiddlewareFunc
+}
+
+// ListAccountInvites operation middleware
+func (sh *strictHandler) ListAccountInvites(ctx *gin.Context, params ListAccountInvitesParams) {
+	var request ListAccountInvitesRequestObject
+
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ListAccountInvites(ctx, request.(ListAccountInvitesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAccountInvites")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(ListAccountInvitesResponseObject); ok {
+		if err := validResponse.VisitListAccountInvitesResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateAccountInvite operation middleware
+func (sh *strictHandler) CreateAccountInvite(ctx *gin.Context, params CreateAccountInviteParams) {
+	var request CreateAccountInviteRequestObject
+
+	request.Params = params
+
+	var body CreateAccountInviteJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Status(http.StatusBadRequest)
+		ctx.Error(err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateAccountInvite(ctx, request.(CreateAccountInviteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateAccountInvite")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(CreateAccountInviteResponseObject); ok {
+		if err := validResponse.VisitCreateAccountInviteResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AcceptAccountInvite operation middleware
+func (sh *strictHandler) AcceptAccountInvite(ctx *gin.Context) {
+	var request AcceptAccountInviteRequestObject
+
+	var body AcceptAccountInviteJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Status(http.StatusBadRequest)
+		ctx.Error(err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.AcceptAccountInvite(ctx, request.(AcceptAccountInviteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AcceptAccountInvite")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(AcceptAccountInviteResponseObject); ok {
+		if err := validResponse.VisitAcceptAccountInviteResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ResendAccountInvite operation middleware
+func (sh *strictHandler) ResendAccountInvite(ctx *gin.Context, inviteId InviteIdParam, params ResendAccountInviteParams) {
+	var request ResendAccountInviteRequestObject
+
+	request.InviteId = inviteId
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ResendAccountInvite(ctx, request.(ResendAccountInviteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ResendAccountInvite")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(ResendAccountInviteResponseObject); ok {
+		if err := validResponse.VisitResendAccountInviteResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RevokeAccountInvite operation middleware
+func (sh *strictHandler) RevokeAccountInvite(ctx *gin.Context, inviteId InviteIdParam, params RevokeAccountInviteParams) {
+	var request RevokeAccountInviteRequestObject
+
+	request.InviteId = inviteId
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.RevokeAccountInvite(ctx, request.(RevokeAccountInviteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RevokeAccountInvite")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(RevokeAccountInviteResponseObject); ok {
+		if err := validResponse.VisitRevokeAccountInviteResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListAccounts operation middleware
+func (sh *strictHandler) ListAccounts(ctx *gin.Context, params ListAccountsParams) {
+	var request ListAccountsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ListAccounts(ctx, request.(ListAccountsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAccounts")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(ListAccountsResponseObject); ok {
+		if err := validResponse.VisitListAccountsResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMyAccount operation middleware
+func (sh *strictHandler) GetMyAccount(ctx *gin.Context) {
+	var request GetMyAccountRequestObject
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetMyAccount(ctx, request.(GetMyAccountRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMyAccount")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(GetMyAccountResponseObject); ok {
+		if err := validResponse.VisitGetMyAccountResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateMyAccount operation middleware
+func (sh *strictHandler) UpdateMyAccount(ctx *gin.Context) {
+	var request UpdateMyAccountRequestObject
+
+	var body UpdateMyAccountJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Status(http.StatusBadRequest)
+		ctx.Error(err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateMyAccount(ctx, request.(UpdateMyAccountRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateMyAccount")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(UpdateMyAccountResponseObject); ok {
+		if err := validResponse.VisitUpdateMyAccountResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAccount operation middleware
+func (sh *strictHandler) GetAccount(ctx *gin.Context, accountId AccountIdParam) {
+	var request GetAccountRequestObject
+
+	request.AccountId = accountId
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetAccount(ctx, request.(GetAccountRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAccount")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(GetAccountResponseObject); ok {
+		if err := validResponse.VisitGetAccountResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DisableAccount operation middleware
+func (sh *strictHandler) DisableAccount(ctx *gin.Context, accountId AccountIdParam, params DisableAccountParams) {
+	var request DisableAccountRequestObject
+
+	request.AccountId = accountId
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.DisableAccount(ctx, request.(DisableAccountRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DisableAccount")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(DisableAccountResponseObject); ok {
+		if err := validResponse.VisitDisableAccountResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// EnableAccount operation middleware
+func (sh *strictHandler) EnableAccount(ctx *gin.Context, accountId AccountIdParam, params EnableAccountParams) {
+	var request EnableAccountRequestObject
+
+	request.AccountId = accountId
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.EnableAccount(ctx, request.(EnableAccountRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "EnableAccount")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(EnableAccountResponseObject); ok {
+		if err := validResponse.VisitEnableAccountResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RevokeAccountSessions operation middleware
+func (sh *strictHandler) RevokeAccountSessions(ctx *gin.Context, accountId AccountIdParam, params RevokeAccountSessionsParams) {
+	var request RevokeAccountSessionsRequestObject
+
+	request.AccountId = accountId
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.RevokeAccountSessions(ctx, request.(RevokeAccountSessionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RevokeAccountSessions")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(RevokeAccountSessionsResponseObject); ok {
+		if err := validResponse.VisitRevokeAccountSessionsResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListAccountRoleGrants operation middleware
+func (sh *strictHandler) ListAccountRoleGrants(ctx *gin.Context, accountId AccountIdParam, params ListAccountRoleGrantsParams) {
+	var request ListAccountRoleGrantsRequestObject
+
+	request.AccountId = accountId
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ListAccountRoleGrants(ctx, request.(ListAccountRoleGrantsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAccountRoleGrants")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(ListAccountRoleGrantsResponseObject); ok {
+		if err := validResponse.VisitListAccountRoleGrantsResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ChangePassword operation middleware
+func (sh *strictHandler) ChangePassword(ctx *gin.Context) {
+	var request ChangePasswordRequestObject
+
+	var body ChangePasswordJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Status(http.StatusBadRequest)
+		ctx.Error(err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ChangePassword(ctx, request.(ChangePasswordRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ChangePassword")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(ChangePasswordResponseObject); ok {
+		if err := validResponse.VisitChangePasswordResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ForgotPassword operation middleware
+func (sh *strictHandler) ForgotPassword(ctx *gin.Context) {
+	var request ForgotPasswordRequestObject
+
+	var body ForgotPasswordJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Status(http.StatusBadRequest)
+		ctx.Error(err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ForgotPassword(ctx, request.(ForgotPasswordRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ForgotPassword")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(ForgotPasswordResponseObject); ok {
+		if err := validResponse.VisitForgotPasswordResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ConfirmForgotPasswordOtp operation middleware
+func (sh *strictHandler) ConfirmForgotPasswordOtp(ctx *gin.Context) {
+	var request ConfirmForgotPasswordOtpRequestObject
+
+	var body ConfirmForgotPasswordOtpJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Status(http.StatusBadRequest)
+		ctx.Error(err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ConfirmForgotPasswordOtp(ctx, request.(ConfirmForgotPasswordOtpRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ConfirmForgotPasswordOtp")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(ConfirmForgotPasswordOtpResponseObject); ok {
+		if err := validResponse.VisitConfirmForgotPasswordOtpResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ResendForgotPasswordOtp operation middleware
+func (sh *strictHandler) ResendForgotPasswordOtp(ctx *gin.Context) {
+	var request ResendForgotPasswordOtpRequestObject
+
+	var body ResendForgotPasswordOtpJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Status(http.StatusBadRequest)
+		ctx.Error(err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ResendForgotPasswordOtp(ctx, request.(ResendForgotPasswordOtpRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ResendForgotPasswordOtp")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(ResendForgotPasswordOtpResponseObject); ok {
+		if err := validResponse.VisitResendForgotPasswordOtpResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GoogleExchange operation middleware
+func (sh *strictHandler) GoogleExchange(ctx *gin.Context) {
+	var request GoogleExchangeRequestObject
+
+	var body GoogleExchangeJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Status(http.StatusBadRequest)
+		ctx.Error(err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GoogleExchange(ctx, request.(GoogleExchangeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GoogleExchange")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(GoogleExchangeResponseObject); ok {
+		if err := validResponse.VisitGoogleExchangeResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// LinkGoogle operation middleware
+func (sh *strictHandler) LinkGoogle(ctx *gin.Context) {
+	var request LinkGoogleRequestObject
+
+	var body LinkGoogleJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Status(http.StatusBadRequest)
+		ctx.Error(err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.LinkGoogle(ctx, request.(LinkGoogleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "LinkGoogle")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(LinkGoogleResponseObject); ok {
+		if err := validResponse.VisitLinkGoogleResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ConfirmGoogleUnlink operation middleware
+func (sh *strictHandler) ConfirmGoogleUnlink(ctx *gin.Context) {
+	var request ConfirmGoogleUnlinkRequestObject
+
+	var body ConfirmGoogleUnlinkJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Status(http.StatusBadRequest)
+		ctx.Error(err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ConfirmGoogleUnlink(ctx, request.(ConfirmGoogleUnlinkRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ConfirmGoogleUnlink")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(ConfirmGoogleUnlinkResponseObject); ok {
+		if err := validResponse.VisitConfirmGoogleUnlinkResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RequestGoogleUnlink operation middleware
+func (sh *strictHandler) RequestGoogleUnlink(ctx *gin.Context) {
+	var request RequestGoogleUnlinkRequestObject
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.RequestGoogleUnlink(ctx, request.(RequestGoogleUnlinkRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RequestGoogleUnlink")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(RequestGoogleUnlinkResponseObject); ok {
+		if err := validResponse.VisitRequestGoogleUnlinkResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// Login operation middleware
+func (sh *strictHandler) Login(ctx *gin.Context) {
+	var request LoginRequestObject
+
+	var body LoginJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Status(http.StatusBadRequest)
+		ctx.Error(err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.Login(ctx, request.(LoginRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "Login")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(LoginResponseObject); ok {
+		if err := validResponse.VisitLoginResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// Logout operation middleware
+func (sh *strictHandler) Logout(ctx *gin.Context) {
+	var request LogoutRequestObject
+
+	var body LogoutJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Status(http.StatusBadRequest)
+		ctx.Error(err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.Logout(ctx, request.(LogoutRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "Logout")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(LogoutResponseObject); ok {
+		if err := validResponse.VisitLogoutResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// LogoutAll operation middleware
+func (sh *strictHandler) LogoutAll(ctx *gin.Context) {
+	var request LogoutAllRequestObject
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.LogoutAll(ctx, request.(LogoutAllRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "LogoutAll")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(LogoutAllResponseObject); ok {
+		if err := validResponse.VisitLogoutAllResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RefreshSession operation middleware
+func (sh *strictHandler) RefreshSession(ctx *gin.Context) {
+	var request RefreshSessionRequestObject
+
+	var body RefreshSessionJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Status(http.StatusBadRequest)
+		ctx.Error(err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.RefreshSession(ctx, request.(RefreshSessionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RefreshSession")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(RefreshSessionResponseObject); ok {
+		if err := validResponse.VisitRefreshSessionResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RegisterGuardian operation middleware
+func (sh *strictHandler) RegisterGuardian(ctx *gin.Context) {
+	var request RegisterGuardianRequestObject
+
+	var body RegisterGuardianJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Status(http.StatusBadRequest)
+		ctx.Error(err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.RegisterGuardian(ctx, request.(RegisterGuardianRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RegisterGuardian")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(RegisterGuardianResponseObject); ok {
+		if err := validResponse.VisitRegisterGuardianResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ConfirmRegistrationOtp operation middleware
+func (sh *strictHandler) ConfirmRegistrationOtp(ctx *gin.Context) {
+	var request ConfirmRegistrationOtpRequestObject
+
+	var body ConfirmRegistrationOtpJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Status(http.StatusBadRequest)
+		ctx.Error(err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ConfirmRegistrationOtp(ctx, request.(ConfirmRegistrationOtpRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ConfirmRegistrationOtp")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(ConfirmRegistrationOtpResponseObject); ok {
+		if err := validResponse.VisitConfirmRegistrationOtpResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ResendRegistrationOtp operation middleware
+func (sh *strictHandler) ResendRegistrationOtp(ctx *gin.Context) {
+	var request ResendRegistrationOtpRequestObject
+
+	var body ResendRegistrationOtpJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Status(http.StatusBadRequest)
+		ctx.Error(err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ResendRegistrationOtp(ctx, request.(ResendRegistrationOtpRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ResendRegistrationOtp")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(ResendRegistrationOtpResponseObject); ok {
+		if err := validResponse.VisitResendRegistrationOtpResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetRegistrationStatus operation middleware
+func (sh *strictHandler) GetRegistrationStatus(ctx *gin.Context, registrationId RegistrationIdParam) {
+	var request GetRegistrationStatusRequestObject
+
+	request.RegistrationId = registrationId
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetRegistrationStatus(ctx, request.(GetRegistrationStatusRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetRegistrationStatus")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(GetRegistrationStatusResponseObject); ok {
+		if err := validResponse.VisitGetRegistrationStatusResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ResetPassword operation middleware
+func (sh *strictHandler) ResetPassword(ctx *gin.Context) {
+	var request ResetPasswordRequestObject
+
+	var body ResetPasswordJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Status(http.StatusBadRequest)
+		ctx.Error(err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ResetPassword(ctx, request.(ResetPasswordRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ResetPassword")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(ResetPasswordResponseObject); ok {
+		if err := validResponse.VisitResetPasswordResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListBranches operation middleware
+func (sh *strictHandler) ListBranches(ctx *gin.Context, params ListBranchesParams) {
+	var request ListBranchesRequestObject
+
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ListBranches(ctx, request.(ListBranchesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListBranches")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(ListBranchesResponseObject); ok {
+		if err := validResponse.VisitListBranchesResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateBranch operation middleware
+func (sh *strictHandler) CreateBranch(ctx *gin.Context, params CreateBranchParams) {
+	var request CreateBranchRequestObject
+
+	request.Params = params
+
+	var body CreateBranchJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Status(http.StatusBadRequest)
+		ctx.Error(err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateBranch(ctx, request.(CreateBranchRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateBranch")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(CreateBranchResponseObject); ok {
+		if err := validResponse.VisitCreateBranchResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetBranch operation middleware
+func (sh *strictHandler) GetBranch(ctx *gin.Context, branchId BranchIdParam) {
+	var request GetBranchRequestObject
+
+	request.BranchId = branchId
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetBranch(ctx, request.(GetBranchRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetBranch")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(GetBranchResponseObject); ok {
+		if err := validResponse.VisitGetBranchResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateBranch operation middleware
+func (sh *strictHandler) UpdateBranch(ctx *gin.Context, branchId BranchIdParam, params UpdateBranchParams) {
+	var request UpdateBranchRequestObject
+
+	request.BranchId = branchId
+	request.Params = params
+
+	var body UpdateBranchJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Status(http.StatusBadRequest)
+		ctx.Error(err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateBranch(ctx, request.(UpdateBranchRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateBranch")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(UpdateBranchResponseObject); ok {
+		if err := validResponse.VisitUpdateBranchResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DisableBranch operation middleware
+func (sh *strictHandler) DisableBranch(ctx *gin.Context, branchId BranchIdParam, params DisableBranchParams) {
+	var request DisableBranchRequestObject
+
+	request.BranchId = branchId
+	request.Params = params
+
+	var body DisableBranchJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Status(http.StatusBadRequest)
+		ctx.Error(err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.DisableBranch(ctx, request.(DisableBranchRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DisableBranch")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(DisableBranchResponseObject); ok {
+		if err := validResponse.VisitDisableBranchResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// EnableBranch operation middleware
+func (sh *strictHandler) EnableBranch(ctx *gin.Context, branchId BranchIdParam, params EnableBranchParams) {
+	var request EnableBranchRequestObject
+
+	request.BranchId = branchId
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.EnableBranch(ctx, request.(EnableBranchRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "EnableBranch")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(EnableBranchResponseObject); ok {
+		if err := validResponse.VisitEnableBranchResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListChildren operation middleware
+func (sh *strictHandler) ListChildren(ctx *gin.Context, params ListChildrenParams) {
+	var request ListChildrenRequestObject
+
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ListChildren(ctx, request.(ListChildrenRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListChildren")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(ListChildrenResponseObject); ok {
+		if err := validResponse.VisitListChildrenResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateChild operation middleware
+func (sh *strictHandler) CreateChild(ctx *gin.Context, params CreateChildParams) {
+	var request CreateChildRequestObject
+
+	request.Params = params
+
+	var body CreateChildJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Status(http.StatusBadRequest)
+		ctx.Error(err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateChild(ctx, request.(CreateChildRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateChild")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(CreateChildResponseObject); ok {
+		if err := validResponse.VisitCreateChildResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetChild operation middleware
+func (sh *strictHandler) GetChild(ctx *gin.Context, childId ChildIdParam) {
+	var request GetChildRequestObject
+
+	request.ChildId = childId
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetChild(ctx, request.(GetChildRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetChild")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(GetChildResponseObject); ok {
+		if err := validResponse.VisitGetChildResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateChild operation middleware
+func (sh *strictHandler) UpdateChild(ctx *gin.Context, childId ChildIdParam, params UpdateChildParams) {
+	var request UpdateChildRequestObject
+
+	request.ChildId = childId
+	request.Params = params
+
+	var body UpdateChildJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Status(http.StatusBadRequest)
+		ctx.Error(err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateChild(ctx, request.(UpdateChildRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateChild")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(UpdateChildResponseObject); ok {
+		if err := validResponse.VisitUpdateChildResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateGuardianInvite operation middleware
+func (sh *strictHandler) CreateGuardianInvite(ctx *gin.Context, childId ChildIdParam) {
+	var request CreateGuardianInviteRequestObject
+
+	request.ChildId = childId
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateGuardianInvite(ctx, request.(CreateGuardianInviteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateGuardianInvite")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(CreateGuardianInviteResponseObject); ok {
+		if err := validResponse.VisitCreateGuardianInviteResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RevokeGuardianLink operation middleware
+func (sh *strictHandler) RevokeGuardianLink(ctx *gin.Context, childId ChildIdParam, linkId LinkIdParam, params RevokeGuardianLinkParams) {
+	var request RevokeGuardianLinkRequestObject
+
+	request.ChildId = childId
+	request.LinkId = linkId
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.RevokeGuardianLink(ctx, request.(RevokeGuardianLinkRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RevokeGuardianLink")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(RevokeGuardianLinkResponseObject); ok {
+		if err := validResponse.VisitRevokeGuardianLinkResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AcceptGuardianInvite operation middleware
+func (sh *strictHandler) AcceptGuardianInvite(ctx *gin.Context) {
+	var request AcceptGuardianInviteRequestObject
+
+	var body AcceptGuardianInviteJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Status(http.StatusBadRequest)
+		ctx.Error(err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.AcceptGuardianInvite(ctx, request.(AcceptGuardianInviteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AcceptGuardianInvite")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(AcceptGuardianInviteResponseObject); ok {
+		if err := validResponse.VisitAcceptGuardianInviteResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListRoleGrants operation middleware
+func (sh *strictHandler) ListRoleGrants(ctx *gin.Context, params ListRoleGrantsParams) {
+	var request ListRoleGrantsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ListRoleGrants(ctx, request.(ListRoleGrantsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListRoleGrants")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(ListRoleGrantsResponseObject); ok {
+		if err := validResponse.VisitListRoleGrantsResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GrantRole operation middleware
+func (sh *strictHandler) GrantRole(ctx *gin.Context, params GrantRoleParams) {
+	var request GrantRoleRequestObject
+
+	request.Params = params
+
+	var body GrantRoleJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Status(http.StatusBadRequest)
+		ctx.Error(err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GrantRole(ctx, request.(GrantRoleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GrantRole")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(GrantRoleResponseObject); ok {
+		if err := validResponse.VisitGrantRoleResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RevokeRoleGrant operation middleware
+func (sh *strictHandler) RevokeRoleGrant(ctx *gin.Context, grantId GrantIdParam, params RevokeRoleGrantParams) {
+	var request RevokeRoleGrantRequestObject
+
+	request.GrantId = grantId
+	request.Params = params
+
+	var body RevokeRoleGrantJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Status(http.StatusBadRequest)
+		ctx.Error(err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.RevokeRoleGrant(ctx, request.(RevokeRoleGrantRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RevokeRoleGrant")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(RevokeRoleGrantResponseObject); ok {
+		if err := validResponse.VisitRevokeRoleGrantResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
 }

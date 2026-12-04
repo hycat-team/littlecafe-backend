@@ -46,6 +46,17 @@ func (s *RedisCacheService) GetRaw(ctx context.Context, key string) (string, err
 	return result, nil
 }
 
+func (s *RedisCacheService) TakeRaw(ctx context.Context, key string) (string, error) {
+	result, err := s.client.GetDel(ctx, key).Result()
+	if err != nil {
+		if err == redis.Nil {
+			return "", ErrKeyNotFound
+		}
+		return "", err
+	}
+	return result, nil
+}
+
 func (s *RedisCacheService) SetRaw(ctx context.Context, key string, value string, ttl time.Duration) error {
 	return s.client.Set(ctx, key, value, ttl).Err()
 }

@@ -1,0 +1,66 @@
+package di
+
+import (
+	"crypto/ecdsa"
+
+	"github.com/google/wire"
+
+	commerceconfig "github.com/hycat-team/littlecafe-backend/services/commerce/internal/config"
+	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/application/usecase"
+	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/infrastructure/security"
+	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/presentation/handler"
+	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/presentation/locales"
+	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/presentation/router"
+	sharedauth "github.com/hycat-team/littlecafe-backend/shared/application/auth"
+	"github.com/hycat-team/littlecafe-backend/shared/pkg/utils/jwtutils"
+	"github.com/hycat-team/littlecafe-backend/shared/presentation/middleware"
+)
+
+// IdentityProviderSet supplies everything the Identity module needs. The HTTP
+// layer is included so Wire validates the handler/router graph and mounts the
+// US1 routes.
+var IdentityProviderSet = wire.NewSet(
+	identityAdapterSet,
+	identityUseCaseSet,
+	identityHTTPProviderSet,
+)
+
+// identityHTTPProviderSet composes the US1 use cases into handlers and the
+// module router.
+var identityHTTPProviderSet = wire.NewSet(
+	newAuthCookieWriter,
+	newIdentityHandler,
+	newSigningPublicKey,
+	newAuthStateChecker,
+	newAuthMiddleware,
+	router.NewAuthRouter,
+)
+
+func newAuthCookieWriter(cfg *commerceconfig.Config) *handler.AuthCookieWriter {
+	return handler.NewAuthCookieWriter(cfg.Identity.Cookie)
+}
+
+// newIdentityHandler registers the Identity locale bundle once at boot and
+// builds the US1 handler.
+func newIdentityHandler(
+	register *usecase.RegisterUseCase,
+	login *usecase.LoginUseCase,
+	google *usecase.GoogleUseCase,
+	me *usecase.MeUseCase,
+	cookies *handler.AuthCookieWriter,
+) *handler.Handler {
+	locales.MustRegisterDefault()
+	return handler.NewHandler(register, login, google, me, cookies)
+}
+
+func newSigningPublicKey(cfg *commerceconfig.Config) (*ecdsa.PublicKey, error) {
+	return jwtutils.LoadECDSAPublicKey(cfg.Jwt.PublicKeyFile)
+}
+
+func newAuthStateChecker(deps *IdentityDeps) sharedauth.StateChecker {
+	return security.NewAuthStateChecker(deps.AuthState, deps.Accounts)
+}
+
+func newAuthMiddleware(cfg *commerceconfig.Config, publicKey *ecdsa.PublicKey, checker sharedauth.StateChecker) *middleware.AuthMiddleware {
+	return middleware.NewAuthMiddlewareWithStateChecker(publicKey, cfg.Jwt.Issuer, cfg.Jwt.Audience, checker)
+}

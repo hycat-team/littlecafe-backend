@@ -190,6 +190,43 @@ func TestIsComparesStatusAndMessageKey(t *testing.T) {
 	}
 }
 
+func TestWithCodeReturnsCopy(t *testing.T) {
+	original := NewConflict(i18n.ErrorTitleConflict)
+
+	coded := original.WithCode("IDENTITY_0001")
+	if coded.Code != "IDENTITY_0001" {
+		t.Fatalf("Code = %q", coded.Code)
+	}
+	if original.Code != "" {
+		t.Fatal("WithCode must not mutate the original error")
+	}
+	if coded == original {
+		t.Fatal("WithCode must return a copy")
+	}
+	if coded.Status != original.Status || coded.MessageKey != original.MessageKey {
+		t.Fatalf("coded error lost its shape: %+v", coded)
+	}
+}
+
+func TestWithCodeTrimsAndKeepsLocalization(t *testing.T) {
+	err := NewForbidden(i18n.ErrorForbiddenAccess).WithCode("  IDENTITY_0008  ")
+	if err.Code != "IDENTITY_0008" {
+		t.Fatalf("Code = %q", err.Code)
+	}
+
+	localized := err.Localize(i18n.EN)
+	if localized.Code != "IDENTITY_0008" {
+		t.Fatalf("localized Code = %q", localized.Code)
+	}
+}
+
+func TestWithCodeNilReceiver(t *testing.T) {
+	var err *Error
+	if err.WithCode("IDENTITY_0001") != nil {
+		t.Fatal("nil receiver must return nil")
+	}
+}
+
 func TestStaticHelpersUseLocalizedClientMessages(t *testing.T) {
 	cases := []struct {
 		name   string

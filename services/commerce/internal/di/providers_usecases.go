@@ -1,0 +1,88 @@
+package di
+
+import (
+	"time"
+
+	"github.com/google/wire"
+
+	commerceconfig "github.com/hycat-team/littlecafe-backend/services/commerce/internal/config"
+	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/application/ports"
+	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/application/usecase"
+)
+
+// identityUseCaseSet constructs the US1 use cases from the adapter bundle.
+var identityUseCaseSet = wire.NewSet(
+	newRegisterUseCase,
+	newLoginUseCase,
+	newGoogleUseCase,
+	newMeUseCase,
+)
+
+const identityEventProducer = "commerce"
+
+func newRegisterUseCase(cfg *commerceconfig.Config, deps *IdentityDeps) (*usecase.RegisterUseCase, error) {
+	return usecase.NewRegisterUseCase(usecase.RegisterUseCaseDeps{
+		UnitOfWork:      deps.UnitOfWork,
+		Accounts:        deps.Accounts,
+		RoleGrants:      deps.RoleGrants,
+		RefreshSessions: deps.RefreshSessions,
+		Registrations:   deps.Registrations,
+		OTP:             deps.OTP,
+		Outbox:          deps.Outbox,
+		Passwords:       deps.Hasher,
+		OTPGenerator:    deps.OTPGenerator,
+		Tokens:          deps.Tokens,
+		Audit:           deps.Audit,
+		Policy:          identityOTPPolicy(cfg),
+		Producer:        identityEventProducer,
+	})
+}
+
+func newLoginUseCase(deps *IdentityDeps) (*usecase.LoginUseCase, error) {
+	return usecase.NewLoginUseCase(usecase.LoginUseCaseDeps{
+		UnitOfWork:      deps.UnitOfWork,
+		Accounts:        deps.Accounts,
+		RoleGrants:      deps.RoleGrants,
+		RefreshSessions: deps.RefreshSessions,
+		Passwords:       deps.Hasher,
+		Tokens:          deps.Tokens,
+		Audit:           deps.Audit,
+	})
+}
+
+func newGoogleUseCase(cfg *commerceconfig.Config, deps *IdentityDeps) (*usecase.GoogleUseCase, error) {
+	return usecase.NewGoogleUseCase(usecase.GoogleUseCaseDeps{
+		UnitOfWork:      deps.UnitOfWork,
+		Accounts:        deps.Accounts,
+		Identities:      deps.AccountIdentities,
+		RoleGrants:      deps.RoleGrants,
+		RefreshSessions: deps.RefreshSessions,
+		Registrations:   deps.Registrations,
+		OTP:             deps.OTP,
+		OTPGenerator:    deps.OTPGenerator,
+		Tokens:          deps.Tokens,
+		OAuth:           deps.OAuth,
+		Outbox:          deps.Outbox,
+		Audit:           deps.Audit,
+		RedirectURIs:    cfg.Google.RedirectURIAllowlist,
+		OTPPolicy:       identityOTPPolicy(cfg),
+		Producer:        identityEventProducer,
+	})
+}
+
+func newMeUseCase(deps *IdentityDeps) (*usecase.MeUseCase, error) {
+	return usecase.NewMeUseCase(usecase.MeUseCaseDeps{
+		Accounts:   deps.Accounts,
+		RoleGrants: deps.RoleGrants,
+		Branches:   deps.Branches,
+	})
+}
+
+func identityOTPPolicy(cfg *commerceconfig.Config) ports.OTPPolicy {
+	return ports.OTPPolicy{
+		Length:         cfg.Identity.OTP.Length,
+		TTL:            time.Duration(cfg.Identity.OTP.TTLSeconds) * time.Second,
+		ResendCooldown: time.Duration(cfg.Identity.OTP.ResendCooldownSeconds) * time.Second,
+		MaxAttempts:    cfg.Identity.OTP.MaxAttempts,
+	}
+}

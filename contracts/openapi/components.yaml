@@ -4,7 +4,1566 @@ info:
     version: 0.1.0
 servers:
     - url: https://api.littlecafe.kids/api/v1
-paths: {}
+paths:
+    /identity/auth/register:
+        post:
+            tags: [Auth]
+            operationId: registerGuardian
+            summary: Register a Guardian account and send an email OTP
+            description: >-
+              Creates a pending registration only; no account or session exists until
+              the OTP is confirmed. Returns 202 with the registration status resource.
+            security: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/RegisterRequest"
+            responses:
+                "202":
+                    description: Registration accepted; OTP delivery is asynchronous.
+                    headers:
+                        Location:
+                            $ref: "#/components/headers/Location"
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SuccessResponse"
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: "#/components/schemas/RegisterAccepted"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "409":
+                    $ref: "#/components/responses/Conflict"
+                "429":
+                    $ref: "#/components/responses/TooManyRequests"
+            x-error-codes:
+                - code: IDENTITY_0001
+                  status: 409
+    /identity/auth/registrations/{registrationId}:
+        get:
+            tags: [Auth]
+            operationId: getRegistrationStatus
+            summary: Read pending registration status
+            security: []
+            parameters:
+                - $ref: "#/components/parameters/RegistrationIdParam"
+            responses:
+                "200":
+                    description: Current pending registration status.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SuccessResponse"
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: "#/components/schemas/RegistrationStatus"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+    /identity/auth/register/confirm-otp:
+        post:
+            tags: [Auth]
+            operationId: confirmRegistrationOtp
+            summary: Confirm registration OTP and create the account
+            description: >-
+              On success creates an ACTIVE Guardian account, records audit, and returns
+              a session. Accepts registrationId or email; registrationId is preferred.
+            security: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/ConfirmRegistrationOtpRequest"
+            responses:
+                "200":
+                    description: Account created and session issued.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SuccessResponse"
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: "#/components/schemas/TokenResponse"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "409":
+                    $ref: "#/components/responses/Conflict"
+                "410":
+                    $ref: "#/components/responses/Gone"
+                "429":
+                    $ref: "#/components/responses/TooManyRequests"
+            x-error-codes:
+                - code: IDENTITY_0011
+                  status: 400
+    /identity/auth/register/resend-otp:
+        post:
+            tags: [Auth]
+            operationId: resendRegistrationOtp
+            summary: Resend the registration OTP
+            description: >-
+              Accepts registrationId or email; registrationId is preferred and email is
+              the fallback when the registrationId is missing or expired.
+            security: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/ResendRegistrationOtpRequest"
+            responses:
+                "202":
+                    description: A new OTP was requested.
+                    headers:
+                        Location:
+                            $ref: "#/components/headers/Location"
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SuccessResponse"
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: "#/components/schemas/RegisterAccepted"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "410":
+                    $ref: "#/components/responses/Gone"
+                "429":
+                    $ref: "#/components/responses/TooManyRequests"
+    /identity/auth/login:
+        post:
+            tags: [Auth]
+            operationId: login
+            summary: Sign in with email and password
+            description: >-
+              Returns a generic 401 for invalid credentials and 403 for a DISABLED
+              account. There is no login lockout window.
+            security: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/LoginRequest"
+            responses:
+                "200":
+                    description: Session issued.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SuccessResponse"
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: "#/components/schemas/TokenResponse"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "429":
+                    $ref: "#/components/responses/TooManyRequests"
+    /identity/auth/google/exchange:
+        post:
+            tags: [Auth]
+            operationId: googleExchange
+            summary: Exchange a Google authorization code for a session
+            description: >-
+              The BFF owns OAuth state and PKCE. The backend validates redirectUri
+              against the configured allowlist and does not expose a callback route.
+            security: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/GoogleExchangeRequest"
+            responses:
+                "200":
+                    description: Google identity signed in or registered; session issued.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SuccessResponse"
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: "#/components/schemas/TokenResponse"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "409":
+                    $ref: "#/components/responses/Conflict"
+                "503":
+                    $ref: "#/components/responses/ServiceUnavailable"
+            x-error-codes:
+                - code: IDENTITY_0009
+                  status: 409
+    /identity/auth/google/link:
+        post:
+            tags: [Auth]
+            operationId: linkGoogle
+            summary: Link a Google identity to the authenticated account
+            description: >-
+              Requires an authenticated password session. One Google identity may
+              belong to only one account.
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/GoogleExchangeRequest"
+            responses:
+                "200":
+                    description: Google identity linked.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SuccessResponse"
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: "#/components/schemas/AccountProfile"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "409":
+                    $ref: "#/components/responses/Conflict"
+                "503":
+                    $ref: "#/components/responses/ServiceUnavailable"
+            x-error-codes:
+                - code: IDENTITY_0009
+                  status: 409
+    /identity/auth/google/unlink/request:
+        post:
+            tags: [Auth]
+            operationId: requestGoogleUnlink
+            summary: Request an OTP to unlink Google
+            description: >-
+              Only an account with a local password can unlink Google. The OTP is sent
+              to the account email and is valid for 15 minutes.
+            responses:
+                "202":
+                    description: Unlink OTP requested.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/SuccessResponse"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "409":
+                    $ref: "#/components/responses/Conflict"
+                "429":
+                    $ref: "#/components/responses/TooManyRequests"
+            x-error-codes:
+                - code: IDENTITY_0010
+                  status: 409
+    /identity/auth/google/unlink/confirm:
+        post:
+            tags: [Auth]
+            operationId: confirmGoogleUnlink
+            summary: Confirm Google unlink with the email OTP
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/GoogleUnlinkConfirmRequest"
+            responses:
+                "200":
+                    description: Google identity unlinked; the local password remains.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/SuccessResponse"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "410":
+                    $ref: "#/components/responses/Gone"
+    /identity/auth/refresh:
+        post:
+            tags: [Auth]
+            operationId: refreshSession
+            summary: Rotate the refresh session and issue a new access token
+            description: >-
+              Accepts the refresh token in the body or the refresh_token cookie.
+              Reusing a rotated refresh token revokes the whole session family.
+            security:
+                - {}
+                - refreshTokenCookie: []
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/RefreshRequest"
+            responses:
+                "200":
+                    description: Session refreshed and rotated.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SuccessResponse"
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: "#/components/schemas/TokenResponse"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+    /identity/auth/logout:
+        post:
+            tags: [Auth]
+            operationId: logout
+            summary: Revoke the current session family
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/LogoutRequest"
+            responses:
+                "204":
+                    description: Current session family revoked.
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+    /identity/auth/logout-all:
+        post:
+            tags: [Auth]
+            operationId: logoutAll
+            summary: Revoke every session for the authenticated account
+            responses:
+                "204":
+                    description: All sessions revoked and the current access token invalidated.
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+    /identity/auth/forgot-password:
+        post:
+            tags: [Auth]
+            operationId: forgotPassword
+            summary: Request a password-reset OTP
+            description: >-
+              Always returns 202 for an existing or unknown email. Only ACTIVE accounts
+              receive an OTP; DISABLED and unknown accounts do not.
+            security: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/ForgotPasswordRequest"
+            responses:
+                "202":
+                    description: Request accepted; response does not reveal account existence.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/SuccessResponse"
+                "429":
+                    $ref: "#/components/responses/TooManyRequests"
+    /identity/auth/forgot-password/confirm-otp:
+        post:
+            tags: [Auth]
+            operationId: confirmForgotPasswordOtp
+            summary: Confirm the password-reset OTP and receive a reset token
+            security: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/ConfirmForgotPasswordOtpRequest"
+            responses:
+                "200":
+                    description: One-time reset token issued for 15 minutes.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SuccessResponse"
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: "#/components/schemas/ResetTokenResponse"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "410":
+                    $ref: "#/components/responses/Gone"
+                "429":
+                    $ref: "#/components/responses/TooManyRequests"
+            x-error-codes:
+                - code: IDENTITY_0011
+                  status: 400
+    /identity/auth/forgot-password/resend-otp:
+        post:
+            tags: [Auth]
+            operationId: resendForgotPasswordOtp
+            summary: Resend the password-reset OTP
+            security: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/ResendForgotPasswordOtpRequest"
+            responses:
+                "202":
+                    description: A new reset OTP was requested.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/SuccessResponse"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "429":
+                    $ref: "#/components/responses/TooManyRequests"
+    /identity/auth/reset-password:
+        post:
+            tags: [Auth]
+            operationId: resetPassword
+            summary: Set a new password with a one-time reset token
+            description: >-
+              The reset token is single-use. logoutAllDevices defaults to false, which
+              keeps existing sessions until their normal expiry.
+            security: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/ResetPasswordRequest"
+            responses:
+                "200":
+                    description: Password updated.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/SuccessResponse"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "410":
+                    $ref: "#/components/responses/Gone"
+            x-error-codes:
+                - code: IDENTITY_0014
+                  status: 400
+    /identity/auth/change-password:
+        post:
+            tags: [Auth]
+            operationId: changePassword
+            summary: Change the password of the authenticated account
+            description: >-
+              An account with a local password must provide currentPassword. A
+              Google-only account sets its first password without currentPassword.
+              logoutAllDevices defaults to false.
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/ChangePasswordRequest"
+            responses:
+                "200":
+                    description: Password updated.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/SuccessResponse"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+    /identity/accounts/me:
+        get:
+            tags: [Accounts]
+            operationId: getMyAccount
+            summary: Read the authenticated account profile
+            responses:
+                "200":
+                    description: Authenticated account profile.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SuccessResponse"
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: "#/components/schemas/AccountProfile"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+        patch:
+            tags: [Accounts]
+            operationId: updateMyAccount
+            summary: Update display name or phone
+            description: Email is immutable in this feature.
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/UpdateProfileRequest"
+            responses:
+                "200":
+                    description: Updated account profile.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SuccessResponse"
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: "#/components/schemas/AccountProfile"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+    /identity/accounts:
+        get:
+            tags: [Accounts]
+            operationId: listAccounts
+            summary: Search accounts
+            description: Admin-only account table with minimal account fields.
+            parameters:
+                - name: email
+                  in: query
+                  required: false
+                  schema:
+                      type: string
+                      format: email
+                - name: status
+                  in: query
+                  required: false
+                  schema:
+                      $ref: "#/components/schemas/AccountStatus"
+                - name: role
+                  in: query
+                  required: false
+                  schema:
+                      $ref: "#/components/schemas/Role"
+                - name: branchId
+                  in: query
+                  required: false
+                  schema:
+                      type: string
+                      format: uuid
+                - $ref: "#/components/parameters/PageParam"
+                - $ref: "#/components/parameters/PageSizeParam"
+            responses:
+                "200":
+                    description: Account page.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SuccessResponse"
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: "#/components/schemas/AccountPage"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+    /identity/accounts/{accountId}:
+        get:
+            tags: [Accounts]
+            operationId: getAccount
+            summary: Read an account as Admin
+            parameters:
+                - $ref: "#/components/parameters/AccountIdParam"
+            responses:
+                "200":
+                    description: Account detail with active role grants.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SuccessResponse"
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: "#/components/schemas/AccountDetail"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+    /identity/accounts/{accountId}/disable:
+        post:
+            tags: [Accounts]
+            operationId: disableAccount
+            summary: Disable an account and revoke all its sessions
+            parameters:
+                - $ref: "#/components/parameters/AccountIdParam"
+                - $ref: "#/components/parameters/IdempotencyKey"
+            responses:
+                "200":
+                    description: Account disabled.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SuccessResponse"
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: "#/components/schemas/AccountDetail"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "409":
+                    $ref: "#/components/responses/Conflict"
+            x-error-codes:
+                - code: IDENTITY_0003
+                  status: 409
+    /identity/accounts/{accountId}/enable:
+        post:
+            tags: [Accounts]
+            operationId: enableAccount
+            summary: Enable a disabled account
+            parameters:
+                - $ref: "#/components/parameters/AccountIdParam"
+                - $ref: "#/components/parameters/IdempotencyKey"
+            responses:
+                "200":
+                    description: Account enabled.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SuccessResponse"
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: "#/components/schemas/AccountDetail"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+    /identity/accounts/{accountId}/revoke-sessions:
+        post:
+            tags: [Accounts]
+            operationId: revokeAccountSessions
+            summary: Revoke all sessions of an account as Admin
+            parameters:
+                - $ref: "#/components/parameters/AccountIdParam"
+                - $ref: "#/components/parameters/IdempotencyKey"
+            responses:
+                "204":
+                    description: All sessions revoked.
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+    /identity/accounts/{accountId}/role-grants:
+        get:
+            tags: [Accounts]
+            operationId: listAccountRoleGrants
+            summary: List role-grant history for an account
+            description: A Guardian may read their own history; Admin may read any account.
+            parameters:
+                - $ref: "#/components/parameters/AccountIdParam"
+                - $ref: "#/components/parameters/PageParam"
+                - $ref: "#/components/parameters/PageSizeParam"
+            responses:
+                "200":
+                    description: Role-grant page.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SuccessResponse"
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: "#/components/schemas/RoleGrantPage"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+    /identity/role-grants:
+        get:
+            tags: [Role Grants]
+            operationId: listRoleGrants
+            summary: List role grants
+            parameters:
+                - name: branchId
+                  in: query
+                  required: false
+                  schema:
+                      type: string
+                      format: uuid
+                - name: role
+                  in: query
+                  required: false
+                  schema:
+                      $ref: "#/components/schemas/Role"
+                - name: accountId
+                  in: query
+                  required: false
+                  schema:
+                      type: string
+                      format: uuid
+                - $ref: "#/components/parameters/PageParam"
+                - $ref: "#/components/parameters/PageSizeParam"
+            responses:
+                "200":
+                    description: Role-grant page.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SuccessResponse"
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: "#/components/schemas/RoleGrantPage"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+        post:
+            tags: [Role Grants]
+            operationId: grantRole
+            summary: Grant a role to an existing account
+            description: >-
+              Resolves the target account by email. Admin may grant any role; Manager
+              may grant STAFF only at an active branch where they hold MANAGER.
+            parameters:
+                - $ref: "#/components/parameters/IdempotencyKey"
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/GrantRoleRequest"
+            responses:
+                "201":
+                    description: Role grant created.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SuccessResponse"
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: "#/components/schemas/RoleGrant"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "409":
+                    $ref: "#/components/responses/Conflict"
+            x-error-codes:
+                - code: IDENTITY_0002
+                  status: 400
+                - code: IDENTITY_0004
+                  status: 409
+                - code: IDENTITY_0005
+                  status: 409
+    /identity/role-grants/{grantId}/revoke:
+        post:
+            tags: [Role Grants]
+            operationId: revokeRoleGrant
+            summary: Revoke an active role grant
+            parameters:
+                - $ref: "#/components/parameters/GrantIdParam"
+                - $ref: "#/components/parameters/IdempotencyKey"
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/RevokeRoleGrantRequest"
+            responses:
+                "200":
+                    description: Role grant revoked.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SuccessResponse"
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: "#/components/schemas/RoleGrant"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "409":
+                    $ref: "#/components/responses/Conflict"
+            x-error-codes:
+                - code: IDENTITY_0003
+                  status: 409
+    /identity/branches:
+        get:
+            tags: [Branches]
+            operationId: listBranches
+            summary: List branches
+            description: >-
+              Public callers see ACTIVE branches only. Admin may include disabled
+              branches with includeDisabled=true.
+            security:
+                - {}
+                - bearerAuth: []
+                - accessTokenCookie: []
+            parameters:
+                - name: includeDisabled
+                  in: query
+                  required: false
+                  schema:
+                      type: boolean
+                      default: false
+                - $ref: "#/components/parameters/CursorParam"
+                - $ref: "#/components/parameters/LimitParam"
+            responses:
+                "200":
+                    description: Branch page.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SuccessResponse"
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: "#/components/schemas/BranchPage"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+        post:
+            tags: [Branches]
+            operationId: createBranch
+            summary: Create a branch
+            parameters:
+                - $ref: "#/components/parameters/IdempotencyKey"
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/CreateBranchRequest"
+            responses:
+                "201":
+                    description: Branch created.
+                    headers:
+                        Location:
+                            $ref: "#/components/headers/Location"
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SuccessResponse"
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: "#/components/schemas/Branch"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "409":
+                    $ref: "#/components/responses/Conflict"
+    /identity/branches/{branchId}:
+        get:
+            tags: [Branches]
+            operationId: getBranch
+            summary: Read a branch
+            security: []
+            parameters:
+                - $ref: "#/components/parameters/BranchIdParam"
+            responses:
+                "200":
+                    description: Branch detail.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SuccessResponse"
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: "#/components/schemas/Branch"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+        patch:
+            tags: [Branches]
+            operationId: updateBranch
+            summary: Update branch details
+            description: The branch code is immutable.
+            parameters:
+                - $ref: "#/components/parameters/BranchIdParam"
+                - $ref: "#/components/parameters/IdempotencyKey"
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/UpdateBranchRequest"
+            responses:
+                "200":
+                    description: Branch updated.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SuccessResponse"
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: "#/components/schemas/Branch"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+    /identity/branches/{branchId}/disable:
+        post:
+            tags: [Branches]
+            operationId: disableBranch
+            summary: Disable a branch
+            description: >-
+              Disabling blocks new branch-scoped grants and requests; existing grants
+              keep their history.
+            parameters:
+                - $ref: "#/components/parameters/BranchIdParam"
+                - $ref: "#/components/parameters/IdempotencyKey"
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/DisableBranchRequest"
+            responses:
+                "200":
+                    description: Branch disabled.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SuccessResponse"
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: "#/components/schemas/Branch"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "409":
+                    $ref: "#/components/responses/Conflict"
+    /identity/branches/{branchId}/enable:
+        post:
+            tags: [Branches]
+            operationId: enableBranch
+            summary: Enable a branch
+            description: Existing grants become effective again when the branch is active.
+            parameters:
+                - $ref: "#/components/parameters/BranchIdParam"
+                - $ref: "#/components/parameters/IdempotencyKey"
+            responses:
+                "200":
+                    description: Branch enabled.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SuccessResponse"
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: "#/components/schemas/Branch"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+    /identity/children:
+        get:
+            tags: [Children]
+            operationId: listChildren
+            summary: List children linked to the authenticated Guardian
+            parameters:
+                - $ref: "#/components/parameters/CursorParam"
+                - $ref: "#/components/parameters/LimitParam"
+            responses:
+                "200":
+                    description: Child page.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SuccessResponse"
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: "#/components/schemas/ChildPage"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+        post:
+            tags: [Children]
+            operationId: createChild
+            summary: Create a child profile and an active GuardianLink
+            description: >-
+              The Guardian must have a phone. dateOfBirth must not be in the future.
+              Identity does not enforce an age limit.
+            parameters:
+                - $ref: "#/components/parameters/IdempotencyKey"
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/CreateChildRequest"
+            responses:
+                "201":
+                    description: Child profile and GuardianLink created.
+                    headers:
+                        Location:
+                            $ref: "#/components/headers/Location"
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SuccessResponse"
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: "#/components/schemas/ChildDetail"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "409":
+                    $ref: "#/components/responses/Conflict"
+            x-error-codes:
+                - code: IDENTITY_0013
+                  status: 409
+    /identity/children/{childId}:
+        get:
+            tags: [Children]
+            operationId: getChild
+            summary: Read a child profile as a linked Guardian
+            parameters:
+                - $ref: "#/components/parameters/ChildIdParam"
+            responses:
+                "200":
+                    description: Child detail.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SuccessResponse"
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: "#/components/schemas/ChildDetail"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+        patch:
+            tags: [Children]
+            operationId: updateChild
+            summary: Update a child profile as a linked Guardian
+            parameters:
+                - $ref: "#/components/parameters/ChildIdParam"
+                - $ref: "#/components/parameters/IdempotencyKey"
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/UpdateChildRequest"
+            responses:
+                "200":
+                    description: Child updated.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SuccessResponse"
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: "#/components/schemas/ChildDetail"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+    /identity/children/{childId}/guardian-invites:
+        post:
+            tags: [Guardian Invites]
+            operationId: createGuardianInvite
+            summary: Create a one-time Guardian invite code
+            description: The code is valid for 48 hours and is stored only in Redis.
+            parameters:
+                - $ref: "#/components/parameters/ChildIdParam"
+            responses:
+                "201":
+                    description: Guardian invite code created.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SuccessResponse"
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: "#/components/schemas/GuardianInvite"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "429":
+                    $ref: "#/components/responses/TooManyRequests"
+    /identity/guardian-invites/accept:
+        post:
+            tags: [Guardian Invites]
+            operationId: acceptGuardianInvite
+            summary: Accept a Guardian invite code
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/AcceptGuardianInviteRequest"
+            responses:
+                "200":
+                    description: Active GuardianLink created.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SuccessResponse"
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: "#/components/schemas/GuardianLink"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "409":
+                    $ref: "#/components/responses/Conflict"
+                "429":
+                    $ref: "#/components/responses/TooManyRequests"
+            x-error-codes:
+                - code: IDENTITY_0006
+                  status: 409
+    /identity/children/{childId}/guardian-links/{linkId}:
+        delete:
+            tags: [Children]
+            operationId: revokeGuardianLink
+            summary: Revoke a GuardianLink
+            description: >-
+              Guardian may revoke a link they own; Admin may revoke by linkId. Admin has
+              no endpoint to read a ChildProfile.
+            parameters:
+                - $ref: "#/components/parameters/ChildIdParam"
+                - $ref: "#/components/parameters/LinkIdParam"
+                - $ref: "#/components/parameters/IdempotencyKey"
+            responses:
+                "204":
+                    description: GuardianLink revoked.
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+    /identity/account-invites:
+        get:
+            tags: [Account Invites]
+            operationId: listAccountInvites
+            summary: List Staff and Manager invites
+            parameters:
+                - name: status
+                  in: query
+                  required: false
+                  schema:
+                      $ref: "#/components/schemas/AccountInviteStatus"
+                - name: branchId
+                  in: query
+                  required: false
+                  schema:
+                      type: string
+                      format: uuid
+                - name: email
+                  in: query
+                  required: false
+                  schema:
+                      type: string
+                      format: email
+                - $ref: "#/components/parameters/PageParam"
+                - $ref: "#/components/parameters/PageSizeParam"
+            responses:
+                "200":
+                    description: Account invite page.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SuccessResponse"
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: "#/components/schemas/AccountInvitePage"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+        post:
+            tags: [Account Invites]
+            operationId: createAccountInvite
+            summary: Invite a Staff or Manager by email
+            description: >-
+              Invite is limited to STAFF and MANAGER. Manager may invite STAFF only at
+              an active branch where they hold MANAGER; Admin may invite STAFF or
+              MANAGER. Expiry is 72 hours.
+            parameters:
+                - $ref: "#/components/parameters/IdempotencyKey"
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/CreateAccountInviteRequest"
+            responses:
+                "201":
+                    description: Account invite created; email delivery is asynchronous.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SuccessResponse"
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: "#/components/schemas/AccountInvite"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "409":
+                    $ref: "#/components/responses/Conflict"
+            x-error-codes:
+                - code: IDENTITY_0002
+                  status: 400
+                - code: IDENTITY_0004
+                  status: 409
+    /identity/account-invites/{inviteId}/revoke:
+        post:
+            tags: [Account Invites]
+            operationId: revokeAccountInvite
+            summary: Revoke a pending account invite
+            parameters:
+                - $ref: "#/components/parameters/InviteIdParam"
+                - $ref: "#/components/parameters/IdempotencyKey"
+            responses:
+                "200":
+                    description: Account invite revoked.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SuccessResponse"
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: "#/components/schemas/AccountInvite"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "409":
+                    $ref: "#/components/responses/Conflict"
+    /identity/account-invites/{inviteId}/resend:
+        post:
+            tags: [Account Invites]
+            operationId: resendAccountInvite
+            summary: Resend a pending account invite
+            description: >-
+              Only a PENDING, unexpired invite may be resent. The token is unchanged and
+              expiresAt is extended by 72 hours from the resend time.
+            parameters:
+                - $ref: "#/components/parameters/InviteIdParam"
+                - $ref: "#/components/parameters/IdempotencyKey"
+            responses:
+                "200":
+                    description: Invite resent and expiry extended.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SuccessResponse"
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: "#/components/schemas/AccountInvite"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "409":
+                    $ref: "#/components/responses/Conflict"
+                "429":
+                    $ref: "#/components/responses/TooManyRequests"
+            x-error-codes:
+                - code: IDENTITY_0012
+                  status: 409
+    /identity/account-invites/accept:
+        post:
+            tags: [Account Invites]
+            operationId: acceptAccountInvite
+            summary: Accept an account invite
+            description: >-
+              Without a bearer session the invite must create a new account and requires
+              displayName, password, and phone. With a bearer session the account must
+              match the invite email and the body only needs the token. Accept does not
+              auto-login.
+            security:
+                - {}
+                - bearerAuth: []
+                - accessTokenCookie: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/AcceptAccountInviteRequest"
+            responses:
+                "200":
+                    description: Invite accepted and role grant created.
+                    headers:
+                        Content-Language:
+                            $ref: "#/components/headers/Content-Language"
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: "#/components/schemas/SuccessResponse"
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: "#/components/schemas/AccountInviteAcceptance"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "409":
+                    $ref: "#/components/responses/Conflict"
+            x-error-codes:
+                - code: IDENTITY_0005
+                  status: 409
+                - code: IDENTITY_0007
+                  status: 400
+                - code: IDENTITY_0008
+                  status: 403
+security:
+    - bearerAuth: []
+    - accessTokenCookie: []
 components:
     parameters:
         AcceptLanguage:
@@ -41,6 +1600,98 @@ components:
               replays the whole buffer.
             schema:
                 type: string
+        RegistrationIdParam:
+            name: registrationId
+            in: path
+            required: true
+            description: Pending registration identifier.
+            schema:
+                type: string
+                format: uuid
+        AccountIdParam:
+            name: accountId
+            in: path
+            required: true
+            description: Account identifier.
+            schema:
+                type: string
+                format: uuid
+        GrantIdParam:
+            name: grantId
+            in: path
+            required: true
+            description: Role grant identifier.
+            schema:
+                type: string
+                format: uuid
+        BranchIdParam:
+            name: branchId
+            in: path
+            required: true
+            description: Branch identifier.
+            schema:
+                type: string
+                format: uuid
+        ChildIdParam:
+            name: childId
+            in: path
+            required: true
+            description: Child profile identifier.
+            schema:
+                type: string
+                format: uuid
+        LinkIdParam:
+            name: linkId
+            in: path
+            required: true
+            description: GuardianLink identifier.
+            schema:
+                type: string
+                format: uuid
+        InviteIdParam:
+            name: inviteId
+            in: path
+            required: true
+            description: Account invite identifier.
+            schema:
+                type: string
+                format: uuid
+        PageParam:
+            name: page
+            in: query
+            required: false
+            description: One-based page number for admin tables.
+            schema:
+                type: integer
+                minimum: 1
+                default: 1
+        PageSizeParam:
+            name: limit
+            in: query
+            required: false
+            description: Page size for admin tables.
+            schema:
+                type: integer
+                minimum: 1
+                maximum: 100
+                default: 20
+        CursorParam:
+            name: cursor
+            in: query
+            required: false
+            description: Opaque base64url cursor returned by the previous page.
+            schema:
+                type: string
+        LimitParam:
+            name: limit
+            in: query
+            required: false
+            description: Page size for cursor-paginated client lists.
+            schema:
+                type: integer
+                minimum: 1
+                maximum: 100
+                default: 20
     headers:
         Content-Language:
             description: Locale used to render the response.
@@ -49,6 +1700,13 @@ components:
                 enum: [vi, en]
         X-Trace-ID:
             description: Request trace identifier generated by Nginx.
+            schema:
+                type: string
+        WWW-Authenticate:
+            description: >-
+                Bearer challenge. `error="invalid_token"` means the access token
+                is invalid or expired and the client should refresh once; plain
+                `Bearer` means credentials are missing.
             schema:
                 type: string
         Location:
@@ -192,6 +1850,749 @@ components:
                     type: integer
                     format: int64
                     minimum: 0
+        Role:
+            type: string
+            enum: [GUARDIAN, STAFF, MANAGER, ADMIN]
+        StaffRole:
+            type: string
+            enum: [STAFF, MANAGER]
+        AccountStatus:
+            type: string
+            enum: [ACTIVE, DISABLED]
+        BranchStatus:
+            type: string
+            enum: [ACTIVE, DISABLED]
+        ChildStatus:
+            type: string
+            enum: [ACTIVE, DELETED]
+        Gender:
+            type: string
+            enum: [MALE, FEMALE, OTHER, UNSPECIFIED]
+        GuardianLinkStatus:
+            type: string
+            enum: [ACTIVE, REVOKED]
+        RegistrationState:
+            type: string
+            enum: [PENDING, EXPIRED]
+        AccountInviteStatus:
+            type: string
+            enum: [PENDING, ACCEPTED, REVOKED, EXPIRED]
+        AccountRole:
+            type: object
+            required: [role]
+            properties:
+                role:
+                    $ref: "#/components/schemas/Role"
+                branchId:
+                    type: string
+                    format: uuid
+                    nullable: true
+                    description: Present for STAFF and MANAGER active grants.
+                branchName:
+                    type: string
+                    nullable: true
+                    description: Branch display name for STAFF and MANAGER active grants.
+        TokenAccount:
+            type: object
+            required: [id, email, displayName, phone, roles]
+            properties:
+                id:
+                    type: string
+                    format: uuid
+                email:
+                    type: string
+                    format: email
+                displayName:
+                    type: string
+                phone:
+                    type: string
+                    nullable: true
+                roles:
+                    type: array
+                    items:
+                        $ref: "#/components/schemas/AccountRole"
+        TokenResponse:
+            type: object
+            required:
+                - accessToken
+                - refreshToken
+                - tokenType
+                - accessTokenExpiresInSeconds
+                - refreshTokenExpiresInSeconds
+                - account
+            properties:
+                accessToken:
+                    type: string
+                    description: ES256 access JWT. BFF keeps it server-side.
+                refreshToken:
+                    type: string
+                    description: Opaque refresh token. BFF keeps it server-side.
+                tokenType:
+                    type: string
+                    enum: [Bearer]
+                accessTokenExpiresInSeconds:
+                    type: integer
+                    minimum: 1
+                refreshTokenExpiresInSeconds:
+                    type: integer
+                    minimum: 1
+                account:
+                    $ref: "#/components/schemas/TokenAccount"
+        RegisterRequest:
+            type: object
+            required: [email, password, displayName, phone]
+            properties:
+                email:
+                    type: string
+                    format: email
+                    maxLength: 254
+                    x-go-type: string
+                    x-oapi-codegen-extra-tags:
+                        binding: "required,email,max=254"
+                password:
+                    type: string
+                    minLength: 8
+                    maxLength: 128
+                    description: Existing password strength validator applies.
+                    x-oapi-codegen-extra-tags:
+                        binding: "required,min=8,max=128,password_complexity"
+                displayName:
+                    type: string
+                    minLength: 2
+                    maxLength: 100
+                    x-oapi-codegen-extra-tags:
+                        binding: "required,min=2,nfcmax=100"
+                phone:
+                    type: string
+                    pattern: "^\\+?[0-9]{9,15}$"
+                    x-oapi-codegen-extra-tags:
+                        binding: "required"
+        RegisterAccepted:
+            type: object
+            required: [registrationId, maskedEmail, otpExpiresInSeconds, resendAvailableInSeconds]
+            properties:
+                registrationId:
+                    type: string
+                    format: uuid
+                maskedEmail:
+                    type: string
+                otpExpiresInSeconds:
+                    type: integer
+                    minimum: 1
+                resendAvailableInSeconds:
+                    type: integer
+                    minimum: 0
+        RegistrationStatus:
+            type: object
+            required:
+                - registrationId
+                - status
+                - maskedEmail
+                - otpExpiresInSeconds
+                - resendAvailableInSeconds
+            properties:
+                registrationId:
+                    type: string
+                    format: uuid
+                status:
+                    $ref: "#/components/schemas/RegistrationState"
+                maskedEmail:
+                    type: string
+                otpExpiresInSeconds:
+                    type: integer
+                    minimum: 0
+                resendAvailableInSeconds:
+                    type: integer
+                    minimum: 0
+        ConfirmRegistrationOtpRequest:
+            type: object
+            required: [otpCode]
+            anyOf:
+                - required: [registrationId]
+                - required: [email]
+            properties:
+                registrationId:
+                    type: string
+                    format: uuid
+                email:
+                    type: string
+                    format: email
+                    x-go-type: string
+                    x-oapi-codegen-extra-tags:
+                        binding: "omitempty,email"
+                otpCode:
+                    type: string
+                    pattern: "^[0-9]{6}$"
+                    x-oapi-codegen-extra-tags:
+                        binding: "required,numeric,len=6"
+        ResendRegistrationOtpRequest:
+            type: object
+            anyOf:
+                - required: [registrationId]
+                - required: [email]
+            properties:
+                registrationId:
+                    type: string
+                    format: uuid
+                email:
+                    type: string
+                    format: email
+                    x-go-type: string
+                    x-oapi-codegen-extra-tags:
+                        binding: "omitempty,email"
+        LoginRequest:
+            type: object
+            required: [email, password]
+            properties:
+                email:
+                    type: string
+                    format: email
+                    x-go-type: string
+                    x-oapi-codegen-extra-tags:
+                        binding: "required,email"
+                password:
+                    type: string
+                    x-oapi-codegen-extra-tags:
+                        binding: "required"
+        GoogleExchangeRequest:
+            type: object
+            required: [code, redirectUri]
+            properties:
+                code:
+                    type: string
+                    x-oapi-codegen-extra-tags:
+                        binding: "required"
+                redirectUri:
+                    type: string
+                    format: uri
+                    x-oapi-codegen-extra-tags:
+                        binding: "required,url"
+        GoogleUnlinkConfirmRequest:
+            type: object
+            required: [otpCode]
+            properties:
+                otpCode:
+                    type: string
+                    pattern: "^[0-9]{6}$"
+                    x-oapi-codegen-extra-tags:
+                        binding: "required,numeric,len=6"
+        RefreshRequest:
+            type: object
+            properties:
+                refreshToken:
+                    type: string
+                    description: Falls back to the refresh_token cookie when omitted.
+        LogoutRequest:
+            type: object
+            properties:
+                refreshToken:
+                    type: string
+                    description: Falls back to the refresh_token cookie when omitted.
+        ForgotPasswordRequest:
+            type: object
+            required: [email]
+            properties:
+                email:
+                    type: string
+                    format: email
+        ConfirmForgotPasswordOtpRequest:
+            type: object
+            required: [email, otpCode]
+            properties:
+                email:
+                    type: string
+                    format: email
+                otpCode:
+                    type: string
+                    pattern: "^[0-9]{6}$"
+        ResendForgotPasswordOtpRequest:
+            type: object
+            required: [email]
+            properties:
+                email:
+                    type: string
+                    format: email
+        ResetTokenResponse:
+            type: object
+            required: [resetToken, expiresInSeconds]
+            properties:
+                resetToken:
+                    type: string
+                expiresInSeconds:
+                    type: integer
+                    minimum: 1
+        ResetPasswordRequest:
+            type: object
+            required: [resetToken, newPassword]
+            properties:
+                resetToken:
+                    type: string
+                newPassword:
+                    type: string
+                    minLength: 8
+                    maxLength: 128
+                logoutAllDevices:
+                    type: boolean
+                    default: false
+        ChangePasswordRequest:
+            type: object
+            required: [newPassword]
+            properties:
+                currentPassword:
+                    type: string
+                    nullable: true
+                    description: Required when the account already has a local password.
+                newPassword:
+                    type: string
+                    minLength: 8
+                    maxLength: 128
+                logoutAllDevices:
+                    type: boolean
+                    default: false
+        AccountProfile:
+            type: object
+            required: [id, email, displayName, phone, status, roles, createdAt, updatedAt]
+            properties:
+                id:
+                    type: string
+                    format: uuid
+                email:
+                    type: string
+                    format: email
+                displayName:
+                    type: string
+                phone:
+                    type: string
+                    nullable: true
+                status:
+                    $ref: "#/components/schemas/AccountStatus"
+                roles:
+                    type: array
+                    items:
+                        $ref: "#/components/schemas/AccountRole"
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+        AccountSummary:
+            type: object
+            required: [id, email, displayName, phone, status, roles, createdAt]
+            properties:
+                id:
+                    type: string
+                    format: uuid
+                email:
+                    type: string
+                    format: email
+                displayName:
+                    type: string
+                phone:
+                    type: string
+                    nullable: true
+                status:
+                    $ref: "#/components/schemas/AccountStatus"
+                roles:
+                    type: array
+                    items:
+                        $ref: "#/components/schemas/AccountRole"
+                createdAt:
+                    type: string
+                    format: date-time
+        AccountDetail:
+            allOf:
+                - $ref: "#/components/schemas/AccountProfile"
+                - type: object
+                  required: [googleLinked, roleGrants]
+                  properties:
+                      googleLinked:
+                          type: boolean
+                      roleGrants:
+                          type: array
+                          items:
+                              $ref: "#/components/schemas/RoleGrant"
+        UpdateProfileRequest:
+            type: object
+            minProperties: 1
+            properties:
+                displayName:
+                    type: string
+                    description: Omit or null to keep the current value.
+                    minLength: 2
+                    maxLength: 100
+                    x-oapi-codegen-extra-tags:
+                        binding: "omitempty,min=2,nfcmax=100"
+                phone:
+                    type: string
+                    nullable: true
+                    description: >-
+                        Omit or null to keep the current value. Send an empty
+                        string to clear the phone number; any other value must
+                        match the pattern.
+                    pattern: "^\\+?[0-9]{9,15}$"
+        RoleGrant:
+            type: object
+            required: [id, accountId, accountEmail, role, grantedBy, createdAt]
+            properties:
+                id:
+                    type: string
+                    format: uuid
+                accountId:
+                    type: string
+                    format: uuid
+                accountEmail:
+                    type: string
+                    format: email
+                role:
+                    $ref: "#/components/schemas/Role"
+                branchId:
+                    type: string
+                    format: uuid
+                    nullable: true
+                branchName:
+                    type: string
+                    nullable: true
+                grantedBy:
+                    type: string
+                    format: uuid
+                    nullable: true
+                createdAt:
+                    type: string
+                    format: date-time
+                revokedAt:
+                    type: string
+                    format: date-time
+                    nullable: true
+                revokedBy:
+                    type: string
+                    format: uuid
+                    nullable: true
+                reason:
+                    type: string
+                    nullable: true
+        GrantRoleRequest:
+            type: object
+            required: [email, role]
+            properties:
+                email:
+                    type: string
+                    format: email
+                    description: Email of an existing account; never written to logs.
+                role:
+                    $ref: "#/components/schemas/Role"
+                branchId:
+                    type: string
+                    format: uuid
+                    nullable: true
+                reason:
+                    type: string
+                    nullable: true
+        RevokeRoleGrantRequest:
+            type: object
+            properties:
+                reason:
+                    type: string
+                    nullable: true
+        Branch:
+            type: object
+            required: [id, code, name, status, createdAt, updatedAt]
+            properties:
+                id:
+                    type: string
+                    format: uuid
+                code:
+                    type: string
+                    description: Immutable uppercase slug.
+                name:
+                    type: string
+                address:
+                    type: string
+                    nullable: true
+                phone:
+                    type: string
+                    nullable: true
+                status:
+                    $ref: "#/components/schemas/BranchStatus"
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+                disabledAt:
+                    type: string
+                    format: date-time
+                    nullable: true
+        CreateBranchRequest:
+            type: object
+            required: [code, name]
+            properties:
+                code:
+                    type: string
+                name:
+                    type: string
+                address:
+                    type: string
+                    nullable: true
+                phone:
+                    type: string
+                    nullable: true
+        UpdateBranchRequest:
+            type: object
+            minProperties: 1
+            properties:
+                name:
+                    type: string
+                address:
+                    type: string
+                    nullable: true
+                phone:
+                    type: string
+                    nullable: true
+        DisableBranchRequest:
+            type: object
+            properties:
+                reason:
+                    type: string
+                    nullable: true
+        ChildSummary:
+            type: object
+            required: [id, nickname, dateOfBirth, gender, status, createdAt]
+            properties:
+                id:
+                    type: string
+                    format: uuid
+                nickname:
+                    type: string
+                    minLength: 1
+                    maxLength: 50
+                dateOfBirth:
+                    type: string
+                    format: date
+                gender:
+                    $ref: "#/components/schemas/Gender"
+                status:
+                    $ref: "#/components/schemas/ChildStatus"
+                createdAt:
+                    type: string
+                    format: date-time
+        GuardianLinkSummary:
+            type: object
+            required: [linkId, guardianId, status, createdAt]
+            properties:
+                linkId:
+                    type: string
+                    format: uuid
+                guardianId:
+                    type: string
+                    format: uuid
+                status:
+                    $ref: "#/components/schemas/GuardianLinkStatus"
+                createdAt:
+                    type: string
+                    format: date-time
+                revokedAt:
+                    type: string
+                    format: date-time
+                    nullable: true
+        ChildDetail:
+            allOf:
+                - $ref: "#/components/schemas/ChildSummary"
+                - type: object
+                  required: [guardianLinks]
+                  properties:
+                      guardianLinks:
+                          type: array
+                          items:
+                              $ref: "#/components/schemas/GuardianLinkSummary"
+        CreateChildRequest:
+            type: object
+            required: [nickname, dateOfBirth, gender]
+            properties:
+                nickname:
+                    type: string
+                    minLength: 1
+                    maxLength: 50
+                dateOfBirth:
+                    type: string
+                    format: date
+                    description: Must not be in the future.
+                gender:
+                    $ref: "#/components/schemas/Gender"
+        UpdateChildRequest:
+            type: object
+            minProperties: 1
+            properties:
+                nickname:
+                    type: string
+                    minLength: 1
+                    maxLength: 50
+                dateOfBirth:
+                    type: string
+                    format: date
+                gender:
+                    $ref: "#/components/schemas/Gender"
+        GuardianInvite:
+            type: object
+            required: [code, expiresAt]
+            properties:
+                code:
+                    type: string
+                expiresAt:
+                    type: string
+                    format: date-time
+        AcceptGuardianInviteRequest:
+            type: object
+            required: [code]
+            properties:
+                code:
+                    type: string
+        GuardianLink:
+            type: object
+            required: [id, childId, guardianId, createdAt]
+            properties:
+                id:
+                    type: string
+                    format: uuid
+                childId:
+                    type: string
+                    format: uuid
+                guardianId:
+                    type: string
+                    format: uuid
+                createdAt:
+                    type: string
+                    format: date-time
+        CreateAccountInviteRequest:
+            type: object
+            required: [email, role, branchId]
+            properties:
+                email:
+                    type: string
+                    format: email
+                role:
+                    $ref: "#/components/schemas/StaffRole"
+                branchId:
+                    type: string
+                    format: uuid
+        AccountInvite:
+            type: object
+            required: [id, email, role, branchId, invitedBy, status, expiresAt, createdAt]
+            properties:
+                id:
+                    type: string
+                    format: uuid
+                email:
+                    type: string
+                    format: email
+                role:
+                    $ref: "#/components/schemas/StaffRole"
+                branchId:
+                    type: string
+                    format: uuid
+                invitedBy:
+                    type: string
+                    format: uuid
+                status:
+                    $ref: "#/components/schemas/AccountInviteStatus"
+                expiresAt:
+                    type: string
+                    format: date-time
+                acceptedAt:
+                    type: string
+                    format: date-time
+                    nullable: true
+                createdAt:
+                    type: string
+                    format: date-time
+        AcceptAccountInviteRequest:
+            type: object
+            required: [token]
+            properties:
+                token:
+                    type: string
+                displayName:
+                    type: string
+                    minLength: 2
+                    maxLength: 100
+                    description: Required when accepting without an account session.
+                password:
+                    type: string
+                    minLength: 8
+                    maxLength: 128
+                    description: Required when accepting without an account session.
+                phone:
+                    type: string
+                    pattern: "^\\+?[0-9]{9,15}$"
+                    description: Required when accepting without an account session.
+        AccountInviteAcceptance:
+            type: object
+            required: [inviteId, accountId, accountCreated, role, branchId]
+            properties:
+                inviteId:
+                    type: string
+                    format: uuid
+                accountId:
+                    type: string
+                    format: uuid
+                accountCreated:
+                    type: boolean
+                role:
+                    $ref: "#/components/schemas/StaffRole"
+                branchId:
+                    type: string
+                    format: uuid
+        AccountPage:
+            description: Offset-paginated account table.
+            allOf:
+                - $ref: "#/components/schemas/AdminPage"
+                - type: object
+                  properties:
+                      items:
+                          type: array
+                          items:
+                              $ref: "#/components/schemas/AccountSummary"
+        RoleGrantPage:
+            description: Offset-paginated role-grant table.
+            allOf:
+                - $ref: "#/components/schemas/AdminPage"
+                - type: object
+                  properties:
+                      items:
+                          type: array
+                          items:
+                              $ref: "#/components/schemas/RoleGrant"
+        AccountInvitePage:
+            description: Offset-paginated account-invite table.
+            allOf:
+                - $ref: "#/components/schemas/AdminPage"
+                - type: object
+                  properties:
+                      items:
+                          type: array
+                          items:
+                              $ref: "#/components/schemas/AccountInvite"
+        BranchPage:
+            description: Cursor-paginated branch list.
+            allOf:
+                - $ref: "#/components/schemas/CursorPage"
+                - type: object
+                  properties:
+                      items:
+                          type: array
+                          items:
+                              $ref: "#/components/schemas/Branch"
+        ChildPage:
+            description: Cursor-paginated child list.
+            allOf:
+                - $ref: "#/components/schemas/CursorPage"
+                - type: object
+                  properties:
+                      items:
+                          type: array
+                          items:
+                              $ref: "#/components/schemas/ChildSummary"
     responses:
         BadRequest:
             description: Request validation failed.
@@ -201,6 +2602,9 @@ components:
                         $ref: "#/components/schemas/ProblemDetails"
         Unauthorized:
             description: Authentication is missing or invalid.
+            headers:
+                WWW-Authenticate:
+                    $ref: "#/components/headers/WWW-Authenticate"
             content:
                 application/problem+json:
                     schema:
@@ -213,6 +2617,12 @@ components:
                         $ref: "#/components/schemas/ProblemDetails"
         NotFound:
             description: Resource was not found.
+            content:
+                application/problem+json:
+                    schema:
+                        $ref: "#/components/schemas/ProblemDetails"
+        Gone:
+            description: OTP, reset token, registration, or invite is expired or no longer usable.
             content:
                 application/problem+json:
                     schema:

@@ -1,0 +1,11 @@
+{
+  "owner": "duck",
+  "number": 2,
+  "slug": "identity",
+  "branch": "feat/identity",
+  "kind": "feat",
+  "status": "open",
+  "services": ["commerce", "platform"],
+  "description": "Identity auth, RBAC, branch, guardian-child, OTP email and notifications",
+  "opened_at": "2026-12-04"
+}
