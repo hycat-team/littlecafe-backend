@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -14,6 +15,8 @@ import (
 	"github.com/hycat-team/littlecafe-backend/shared/domain/constants/roleslug"
 	sharedrepositories "github.com/hycat-team/littlecafe-backend/shared/domain/repositories"
 )
+
+const defaultPickupReservationTTL = 15 * time.Minute
 
 // CreateOrderUseCase creates a Guardian order with a price snapshot.
 type CreateOrderUseCase struct {
@@ -47,13 +50,19 @@ func (uc *CreateOrderUseCase) Execute(ctx context.Context, actor dto.Actor, inpu
 	if !input.PaymentMethod.IsValid() {
 		return nil, ordererrors.ErrInvalidInput("validation.oneof")
 	}
+	var slotInfo *ports.PickupSlotInfo
 	if input.ServiceMode.RequiresPickupSlot() {
-		if input.PickupSlotStart == nil || input.PickupSlotEnd == nil {
+		if input.PickupSlotID == nil || *input.PickupSlotID == uuid.Nil {
 			return nil, ordererrors.ErrInvalidInput("validation.required")
 		}
-		if err := uc.menu.ValidatePickupSlot(ctx, input.BranchID, *input.PickupSlotStart, *input.PickupSlotEnd); err != nil {
-			return nil, err
+		slot, slotErr := uc.menu.GetPickupSlot(ctx, *input.PickupSlotID)
+		if slotErr != nil {
+			return nil, slotErr
 		}
+		if slot.BranchID != input.BranchID || !slot.Available {
+			return nil, ordererrors.ErrPickupSlotUnavailable()
+		}
+		slotInfo = &slot
 	}
 
 	order, err := buildPricedOrder(ctx, uc.menu, input.BranchID, input.ServiceMode, input.Items)
@@ -62,10 +71,22 @@ func (uc *CreateOrderUseCase) Execute(ctx context.Context, actor dto.Actor, inpu
 	}
 	order.AccountID = &actor.AccountID
 	order.PaymentMethod = &input.PaymentMethod
-	order.PickupSlotStart = input.PickupSlotStart
-	order.PickupSlotEnd = input.PickupSlotEnd
+	if slotInfo != nil {
+		order.PickupSlotID = input.PickupSlotID
+		order.PickupSlotStart = &slotInfo.StartAt
+		order.PickupSlotEnd = &slotInfo.EndAt
+	}
 
 	if err := uc.uow.Execute(ctx, func(txCtx context.Context) error {
+		if input.PickupSlotID != nil {
+			reservationID, reserveErr := uc.menu.ReservePickupSlot(
+				txCtx, *input.PickupSlotID, order.ID, defaultPickupReservationTTL,
+			)
+			if reserveErr != nil {
+				return reserveErr
+			}
+			order.PickupReservationID = &reservationID
+		}
 		if err := uc.orders.Create(txCtx, order); err != nil {
 			return err
 		}

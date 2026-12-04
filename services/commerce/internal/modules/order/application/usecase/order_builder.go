@@ -25,11 +25,11 @@ func buildPricedOrder(
 	if len(items) == 0 {
 		return nil, ordererrors.ErrInvalidInput("validation.required")
 	}
-	menuItems, err := menu.GetItems(ctx, branchID, requestedItemIDs(items))
+	menuItems, err := menu.GetEffectiveMenu(ctx, branchID, requestedItemIDs(items))
 	if err != nil {
 		return nil, err
 	}
-	prices := make(map[uuid.UUID]ports.MenuItem, len(menuItems))
+	prices := make(map[uuid.UUID]ports.EffectiveMenuItem, len(menuItems))
 	for _, item := range menuItems {
 		prices[item.ID] = item
 	}
@@ -59,13 +59,13 @@ func buildPricedOrder(
 		if lineErr != nil {
 			return nil, lineErr
 		}
-		lineTotal := item.UnitPrice * int64(requested.Quantity)
+		lineTotal := item.EffectivePrice * int64(requested.Quantity)
 		subtotal += lineTotal
 		order.Lines = append(order.Lines, entities.OrderLine{
 			OrderID:           orderID,
 			MenuItemID:        item.ID,
 			ItemNameSnapshot:  item.Name,
-			UnitPriceSnapshot: item.UnitPrice,
+			UnitPriceSnapshot: item.EffectivePrice,
 			Quantity:          requested.Quantity,
 			LineTotal:         lineTotal,
 			BaseEntity:        sharedentities.BaseEntity{ID: lineID},

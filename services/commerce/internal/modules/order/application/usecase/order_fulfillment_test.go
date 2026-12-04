@@ -57,8 +57,8 @@ func TestCreateWalkInOrderHasNoAccount(t *testing.T) {
 	t.Parallel()
 	staffID, branchID, itemID := uuid.New(), uuid.New(), uuid.New()
 	repo := newFakeOrderRepo()
-	menu := &fakeMenu{items: map[uuid.UUID]ports.MenuItem{
-		itemID: {ID: itemID, Name: "Latte", UnitPrice: 45000, Available: true},
+	menu := &fakeMenu{items: map[uuid.UUID]ports.EffectiveMenuItem{
+		itemID: {ID: itemID, Name: "Latte", EffectivePrice: 45000, Available: true},
 	}}
 	uc := NewCreateWalkInOrderUseCase(repo, menu, &fakeAssignment{assigned: true}, fakeUoW{}, nil)
 

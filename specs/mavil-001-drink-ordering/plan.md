@@ -17,6 +17,11 @@ Feature này **chỉ sở hữu phần Order**. Menu published và payment/refun
 contract bên ngoài feature (deferred theo clarification); plan định nghĩa port để
 tích hợp, không tự triển khai menu management hay payment/refund ledger trong feature này.
 
+**Menu integration update (2026-12-04)**: order dùng `MenuReader.GetEffectiveMenu`,
+`GetPickupSlot`, `ReservePickupSlot`, `ReleasePickupSlot`; pre-order chọn
+`pickupSlotId`, reserve trong UoW, release khi cancel/fail/expire; order lưu
+`pickupSlotId`/`pickupReservationId` và snapshot start/end.
+
 ## Technical Context
 
 **Language/Version**: Go 1.26 (workspace version in `go.work`)

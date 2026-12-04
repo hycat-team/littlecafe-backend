@@ -61,8 +61,10 @@ Canonical schemas: `Order`, `OrderLine`, `OrderPageData`, `OrderEnvelope`,
 | Order | status | enum | new | — |
 | Order | subtotal | integer int64 | new | — |
 | Order | total | integer int64 | new | — |
-| Order | pickupSlotStart | date-time | new | — |
-| Order | pickupSlotEnd | date-time | new | — |
+| Order | pickupSlotId | uuid | new | - |
+| Order | pickupSlotStart | date-time | new | - |
+| Order | pickupSlotEnd | date-time | new | - |
+| Order | pickupReservationId | uuid | new | - |
 | Order | paymentMethod | enum | new | — |
 | Order | paymentReference | string | new | — |
 | Order | paidAt | date-time | new | — |
@@ -84,9 +86,8 @@ Canonical schemas: `Order`, `OrderLine`, `OrderPageData`, `OrderEnvelope`,
 | CreateOrderRequest | branchId | uuid | new | — |
 | CreateOrderRequest | serviceMode | enum | new | — |
 | CreateOrderRequest | paymentMethod | enum | new | — |
-| CreateOrderRequest | pickupSlotStart | date-time | new | — |
-| CreateOrderRequest | pickupSlotEnd | date-time | new | — |
-| CreateOrderRequest | items | CreateOrderItem[] | new | — |
+| CreateOrderRequest | pickupSlotId | uuid | new | - |
+| CreateOrderRequest | items | CreateOrderItem[] | new | - |
 | CreateOrderItem | menuItemId | uuid | new | — |
 | CreateOrderItem | quantity | integer | new | — |
 | CreateWalkInOrderRequest | branchId | uuid | new | — |

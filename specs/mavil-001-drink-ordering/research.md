@@ -155,3 +155,12 @@ giữa phase. Test double chỉ ở test, không tạo fixture production.
 - Hoàn một phần sau khi bắt đầu pha chế (policy chưa chốt).
 - Menu management, payment/refund ledger, top-up/withdrawal, payout.
 - Delivery, kits/e-commerce, activity/competition, 3D, RAG.
+
+## 12. Menu integration update (2026-12-04)
+
+- `MenuReader` đổi sang `GetEffectiveMenu`, `GetPickupSlot`,
+  `ReservePickupSlot`, `ReleasePickupSlot`.
+- Pre-order chọn `pickupSlotId`, reserve trong cùng UoW với tạo order (TTL 15m),
+  snapshot start/end; release khi cancel/payment fail/expire.
+- Order lưu `pickupSlotId`/`pickupReservationId`; migration mới thêm cột.
+- E2E vẫn chờ Menu implementation + Identity.

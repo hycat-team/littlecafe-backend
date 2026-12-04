@@ -7,17 +7,32 @@ import (
 	"github.com/google/uuid"
 )
 
-// MenuItem is the published menu data needed to price an order.
-type MenuItem struct {
+// EffectiveMenuItem is the published menu data needed to price an order.
+// PriceSource is GLOBAL or OVERRIDE; EffectivePrice is already resolved.
+type EffectiveMenuItem struct {
+	ID             uuid.UUID
+	Name           string
+	EffectivePrice int64
+	PriceSource    string
+	Available      bool
+}
+
+// PickupSlotInfo is the slot data owned by the Menu feature.
+type PickupSlotInfo struct {
 	ID        uuid.UUID
-	Name      string
-	UnitPrice int64
+	BranchID  uuid.UUID
+	StartAt   time.Time
+	EndAt     time.Time
+	Capacity  int
+	Reserved  int
 	Available bool
 }
 
-// MenuReader reads published menu data from the Menu feature/contract.
+// MenuReader reads published menu and pickup-slot data from the Menu feature.
 // It MUST NOT be implemented by reading another service's database.
 type MenuReader interface {
-	GetItems(ctx context.Context, branchID uuid.UUID, itemIDs []uuid.UUID) ([]MenuItem, error)
-	ValidatePickupSlot(ctx context.Context, branchID uuid.UUID, start, end time.Time) error
+	GetEffectiveMenu(ctx context.Context, branchID uuid.UUID, itemIDs []uuid.UUID) ([]EffectiveMenuItem, error)
+	GetPickupSlot(ctx context.Context, slotID uuid.UUID) (PickupSlotInfo, error)
+	ReservePickupSlot(ctx context.Context, slotID, orderID uuid.UUID, ttl time.Duration) (reservationID uuid.UUID, err error)
+	ReleasePickupSlot(ctx context.Context, orderID uuid.UUID) error
 }

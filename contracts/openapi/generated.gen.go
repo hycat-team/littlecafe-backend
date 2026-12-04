@@ -118,12 +118,11 @@ type CreateOrderItem struct {
 
 // CreateOrderRequest defines model for CreateOrderRequest.
 type CreateOrderRequest struct {
-	BranchId        openapi_types.UUID `json:"branchId"`
-	Items           []CreateOrderItem  `json:"items"`
-	PaymentMethod   PaymentMethod      `json:"paymentMethod"`
-	PickupSlotEnd   *time.Time         `json:"pickupSlotEnd,omitempty"`
-	PickupSlotStart *time.Time         `json:"pickupSlotStart,omitempty"`
-	ServiceMode     ServiceMode        `json:"serviceMode"`
+	BranchId      openapi_types.UUID  `json:"branchId"`
+	Items         []CreateOrderItem   `json:"items"`
+	PaymentMethod PaymentMethod       `json:"paymentMethod"`
+	PickupSlotId  *openapi_types.UUID `json:"pickupSlotId,omitempty"`
+	ServiceMode   ServiceMode         `json:"serviceMode"`
 }
 
 // CreateWalkInOrderRequest defines model for CreateWalkInOrderRequest.
@@ -147,24 +146,26 @@ type CursorPage struct {
 
 // Order defines model for Order.
 type Order struct {
-	AccountId         *openapi_types.UUID `json:"accountId"`
-	BranchId          openapi_types.UUID  `json:"branchId"`
-	CancelledAt       *time.Time          `json:"cancelledAt,omitempty"`
-	CreatedAt         time.Time           `json:"createdAt"`
-	Id                openapi_types.UUID  `json:"id"`
-	Lines             []OrderLine         `json:"lines"`
-	PaidAt            *time.Time          `json:"paidAt,omitempty"`
-	PaymentMethod     *PaymentMethod      `json:"paymentMethod,omitempty"`
-	PaymentReference  *string             `json:"paymentReference,omitempty"`
-	PickupSlotEnd     *time.Time          `json:"pickupSlotEnd,omitempty"`
-	PickupSlotStart   *time.Time          `json:"pickupSlotStart,omitempty"`
-	RefundRequestedAt *time.Time          `json:"refundRequestedAt,omitempty"`
-	RefundedAt        *time.Time          `json:"refundedAt,omitempty"`
-	ServiceMode       ServiceMode         `json:"serviceMode"`
-	Status            OrderStatus         `json:"status"`
-	Subtotal          int64               `json:"subtotal"`
-	Total             int64               `json:"total"`
-	UpdatedAt         time.Time           `json:"updatedAt"`
+	AccountId           *openapi_types.UUID `json:"accountId"`
+	BranchId            openapi_types.UUID  `json:"branchId"`
+	CancelledAt         *time.Time          `json:"cancelledAt,omitempty"`
+	CreatedAt           time.Time           `json:"createdAt"`
+	Id                  openapi_types.UUID  `json:"id"`
+	Lines               []OrderLine         `json:"lines"`
+	PaidAt              *time.Time          `json:"paidAt,omitempty"`
+	PaymentMethod       *PaymentMethod      `json:"paymentMethod,omitempty"`
+	PaymentReference    *string             `json:"paymentReference,omitempty"`
+	PickupReservationId *openapi_types.UUID `json:"pickupReservationId,omitempty"`
+	PickupSlotEnd       *time.Time          `json:"pickupSlotEnd,omitempty"`
+	PickupSlotId        *openapi_types.UUID `json:"pickupSlotId,omitempty"`
+	PickupSlotStart     *time.Time          `json:"pickupSlotStart,omitempty"`
+	RefundRequestedAt   *time.Time          `json:"refundRequestedAt,omitempty"`
+	RefundedAt          *time.Time          `json:"refundedAt,omitempty"`
+	ServiceMode         ServiceMode         `json:"serviceMode"`
+	Status              OrderStatus         `json:"status"`
+	Subtotal            int64               `json:"subtotal"`
+	Total               int64               `json:"total"`
+	UpdatedAt           time.Time           `json:"updatedAt"`
 }
 
 // OrderEnvelope defines model for OrderEnvelope.

@@ -76,12 +76,14 @@ order `CANCELLED` + refund request; không cần Staff thao tác.
 
 ### Implementation for User Story 1
 
-- [x] T020 [US1] Implement create order use case in `services/commerce/internal/modules/order/application/usecase/create_order.go`: validate branch/menu via `MenuReader`, validate pickup slot via Menu contract (`start < end`, no capacity logic); snapshot price; require account for Guardian; persist order + lines in one unit of work with `PENDING_PAYMENT`
+- [x] T020 [US1] Implement create order use case in `services/commerce/internal/modules/order/application/usecase/create_order.go`: resolve effective menu via `MenuReader.GetEffectiveMenu`; for `PRE_ORDER` load `pickupSlotId`, reserve slot in the same UoW with TTL 15m, snapshot start/end; require account for Guardian; persist order + lines with `PENDING_PAYMENT`
 - [x] T021 [US1] Implement get order use case in `services/commerce/internal/modules/order/application/usecase/get_order.go`: owner or branch scoped; return not-found for unauthorized lookup
 - [x] T022 [US1] Implement list orders use case in `services/commerce/internal/modules/order/application/usecase/list_orders.go`: cursor pagination (`created_at DESC, id DESC`), filters `status`/`branchId`/`accountId` per role
-- [x] T023 [US1] Implement cancel order use case in `services/commerce/internal/modules/order/application/usecase/cancel_order.go`: `PENDING_PAYMENT` → `CANCELLED` no refund; `PAID` before prep → `CANCELLED` + `RefundPort` request; never transition after `PREPARING`
+- [x] T023 [US1] Implement cancel order use case in `services/commerce/internal/modules/order/application/usecase/cancel_order.go`: `PENDING_PAYMENT` → `CANCELLED` no refund; `PAID` before prep → `CANCELLED` + `RefundPort` request; release pickup reservation; never transition after `PREPARING`
 - [x] T049 [US1] Implement payment confirmation use case in `services/commerce/internal/modules/order/application/usecase/confirm_payment.go`: only `PENDING_PAYMENT → PAID` from external payment/cash result; set `payment_method`, `paid_at`, `payment_reference`; idempotent; reject invalid state
 - [x] T050 [US1] Unit test payment confirmation/cash flow in `services/commerce/internal/modules/order/application/usecase/confirm_payment_test.go` (write first, must fail)
+- [x] T054 [US1] Extend `MenuReader` to `GetEffectiveMenu`/`GetPickupSlot`/`ReservePickupSlot`/`ReleasePickupSlot`, add expiry release use case and tests in `services/commerce/internal/modules/order/application/usecase/expire_order.go` and `expire_order_test.go`
+- [x] T055 [US1] Update order contract/spec/data-model for `pickupSlotId`/`pickupReservationId` and reserve/release; regenerate `contracts/openapi/generated.gen.go`
 - [ ] T024 [US1] Implement handlers in `services/commerce/internal/modules/order/presentation/handler/`: `create_order_handler.go`, `get_order_handler.go`, `list_orders_handler.go`, `cancel_order_handler.go` using generated strict server types + `presentation.WrapHandler`
 - [ ] T025 [US1] Add request validation/error mapping in handlers/use cases and message keys in `services/commerce/internal/modules/order/presentation/handler/` using `validation.Bind*` and `apperror`
 

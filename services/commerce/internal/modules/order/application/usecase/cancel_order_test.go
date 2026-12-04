@@ -21,7 +21,7 @@ func TestCancelUnpaidOrderWithoutRefund(t *testing.T) {
 	}
 	order.ID = orderID
 	repo.orders[orderID] = order
-	uc := NewCancelOrderUseCase(repo, refund, nil)
+	uc := NewCancelOrderUseCase(repo, refund, &fakeMenu{}, nil)
 
 	out, err := uc.Execute(context.Background(), guardianActor(accountID), orderID)
 	if err != nil {
@@ -37,16 +37,18 @@ func TestCancelUnpaidOrderWithoutRefund(t *testing.T) {
 
 func TestCancelPaidOrderRequestsRefund(t *testing.T) {
 	t.Parallel()
-	accountID, branchID, orderID := uuid.New(), uuid.New(), uuid.New()
+	accountID, branchID, orderID, slotID := uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	repo := newFakeOrderRepo()
 	refund := &fakeRefund{}
+	menu := &fakeMenu{}
 	order := &entities.Order{
 		BranchID: branchID, AccountID: &accountID,
 		Status: orderconstants.OrderStatusPaid, Total: 50000,
+		PickupSlotID: &slotID,
 	}
 	order.ID = orderID
 	repo.orders[orderID] = order
-	uc := NewCancelOrderUseCase(repo, refund, nil)
+	uc := NewCancelOrderUseCase(repo, refund, menu, nil)
 
 	out, err := uc.Execute(context.Background(), guardianActor(accountID), orderID)
 	if err != nil {
@@ -57,6 +59,9 @@ func TestCancelPaidOrderRequestsRefund(t *testing.T) {
 	}
 	if !refund.called {
 		t.Fatal("refund must be requested for a paid order")
+	}
+	if len(menu.released) != 1 || menu.released[0] != orderID {
+		t.Fatalf("released = %+v, want order release", menu.released)
 	}
 }
 
@@ -71,7 +76,7 @@ func TestCancelPreparingOrderRejected(t *testing.T) {
 	}
 	order.ID = orderID
 	repo.orders[orderID] = order
-	uc := NewCancelOrderUseCase(repo, refund, nil)
+	uc := NewCancelOrderUseCase(repo, refund, &fakeMenu{}, nil)
 
 	if _, err := uc.Execute(context.Background(), guardianActor(accountID), orderID); err == nil {
 		t.Fatal("Execute() error = nil, want invalid state")

@@ -27,11 +27,19 @@ func unavailable() error {
 	return apperror.NewServiceUnavailable(i18n.ErrorUpstreamUnavailable)
 }
 
-func (p *UnavailablePorts) GetItems(context.Context, uuid.UUID, []uuid.UUID) ([]ports.MenuItem, error) {
+func (p *UnavailablePorts) GetEffectiveMenu(context.Context, uuid.UUID, []uuid.UUID) ([]ports.EffectiveMenuItem, error) {
 	return nil, unavailable()
 }
 
-func (p *UnavailablePorts) ValidatePickupSlot(context.Context, uuid.UUID, time.Time, time.Time) error {
+func (p *UnavailablePorts) GetPickupSlot(context.Context, uuid.UUID) (ports.PickupSlotInfo, error) {
+	return ports.PickupSlotInfo{}, unavailable()
+}
+
+func (p *UnavailablePorts) ReservePickupSlot(context.Context, uuid.UUID, uuid.UUID, time.Duration) (uuid.UUID, error) {
+	return uuid.Nil, unavailable()
+}
+
+func (p *UnavailablePorts) ReleasePickupSlot(context.Context, uuid.UUID) error {
 	return unavailable()
 }
 

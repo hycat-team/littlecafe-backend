@@ -19,7 +19,7 @@ func TestCreateOrderValidation(t *testing.T) {
 	t.Parallel()
 
 	repo := newFakeOrderRepo()
-	menu := &fakeMenu{items: map[uuid.UUID]ports.MenuItem{}}
+	menu := &fakeMenu{items: map[uuid.UUID]ports.EffectiveMenuItem{}}
 	uc := NewCreateOrderUseCase(repo, menu, fakeUoW{}, nil)
 	actor := guardianActor(uuid.New())
 	itemID := uuid.New()
@@ -66,7 +66,7 @@ func TestCancelOrderErrors(t *testing.T) {
 
 	accountID, orderID := uuid.New(), uuid.New()
 	repo := newFakeOrderRepo()
-	uc := NewCancelOrderUseCase(repo, &fakeRefund{}, nil)
+	uc := NewCancelOrderUseCase(repo, &fakeRefund{}, &fakeMenu{}, nil)
 
 	if _, err := uc.Execute(context.Background(), guardianActor(accountID), orderID); err == nil {
 		t.Fatal("missing order: error = nil")
@@ -82,7 +82,7 @@ func TestCancelOrderErrors(t *testing.T) {
 
 	refundErr := &fakeRefund{err: errors.New("refund down")}
 	order.AccountID = &accountID
-	uc = NewCancelOrderUseCase(repo, refundErr, nil)
+	uc = NewCancelOrderUseCase(repo, refundErr, &fakeMenu{}, nil)
 	if _, err := uc.Execute(context.Background(), guardianActor(accountID), orderID); err == nil {
 		t.Fatal("refund failure: error = nil")
 	}

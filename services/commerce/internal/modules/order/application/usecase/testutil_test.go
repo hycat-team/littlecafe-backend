@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"errors"
 	"sort"
 	"time"
 
@@ -159,24 +160,55 @@ type fakeUoW struct{}
 func (fakeUoW) Execute(ctx context.Context, fn func(context.Context) error) error { return fn(ctx) }
 
 type fakeMenu struct {
-	items       map[uuid.UUID]ports.MenuItem
-	validateErr error
-	getErr      error
+	items      map[uuid.UUID]ports.EffectiveMenuItem
+	slots      map[uuid.UUID]ports.PickupSlotInfo
+	getErr     error
+	slotErr    error
+	reserveErr error
+	released   []uuid.UUID
 }
 
-func (m *fakeMenu) GetItems(_ context.Context, _ uuid.UUID, ids []uuid.UUID) ([]ports.MenuItem, error) {
+func (m *fakeMenu) GetEffectiveMenu(_ context.Context, _ uuid.UUID, ids []uuid.UUID) ([]ports.EffectiveMenuItem, error) {
 	if m.getErr != nil {
 		return nil, m.getErr
 	}
-	out := make([]ports.MenuItem, 0, len(ids))
+	out := make([]ports.EffectiveMenuItem, 0, len(ids))
 	for _, id := range ids {
 		out = append(out, m.items[id])
 	}
 	return out, nil
 }
 
-func (m *fakeMenu) ValidatePickupSlot(context.Context, uuid.UUID, time.Time, time.Time) error {
-	return m.validateErr
+func (m *fakeMenu) GetPickupSlot(_ context.Context, slotID uuid.UUID) (ports.PickupSlotInfo, error) {
+	if m.slotErr != nil {
+		return ports.PickupSlotInfo{}, m.slotErr
+	}
+	slot, ok := m.slots[slotID]
+	if !ok {
+		return ports.PickupSlotInfo{}, gorm.ErrRecordNotFound
+	}
+	return slot, nil
+}
+
+func (m *fakeMenu) ReservePickupSlot(_ context.Context, slotID, orderID uuid.UUID, _ time.Duration) (uuid.UUID, error) {
+	if m.reserveErr != nil {
+		return uuid.Nil, m.reserveErr
+	}
+	slot, ok := m.slots[slotID]
+	if !ok {
+		return uuid.Nil, gorm.ErrRecordNotFound
+	}
+	if slot.Reserved >= slot.Capacity {
+		return uuid.Nil, errors.New("pickup slot full")
+	}
+	slot.Reserved++
+	m.slots[slotID] = slot
+	return uuid.New(), nil
+}
+
+func (m *fakeMenu) ReleasePickupSlot(_ context.Context, orderID uuid.UUID) error {
+	m.released = append(m.released, orderID)
+	return nil
 }
 
 type fakeRefund struct {

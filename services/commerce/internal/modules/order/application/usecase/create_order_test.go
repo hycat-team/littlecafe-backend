@@ -16,8 +16,8 @@ func TestCreateOrderSnapshotsPrice(t *testing.T) {
 	t.Parallel()
 	branchID, accountID, itemID := uuid.New(), uuid.New(), uuid.New()
 	repo := newFakeOrderRepo()
-	menu := &fakeMenu{items: map[uuid.UUID]ports.MenuItem{
-		itemID: {ID: itemID, Name: "Latte", UnitPrice: 45000, Available: true},
+	menu := &fakeMenu{items: map[uuid.UUID]ports.EffectiveMenuItem{
+		itemID: {ID: itemID, Name: "Latte", EffectivePrice: 45000, Available: true},
 	}}
 	uc := NewCreateOrderUseCase(repo, menu, fakeUoW{}, nil)
 
@@ -63,8 +63,8 @@ func TestCreateOrderRejectsUnavailableItem(t *testing.T) {
 	t.Parallel()
 	itemID := uuid.New()
 	repo := newFakeOrderRepo()
-	menu := &fakeMenu{items: map[uuid.UUID]ports.MenuItem{
-		itemID: {ID: itemID, Name: "Latte", UnitPrice: 45000, Available: false},
+	menu := &fakeMenu{items: map[uuid.UUID]ports.EffectiveMenuItem{
+		itemID: {ID: itemID, Name: "Latte", EffectivePrice: 45000, Available: false},
 	}}
 	uc := NewCreateOrderUseCase(repo, menu, fakeUoW{}, nil)
 
@@ -78,23 +78,57 @@ func TestCreateOrderRejectsUnavailableItem(t *testing.T) {
 	}
 }
 
+func TestCreatePreOrderReservesSlot(t *testing.T) {
+	t.Parallel()
+	itemID, branchID, slotID := uuid.New(), uuid.New(), uuid.New()
+	start := time.Now().Add(time.Hour)
+	menu := &fakeMenu{
+		items: map[uuid.UUID]ports.EffectiveMenuItem{
+			itemID: {ID: itemID, Name: "Latte", EffectivePrice: 45000, Available: true},
+		},
+		slots: map[uuid.UUID]ports.PickupSlotInfo{
+			slotID: {ID: slotID, BranchID: branchID, StartAt: start, EndAt: start.Add(30 * time.Minute), Capacity: 1, Available: true},
+		},
+	}
+	uc := NewCreateOrderUseCase(newFakeOrderRepo(), menu, fakeUoW{}, nil)
+
+	out, err := uc.Execute(context.Background(), guardianActor(uuid.New()), dto.CreateOrderInput{
+		BranchID: branchID, ServiceMode: orderconstants.ServiceModePreOrder,
+		PaymentMethod: orderconstants.PaymentMethodWallet,
+		PickupSlotID:  &slotID,
+		Items:         []dto.CreateOrderItemInput{{MenuItemID: itemID, Quantity: 1}},
+	})
+	if err != nil {
+		t.Fatalf("Execute() error = %v", err)
+	}
+	if out.PickupSlotID == nil || out.PickupReservationID == nil || out.PickupSlotStart == nil || out.PickupSlotEnd == nil {
+		t.Fatalf("pickup fields missing: %+v", out)
+	}
+	if menu.slots[slotID].Reserved != 1 {
+		t.Fatalf("reserved = %d, want 1", menu.slots[slotID].Reserved)
+	}
+}
+
 func TestCreateOrderValidatesPickupSlot(t *testing.T) {
 	t.Parallel()
-	itemID := uuid.New()
+	itemID, branchID, slotID := uuid.New(), uuid.New(), uuid.New()
 	repo := newFakeOrderRepo()
 	menu := &fakeMenu{
-		items:       map[uuid.UUID]ports.MenuItem{itemID: {ID: itemID, Name: "Latte", UnitPrice: 45000, Available: true}},
-		validateErr: context.Canceled,
+		items: map[uuid.UUID]ports.EffectiveMenuItem{
+			itemID: {ID: itemID, Name: "Latte", EffectivePrice: 45000, Available: true},
+		},
+		slots: map[uuid.UUID]ports.PickupSlotInfo{
+			slotID: {ID: slotID, BranchID: branchID, Capacity: 1, Available: true},
+		},
+		slotErr: context.Canceled,
 	}
 	uc := NewCreateOrderUseCase(repo, menu, fakeUoW{}, nil)
-	start := time.Now().Add(time.Hour)
-	end := start.Add(30 * time.Minute)
 
 	_, err := uc.Execute(context.Background(), guardianActor(uuid.New()), dto.CreateOrderInput{
-		BranchID: uuid.New(), ServiceMode: orderconstants.ServiceModePreOrder,
-		PaymentMethod:   orderconstants.PaymentMethodWallet,
-		PickupSlotStart: &start, PickupSlotEnd: &end,
-		Items: []dto.CreateOrderItemInput{{MenuItemID: itemID, Quantity: 1}},
+		BranchID: branchID, ServiceMode: orderconstants.ServiceModePreOrder,
+		PaymentMethod: orderconstants.PaymentMethodWallet,
+		PickupSlotID:  &slotID,
+		Items:         []dto.CreateOrderItemInput{{MenuItemID: itemID, Quantity: 1}},
 	})
 	if err == nil {
 		t.Fatal("Execute() error = nil, want pickup-slot error")

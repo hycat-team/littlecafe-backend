@@ -16,7 +16,7 @@
 - Q: Menu/giá có thuộc feature order này không? → A: Không; Menu để lại cho lần Spec Kit spec tiếp theo, order chỉ đọc menu đã published.
 - Q: Xử lý thứ tự khi Menu/payment để sau? → A: Payment/refund để tương lai, không chặn và không bàn lại ở feature này; các phần còn lại của order làm bình thường.
 - Q: Guardian trả tiền mặt tại quầy thì order ở trạng thái nào? → A: Giữ `PENDING_PAYMENT`; Staff ghi nhận cash thì mới chuyển `PAID`, sau đó mới accept/prepare.
-- Q: Pickup slot của pre-order do ai quyết định? → A: Menu/branch contract quyết định slot/capacity; order chỉ lưu `pickupSlotStart/End` và validate start < end, không tự quản capacity.
+- Q: Pickup slot của pre-order do ai quyết định? → A: Menu quyết định slot/capacity; order chọn `pickupSlotId`, reserve/release qua contract, snapshot `pickupSlotStart/End`.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -45,9 +45,10 @@ kiểm tra ví/ledger mà không cần Staff thao tác.
    **When** Guardian hủy order,
    **Then** order `CANCELLED` và phát sinh yêu cầu hoàn 100%; order chỉ chuyển
    `REFUNDED` khi contract payment/refund xác nhận credit thành công.
-3. **Given** Guardian chọn pre-order còn pickup slot,
-   **When** Guardian đặt và thanh toán,
-   **Then** order gắn đúng pickup slot, không trùng slot và thanh toán được ghi nhận.
+3. **Given** Guardian chọn `pickupSlotId` đang published và còn chỗ,
+   **When** Guardian tạo order,
+   **Then** order reserve đúng slot, snapshot start/end và giữ `PENDING_PAYMENT`;
+   nếu slot hết chỗ/không hợp lệ thì `409`/`503` và không tạo order.
 4. **Given** Guardian thanh toán bằng direct QR,
    **When** giao dịch hoàn tất,
    **Then** ví **không** được credit; giao dịch được ghi là thanh toán dịch vụ.
@@ -161,10 +162,13 @@ hủy hợp lệ tạo refund obligation và credit ví đúng.
   đã thanh toán, MUST yêu cầu hoàn 100% qua contract payment/refund; order chỉ
   `REFUNDED` khi contract xác nhận credit thành công. Refund obligation/credit
   thuộc feature payment/refund; order giữ trạng thái/yêu cầu cho đến khi có xác nhận.
-- **FR-009**: Pre-order MUST gắn pickup slot, thanh toán khi đặt; hủy trước khi
-  bắt đầu pha chế MUST yêu cầu hoàn 100% qua contract payment/refund. Slot/capacity
-  do contract Menu/branch quyết định; order chỉ validate `start < end`, không tự
-  quản capacity.
+- **FR-009**: Pre-order MUST chọn `pickupSlotId` published và reserve capacity
+  ngay khi order vào `PENDING_PAYMENT` (TTL 15 phút); snapshot
+  `pickupSlotStart/End`; hết chỗ trả `409`. Hủy/thanh toán fail/hết hạn MUST
+  release reservation. Slot/capacity do Menu sở hữu; order không tự quản capacity.
+- **FR-016**: Reservation pickup slot MUST idempotent theo `orderID`; release
+  MUST an toàn khi retry; order MUST lưu `pickupSlotId` và
+  `pickupReservationId` để đối soát.
 - **FR-010**: Staff MUST chỉ vận hành order trong branch/assignment hợp lệ;
   Manager MUST chỉ xem/xử lý order trong branch được grant; Guardian MUST chỉ
   xem/hủy order của mình; cross-branch/không có quyền MUST bị từ chối `403`.
@@ -188,6 +192,8 @@ hủy hợp lệ tạo refund obligation và credit ví đúng.
   đặt (price snapshot) thuộc order và không đổi khi menu thay đổi sau đó.
 - **Order / Order line**: đơn, hình thức nhận, branch, account (optional), tổng
   tiền, trạng thái và các dòng món.
+- **Pickup slot / Reservation**: slot thuộc Menu; order lưu `pickupSlotId`,
+  `pickupReservationId` và snapshot `pickupSlotStart/End`.
 - **Payment**: giao dịch ví/direct QR/cash do feature payment/refund sở hữu; order
   giữ tham chiếu/trạng thái thanh toán cần cho vòng đời order.
 - **Cash receipt**: ghi nhận tiền mặt tại quầy thuộc feature payment/refund;
@@ -221,8 +227,9 @@ hủy hợp lệ tạo refund obligation và credit ví đúng.
   `DEC-016`, `DEC-018`, `DEC-013` và ERD/DDD hiện hành.
 - **Menu là feature riêng** (Spec Kit spec tiếp theo); order chỉ đọc menu đã
   published và không tự quản lý/publish menu.
-- Pickup slot/capacity do contract Menu/branch quyết định; order chỉ lưu
-  `pickupSlotStart/End` và validate `start < end`, không tự quản capacity.
+- Pickup slot/capacity do contract Menu/branch quyết định; order chọn
+  `pickupSlotId`, reserve/release qua contract, snapshot `pickupSlotStart/End` và
+  không tự quản capacity.
 - **Payment/refund là feature riêng** (WF-005/WF-006); order không tự implement
   debit/credit/refund obligation/ledger/payment provider mà phụ thuộc contract của
   feature payment/refund.

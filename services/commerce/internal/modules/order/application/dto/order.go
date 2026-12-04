@@ -16,13 +16,12 @@ type CreateOrderItemInput struct {
 
 // CreateOrderInput is the application input for creating an order.
 type CreateOrderInput struct {
-	BranchID        uuid.UUID
-	AccountID       *uuid.UUID
-	ServiceMode     orderconstants.ServiceMode
-	PaymentMethod   orderconstants.PaymentMethod
-	PickupSlotStart *time.Time
-	PickupSlotEnd   *time.Time
-	Items           []CreateOrderItemInput
+	BranchID      uuid.UUID
+	AccountID     *uuid.UUID
+	ServiceMode   orderconstants.ServiceMode
+	PaymentMethod orderconstants.PaymentMethod
+	PickupSlotID  *uuid.UUID
+	Items         []CreateOrderItemInput
 }
 
 // ListOrdersInput is the application input for listing orders.
@@ -46,24 +45,26 @@ type OrderLineOutput struct {
 
 // OrderOutput is the read model for an order.
 type OrderOutput struct {
-	ID                uuid.UUID
-	BranchID          uuid.UUID
-	AccountID         *uuid.UUID
-	ServiceMode       orderconstants.ServiceMode
-	Status            orderconstants.OrderStatus
-	Subtotal          int64
-	Total             int64
-	PickupSlotStart   *time.Time
-	PickupSlotEnd     *time.Time
-	PaymentMethod     *orderconstants.PaymentMethod
-	PaymentReference  *string
-	PaidAt            *time.Time
-	CancelledAt       *time.Time
-	RefundRequestedAt *time.Time
-	RefundedAt        *time.Time
-	Lines             []OrderLineOutput
-	CreatedAt         time.Time
-	UpdatedAt         time.Time
+	ID                  uuid.UUID
+	BranchID            uuid.UUID
+	AccountID           *uuid.UUID
+	ServiceMode         orderconstants.ServiceMode
+	Status              orderconstants.OrderStatus
+	Subtotal            int64
+	Total               int64
+	PickupSlotID        *uuid.UUID
+	PickupSlotStart     *time.Time
+	PickupSlotEnd       *time.Time
+	PickupReservationID *uuid.UUID
+	PaymentMethod       *orderconstants.PaymentMethod
+	PaymentReference    *string
+	PaidAt              *time.Time
+	CancelledAt         *time.Time
+	RefundRequestedAt   *time.Time
+	RefundedAt          *time.Time
+	Lines               []OrderLineOutput
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
 }
 
 // OrderPage is one cursor page of orders.

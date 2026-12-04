@@ -25,8 +25,10 @@
 | `status` | varchar(32) | NOT NULL, index | `PENDING_PAYMENT`, `PAID`, `PREPARING`, `SERVED`, `COMPLETED`, `CANCELLED`, `REFUNDED` |
 | `subtotal` | bigint | NOT NULL, >= 0 | Tổng trước giảm giá (feature này không có voucher) |
 | `total` | bigint | NOT NULL, >= 0 | Số tiền phải trả |
-| `pickup_slot_start` | timestamptz | NULL | Bắt buộc khi `service_mode=PRE_ORDER` |
-| `pickup_slot_end` | timestamptz | NULL | Bắt buộc khi `service_mode=PRE_ORDER` |
+| `pickup_slot_id` | uuid | NULL, index | Slot được chọn; bắt buộc khi `service_mode=PRE_ORDER` |
+| `pickup_reservation_id` | uuid | NULL, index | Reservation do Menu trả về khi reserve |
+| `pickup_slot_start` | timestamptz | NULL | Snapshot từ Menu; bắt buộc khi `PRE_ORDER` |
+| `pickup_slot_end` | timestamptz | NULL | Snapshot từ Menu; bắt buộc khi `PRE_ORDER` |
 | `payment_method` | varchar(16) | NULL | `WALLET`, `DIRECT_QR`, `CASH`; set khi payment được xác nhận |
 | `payment_reference` | varchar(128) | NULL | Tham chiếu payment/cash receipt bên ngoài; không lưu secret |
 | `paid_at` | timestamptz | NULL | Set khi payment được xác nhận |
@@ -91,9 +93,9 @@ chuyển trực tiếp `PENDING_PAYMENT → PREPARING`.
 
 ## 6. Validation rules
 
-- `service_mode=PRE_ORDER` ⇒ `pickup_slot_start < pickup_slot_end`, slot nằm trong
-  giờ mở cửa/những slot được published (do Menu/branch contract cung cấp); order
-  không tự quản capacity hay giữ chỗ slot.
+- `service_mode=PRE_ORDER` ⇒ chọn `pickup_slot_id` published; order reserve qua
+  Menu contract (TTL 15 phút), snapshot `pickup_slot_start/end`, release khi
+  cancel/fail/expire; order không tự quản capacity.
 - `service_mode=WALK_IN` ⇒ `account_id NULL`; Guardian flow ⇒ `account_id NOT NULL`.
 - Order phải có ít nhất một `OrderLine`; quantity > 0.
 - `total = subtotal` trong feature này (không voucher/discount).

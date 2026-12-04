@@ -22,6 +22,7 @@ import (
 type CancelOrderUseCase struct {
 	orders repositories.OrderRepository
 	refund ports.RefundPort
+	menu   ports.MenuReader
 	audit  audit.Recorder
 }
 
@@ -29,9 +30,10 @@ type CancelOrderUseCase struct {
 func NewCancelOrderUseCase(
 	orders repositories.OrderRepository,
 	refund ports.RefundPort,
+	menu ports.MenuReader,
 	recorder audit.Recorder,
 ) *CancelOrderUseCase {
-	return &CancelOrderUseCase{orders: orders, refund: refund, audit: recorder}
+	return &CancelOrderUseCase{orders: orders, refund: refund, menu: menu, audit: recorder}
 }
 
 // Execute applies the cancellation rules and returns the updated order.
@@ -83,6 +85,11 @@ func (uc *CancelOrderUseCase) Execute(ctx context.Context, actor dto.Actor, orde
 	order.CancelledAt = &now
 	if requested, ok := fields["refund_requested_at"].(time.Time); ok {
 		order.RefundRequestedAt = &requested
+	}
+	if order.PickupSlotID != nil {
+		if err := uc.menu.ReleasePickupSlot(ctx, order.ID); err != nil {
+			return nil, err
+		}
 	}
 	if err := recordAudit(ctx, uc.audit, actor.AccountID, "order.cancelled", order.ID.String(), map[string]any{
 		"refundRequested": order.RefundRequestedAt != nil,

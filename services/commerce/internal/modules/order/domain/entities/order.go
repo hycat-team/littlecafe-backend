@@ -25,8 +25,10 @@ type Order struct {
 	Subtotal int64 `gorm:"not null;default:0"`
 	Total    int64 `gorm:"not null;default:0"`
 
-	PickupSlotStart *time.Time `gorm:"type:timestamp with time zone"`
-	PickupSlotEnd   *time.Time `gorm:"type:timestamp with time zone"`
+	PickupSlotID        *uuid.UUID `gorm:"type:uuid;index"`
+	PickupSlotStart     *time.Time `gorm:"type:timestamp with time zone"`
+	PickupSlotEnd       *time.Time `gorm:"type:timestamp with time zone"`
+	PickupReservationID *uuid.UUID `gorm:"type:uuid;index"`
 
 	PaymentMethod    *orderconstants.PaymentMethod `gorm:"type:varchar(16)"`
 	PaymentReference *string                       `gorm:"type:varchar(128)"`

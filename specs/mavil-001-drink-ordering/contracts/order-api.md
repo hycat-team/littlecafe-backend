@@ -61,19 +61,21 @@ Ghi chú:
 
 ### `OrderResponse`
 `id`, `branchId`, `accountId?`, `serviceMode`, `status`, `subtotal`, `total`,
-`pickupSlotStart?`, `pickupSlotEnd?`, `paymentMethod?`, `paymentReference?`,
-`paidAt?`, `cancelledAt?`, `refundRequestedAt?`, `refundedAt?`, `lines[]`,
-`createdAt`, `updatedAt`
+`pickupSlotId?`, `pickupSlotStart?`, `pickupSlotEnd?`, `pickupReservationId?`,
+`paymentMethod?`, `paymentReference?`, `paidAt?`, `cancelledAt?`,
+`refundRequestedAt?`, `refundedAt?`, `lines[]`, `createdAt`, `updatedAt`
 
 ### `OrderPage`
 `allOf CursorPage` với `items: OrderResponse[]`
 
 ### `CreateOrderRequest`
 `branchId`, `serviceMode`, `paymentMethod`
-(`WALLET | DIRECT_QR | CASH`), `pickupSlotStart?`, `pickupSlotEnd?`,
-`items[{menuItemId, quantity}]`
+(`WALLET | DIRECT_QR | CASH`), `pickupSlotId?`, `items[{menuItemId, quantity}]`
 - Không nhận `total`/`unitPrice` từ client; server lấy price snapshot.
-- `PRE_ORDER` bắt buộc pickup slot; `WALK_IN` không dùng operation này.
+- `PRE_ORDER` bắt buộc `pickupSlotId` published; server reserve slot + snapshot
+  start/end từ Menu contract. `WALK_IN` không dùng operation này.
+- Reserve/release capacity là internal Menu contract, không phải HTTP public;
+  release khi cancel/fail/expire.
 
 ### `CreateWalkInOrderRequest`
 `branchId`, `items[{menuItemId, quantity}]`, `paymentMethod?`

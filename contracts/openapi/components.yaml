@@ -560,6 +560,12 @@ components:
                     type: integer
                     format: int64
                     minimum: 0
+                pickupSlotId:
+                    type: string
+                    format: uuid
+                pickupReservationId:
+                    type: string
+                    format: uuid
                 pickupSlotStart:
                     type: string
                     format: date-time
@@ -641,12 +647,9 @@ components:
                     $ref: "#/components/schemas/ServiceMode"
                 paymentMethod:
                     $ref: "#/components/schemas/PaymentMethod"
-                pickupSlotStart:
+                pickupSlotId:
                     type: string
-                    format: date-time
-                pickupSlotEnd:
-                    type: string
-                    format: date-time
+                    format: uuid
                 items:
                     type: array
                     minItems: 1
