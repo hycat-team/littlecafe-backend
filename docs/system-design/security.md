@@ -26,7 +26,8 @@ Tài liệu này mô tả các cơ chế bảo mật đang có trong code và c�
 
 - Sinh 32 byte ngẫu nhiên, encode Base64URL; **chỉ lưu SHA-256 digest** (`services/commerce/internal/modules/identity/infrastructure/security/tokenutils/refresh.go`).
 - Rotation: mỗi lần refresh tạo digest mới và đánh dấu `rotated_at`; dùng lại token đã rotate sẽ thu hồi cả family; logout set `revoked_at` trên `identity.refresh_sessions`.
-- Thu hồi phiên dùng `shared/infrastructure/security/redis_token_blacklist_service.go` (Redis dùng chung): blacklist theo token, theo user, có prefix tuỳ biến; `CheckBlacklist` kiểm tra cả hai.
+- Logout current chỉ thu hồi refresh family; access token hiện tại vẫn dùng được tới hết hạn tự nhiên (tối đa 15 phút). Logout-all, admin revoke sessions, disable/enable, role grant/revoke và password change với `logoutAllDevices=true` bump `token_version`, nên access token cũ bị từ chối.
+- Không dùng per-token blacklist. Auth-state cache được invalidation bằng transactional outbox: mutation ghi outbox record `internal.identity.auth_state.invalidate` trong cùng DB transaction; worker DEL `identity:auth_state:<id>` với retry. Gateway/checker đọc lại DB khi cache miss.
 
 ## 2. Service-to-service (gRPC)
 
@@ -58,7 +59,9 @@ Tài liệu này mô tả các cơ chế bảo mật đang có trong code và c�
 - `traceId` lấy từ `X-Trace-ID` do Nginx sinh (`$request_id`). Gọi trực tiếp service không qua Nginx thì header trống và `traceId` rỗng.
 - Access token ưu tiên `Authorization: Bearer`; fallback cookie `access_token`. Refresh token dùng cookie `refresh_token`; cả hai `HttpOnly`, `Secure`, `SameSite=Lax`.
 - Access-token 401: missing credentials return `WWW-Authenticate: Bearer`; invalid, expired or revoked tokens return `WWW-Authenticate: Bearer error="invalid_token"`. The client refreshes once, retries once, and logs out if refresh fails. It must not refresh on plain `Bearer` or `403`.
-- Auth middleware verify JWT local bằng public key; token version/status check qua Redis `identity:auth_state:<id>`, cache miss gọi gRPC `GetAccountAuthState`; Redis và gRPC cùng lỗi trả `503` fail closed. Commerce dùng Redis + DB fallback.
+- HTTP authentication xảy ra duy nhất ở OpenResty Gateway: verify JWT + Redis `identity:auth_state:<id>`; cache miss gọi `GET /api/v1/internal/identity/auth-state/{accountId}` của Commerce (DB primary + singleflight + validate-after-set). Gateway set `X-User-Id`, `X-User-Roles` (base64 JSON), `X-User-Token`, `X-Gateway-Auth`; service dùng `GatewayIdentityMiddleware`, không verify JWT/Redis.
+- gRPC service-to-service vẫn verify JWT riêng bằng public key; đây là boundary khác, không dùng HTTP middleware.
+- Redis auth-state TTL = refresh token TTL; login/refresh không ghi cache; chỉ ghi khi bump hoặc cache miss. Redis và DB cùng lỗi trả `503` fail closed.
 - CORS allowlist theo `FRONTEND_ORIGINS`, `Access-Control-Allow-Credentials: true`; production không dùng wildcard. Expose `Content-Language`, `X-Trace-ID`, `WWW-Authenticate`, `RateLimit-*`, `Retry-After`, `Deprecation`, `Sunset`, `Location`.
 - Mutation quan trọng yêu cầu `Idempotency-Key` (xem `littlecafe-docs/api/conventions.md` và `design-pattern.md` §17). Thiếu key → `400`; đang xử lý/payload khác → `409`; Redis lỗi → `503` fail closed.
 - Rate limit: shield theo IP dùng Redis token bucket (`RateLimitMiddleware`), quota nghiệp vụ và login/OTP dùng Redis fixed-window (`IRateLimiter`); cả hai fail-open khi Redis lỗi, Nginx `limit_req` là shield ở biên. Response trả `X-RateLimit-Limit/Remaining/Reset`; `429` trả `Retry-After` (giây).

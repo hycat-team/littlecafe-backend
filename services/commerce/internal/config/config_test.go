@@ -157,6 +157,7 @@ func TestLoadCommerceConfigMatchesYAML(t *testing.T) {
 	} {
 		t.Setenv(key, "")
 	}
+	t.Setenv("GATEWAY_INTERNAL_TOKEN", "test-gateway-token")
 	t.Setenv("CONFIG_BASE", filepath.Join(root, "configs", "base.yaml"))
 	t.Setenv("CONFIG_OVERLAY", filepath.Join(root, "configs", "commerce.yaml"))
 

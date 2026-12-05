@@ -1,0 +1,125 @@
+{
+  "source": "contracts/openapi/components.yaml",
+  "default": "required",
+  "operations": [
+    {
+      "method": "GET",
+      "path": "/_internal_auth_state/",
+      "pattern": "^/_internal_auth_state/",
+      "mode": "public",
+      "operationId": "internalAuthState"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/health",
+      "pattern": "^/api/v1/health$",
+      "mode": "public",
+      "operationId": "health"
+    },
+    {
+      "method": "GET",
+      "path": "/docs",
+      "pattern": "^/docs",
+      "mode": "public",
+      "operationId": "docs"
+    },
+    {
+      "method": "POST",
+      "path": "/identity/account-invites/accept",
+      "pattern": "^/api/v1/identity/account-invites/accept$",
+      "mode": "optional",
+      "operationId": "acceptAccountInvite"
+    },
+    {
+      "method": "POST",
+      "path": "/identity/auth/forgot-password",
+      "pattern": "^/api/v1/identity/auth/forgot-password$",
+      "mode": "public",
+      "operationId": "forgotPassword"
+    },
+    {
+      "method": "POST",
+      "path": "/identity/auth/forgot-password/confirm-otp",
+      "pattern": "^/api/v1/identity/auth/forgot-password/confirm-otp$",
+      "mode": "public",
+      "operationId": "confirmForgotPasswordOtp"
+    },
+    {
+      "method": "POST",
+      "path": "/identity/auth/forgot-password/resend-otp",
+      "pattern": "^/api/v1/identity/auth/forgot-password/resend-otp$",
+      "mode": "public",
+      "operationId": "resendForgotPasswordOtp"
+    },
+    {
+      "method": "POST",
+      "path": "/identity/auth/google/exchange",
+      "pattern": "^/api/v1/identity/auth/google/exchange$",
+      "mode": "public",
+      "operationId": "googleExchange"
+    },
+    {
+      "method": "POST",
+      "path": "/identity/auth/login",
+      "pattern": "^/api/v1/identity/auth/login$",
+      "mode": "public",
+      "operationId": "login"
+    },
+    {
+      "method": "POST",
+      "path": "/identity/auth/refresh",
+      "pattern": "^/api/v1/identity/auth/refresh$",
+      "mode": "optional",
+      "operationId": "refreshSession"
+    },
+    {
+      "method": "POST",
+      "path": "/identity/auth/register",
+      "pattern": "^/api/v1/identity/auth/register$",
+      "mode": "public",
+      "operationId": "registerGuardian"
+    },
+    {
+      "method": "POST",
+      "path": "/identity/auth/register/confirm-otp",
+      "pattern": "^/api/v1/identity/auth/register/confirm-otp$",
+      "mode": "public",
+      "operationId": "confirmRegistrationOtp"
+    },
+    {
+      "method": "POST",
+      "path": "/identity/auth/register/resend-otp",
+      "pattern": "^/api/v1/identity/auth/register/resend-otp$",
+      "mode": "public",
+      "operationId": "resendRegistrationOtp"
+    },
+    {
+      "method": "GET",
+      "path": "/identity/auth/registrations/{registrationId}",
+      "pattern": "^/api/v1/identity/auth/registrations/[^/]+$",
+      "mode": "public",
+      "operationId": "getRegistrationStatus"
+    },
+    {
+      "method": "POST",
+      "path": "/identity/auth/reset-password",
+      "pattern": "^/api/v1/identity/auth/reset-password$",
+      "mode": "public",
+      "operationId": "resetPassword"
+    },
+    {
+      "method": "GET",
+      "path": "/identity/branches",
+      "pattern": "^/api/v1/identity/branches$",
+      "mode": "optional",
+      "operationId": "listBranches"
+    },
+    {
+      "method": "GET",
+      "path": "/identity/branches/{branchId}",
+      "pattern": "^/api/v1/identity/branches/[^/]+$",
+      "mode": "public",
+      "operationId": "getBranch"
+    }
+  ]
+}

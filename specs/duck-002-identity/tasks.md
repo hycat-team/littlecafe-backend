@@ -2,6 +2,8 @@
 
 **Feature**: `specs/duck-002-identity`
 
+> Superseded: per-token blacklist tasks T046/T048/T051. Auth-state invalidation now uses a transactional outbox DEL; logout current only revokes the refresh family and the access token may remain valid up to 15 minutes.
+
 **Input**: Design documents from `specs/duck-002-identity/`
 
 **Prerequisites**: `plan.md`, `spec.md`, `research.md`, `data-model.md`, `contracts/`, `quickstart.md`

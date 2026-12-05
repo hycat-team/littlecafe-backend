@@ -16,7 +16,7 @@
 - Khi refresh token bị reuse: revoke toàn bộ refresh family; access token cũ vẫn valid đến hết hạn 15 phút (nếu cần revoke ngay, dùng logout-all).
 - Change-password sai current password trả `400` kèm lỗi field cụ thể.
 - BFF must keep both tokens server-side. The browser/app receives only HttpOnly cookies.
-- Logout revokes the current refresh family and blacklists the current access token.
+- Logout revokes the current refresh family only. The current access token remains valid until its natural expiry (up to 15 minutes); there is no per-token blacklist.
 - Logout-all bumps `token_version`, revokes every refresh session and invalidates every access token.
 - Role/account changes bump `token_version`; clients must refresh once on a 401 `WWW-Authenticate: Bearer error="invalid_token"`.
 - Idempotency-Key is required by the contract for mutations that declare it; reuse with a different payload is `409`.

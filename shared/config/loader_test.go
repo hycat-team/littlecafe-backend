@@ -33,6 +33,8 @@ database:
   timezone: Asia/Ho_Chi_Minh
 jwt:
   algorithm: ES256
+auth:
+  internal_token: test-gateway-token
 outbox:
   batch_size: 100
 rate_limit:

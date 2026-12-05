@@ -248,7 +248,6 @@ No email, OTP, reset token, invite token stored.
 | Google unlink attempts/cooldown | `...:attempts`, `...:cooldown` | 15m/60s | |
 | Auth state cache | `identity:auth_state:<accountId>` | 1h | JSON `{ver,status}` |
 | Guardian invite | `identity:guardian_invite:<sha256(code)>` | 48h | JSON `{childId,createdBy}` |
-| Access-token blacklist | `blacklist:token:<jti>` | until exp | `revoked` |
 
 Không lưu refresh session trong Redis; không lưu OTP/reset token trong Postgres.
 

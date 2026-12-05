@@ -15,7 +15,7 @@ import (
 
 func TestIdentityRoutesMatchOpenAPI(t *testing.T) {
 	engine := gin.New()
-	auth := middleware.NewAuthMiddleware(nil, "", "")
+	auth := middleware.NewGatewayIdentityMiddleware("test-gateway-token")
 	r := NewAuthRouter(handler.NewHandler(nil, nil, nil, nil, nil), auth)
 	r.Register(engine.Group("/api/v1"))
 	session := NewSessionRouter(handler.NewSessionHandler(nil, nil), auth)

@@ -13,6 +13,7 @@ type Config struct {
 	Server      Server       `mapstructure:"server"`
 	Database    Database     `mapstructure:"database"`
 	Jwt         Jwt          `mapstructure:"jwt"`
+	Auth        Auth         `mapstructure:"auth"`
 	Logger      Logger       `mapstructure:"logger"`
 	Startup     Startup      `mapstructure:"startup"`
 	Redis       Redis        `mapstructure:"redis"`
@@ -109,6 +110,12 @@ type Jwt struct {
 	Issuer        string `mapstructure:"issuer"`
 	Audience      string `mapstructure:"audience"`
 	PublicKeyFile string `mapstructure:"public_key_file"`
+}
+
+// Auth holds the shared secret that authenticates identity headers forwarded by
+// the OpenResty gateway. HTTP authentication happens only at the gateway.
+type Auth struct {
+	InternalToken string `mapstructure:"internal_token"`
 }
 
 // Logger holds logging settings.

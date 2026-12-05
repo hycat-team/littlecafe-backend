@@ -13,11 +13,11 @@ import (
 // AdminAccountRouter mounts Admin-only account administration.
 type AdminAccountRouter struct {
 	handler *handler.AdminAccountHandler
-	auth    *middleware.AuthMiddleware
+	auth    middleware.Guard
 }
 
 // NewAdminAccountRouter builds the US7 router.
-func NewAdminAccountRouter(h *handler.AdminAccountHandler, auth *middleware.AuthMiddleware) *AdminAccountRouter {
+func NewAdminAccountRouter(h *handler.AdminAccountHandler, auth middleware.Guard) *AdminAccountRouter {
 	return &AdminAccountRouter{handler: h, auth: auth}
 }
 

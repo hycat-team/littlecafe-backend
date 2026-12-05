@@ -74,7 +74,7 @@ Ngoài CI, layout `go.work` + `go.mod` per module khiến import chéo service t
 
 - `configs/base.yaml` là template chung; mỗi service merge thêm `configs/<service>.yaml`. Hằng số nằm literal trong config; chỉ secret và giá trị đặc thù môi trường mới dùng `${VAR}` qua Viper. `shared/config/validation.go` kiểm tra bắt buộc (port, database, `jwt.algorithm=ES256`, outbox batch size...).
 - **PostgreSQL** (`pgvector/pgvector:pg17`): một instance, 4 database + 4 role tách biệt. `database/init/00-init.sql` chỉ tạo extension (`pgcrypto`, `vector` cho AI) khi volume khởi tạo lần đầu; không tạo bảng.
-- **Redis**: cache, rate limit, cooldown, token blacklist, SSE Pub/Sub; không là nguồn dữ liệu authoritative.
+- **Redis**: cache (gồm `identity:auth_state:<id>` TTL=refresh), rate limit, cooldown, SSE Pub/Sub; không là nguồn dữ liệu authoritative. Auth-state invalidation đi qua transactional outbox (DEL), không dùng per-token blacklist.
 - **RabbitMQ**: event bất đồng bộ theo outbox ([`event-driven-design.md`](event-driven-design.md)).
 - **Cloudinary**: media 2D. **Brevo**: email giao dịch. **payOS**: collection/ payout. **Google OAuth/OIDC**: đăng nhập.
 - AI provider/model/vector store/retrieval policy: **Undecided** (DEC-011, OQ-012); xem [`ai-service.md`](ai-service.md). pgvector extension chỉ là scaffolding, không phải cam kết; không tạo adapter/contract AI.
@@ -98,8 +98,9 @@ Nginx sinh `X-Trace-ID` từ `$request_id` và forward cho mọi location; error
 
 ## 7. Ranh giới và giao tiếp liên service
 
-- **Frontend → Nginx → service**: chỉ HTTP/HTTPS qua Nginx.
-- **Đồng bộ service → service**: gRPC mTLS trong `contracts/`; helper ở `contracts/grpcx` (dial, metadata, mTLS, error bridge). Không đọc bảng của service khác, kể cả cùng PostgreSQL instance. Không dùng HTTP nội bộ.
+- **Frontend → Nginx → service**: chỉ HTTP/HTTPS qua Nginx. OpenResty verify JWT + auth-state; service nhận identity headers qua `GatewayIdentityMiddleware` và không verify token.
+- **Đồng bộ service → service**: gRPC mTLS trong `contracts/`; helper ở `contracts/grpcx` (dial, metadata, mTLS, error bridge). Không đọc bảng của service khác, kể cả cùng PostgreSQL instance. Không dùng HTTP nội bộ giữa service.
+- **Edge auth cache-miss**: gateway → Commerce `GET /api/v1/internal/identity/auth-state/{accountId}` là exception duy nhất; internal-only, service trust; không phải contract service-to-service.
 - **Bất đồng bộ**: RabbitMQ event + transactional outbox; consumer dùng inbox/dedup. Không gọi trực tiếp use case/service implementation của service khác.
 - **Saga**: Commerce sở hữu saga order–wallet (local transaction); Experience sở hữu saga booking/competition và gọi Commerce qua gRPC. Platform tham gia choreography qua event. AI chỉ đọc, không mutation.
 - **Error bridge**: `contracts/grpcx/errors.go` giữ status, message client-facing và `code` qua `google.rpc.ErrorInfo.Reason`; locale lan qua metadata `x-littlecafe-locale` và `ErrorInfo.Metadata` (`messageKey`, `locale`); field errors dự trữ ở `google.rpc.BadRequest.FieldViolations` (details additive).

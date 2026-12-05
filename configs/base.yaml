@@ -26,6 +26,9 @@ jwt:
     audience: littlecafe-api
     public_key_file: ${JWT_PUBLIC_KEY:-}
 
+auth:
+    internal_token: ${GATEWAY_INTERNAL_TOKEN:-}
+
 logger:
     log_level: ${LOG_LEVEL:-debug}
     log_to_file: false

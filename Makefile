@@ -77,7 +77,7 @@ unexport SVC_REQ
 
 .PHONY: help install-tools wire wire-all buf-gen buf-lint openapi-gen openapi-lint \
 	asyncapi-lint openapi-check docs-build docs-preview error-codes-check contract-lint \
-	generate generate-check fmt fmt-check tidy tidy-check vet test test-race test-cover \
+	gateway-policy generate generate-check fmt fmt-check tidy tidy-check vet test test-race test-cover \
 	test-cover-html coverage-check lint check team-check team-list team-test build build-all \
 	run dev clean migrate-status migrate-up migrate-down migrate-create migrate-version \
 	docker-infra-up docker-dev-up docker-dev-stop docker-dev-down docker-prod-up \
@@ -155,7 +155,12 @@ contract-lint: buf-lint openapi-lint asyncapi-lint error-codes-check
 	@echo Contract lint finished.
 
 
-generate: wire-all openapi-gen
+gateway-policy:
+	@echo Generating OpenResty route policy from OpenAPI...
+	@go run ./contracts/cmd/gateway-policy -input contracts/openapi/components.yaml -output deployments/openresty/lua/policy_gen.json
+	@echo Gateway policy generation finished.
+
+generate: wire-all openapi-gen gateway-policy
 
 fmt:
 	@echo Formatting Go source files...
@@ -188,7 +193,7 @@ tidy-check:
 generate-check:
 	@echo Checking generated Wire and OpenAPI sources...
 	@$(MAKE) generate
-	@git diff --exit-code -- contracts/openapi go.work.sum services/commerce/internal/di services/experience/internal/di services/ai/internal/di services/platform/internal/di || \
+	@git diff --exit-code -- contracts/openapi go.work.sum services/commerce/internal/di services/experience/internal/di services/ai/internal/di services/platform/internal/di deployments/openresty/lua/policy_gen.json || \
 		{ echo "Generated files or go.work.sum are stale; run 'make generate' and commit the result."; exit 1; }
 	@echo Generated files are up to date.
 
@@ -342,8 +347,8 @@ docker-dev-down:
 	@docker compose -f deployments/docker-compose.yml --env-file .env down -v
 
 nginx-reload-local:
-	@docker exec nginx-littlecafe-backend-dev nginx -t
-	@docker exec nginx-littlecafe-backend-dev nginx -s reload
+	@docker compose -f deployments/docker-compose.yml --env-file .env exec nginx nginx -t
+	@docker compose -f deployments/docker-compose.yml --env-file .env exec nginx nginx -s reload
 
 docker-prod-up:
 	@docker compose -f deployments/docker-compose.prod.yml --env-file .env.production --env-file .env.deploy up -d

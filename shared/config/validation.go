@@ -15,6 +15,9 @@ func validateConfig(cfg *Config) error {
 	if !validModes[cfg.App.Mode] {
 		return fmt.Errorf("app.mode must be one of http, worker, all (got %q)", cfg.App.Mode)
 	}
+	if strings.TrimSpace(cfg.Auth.InternalToken) == "" {
+		return fmt.Errorf("auth.internal_token is required")
+	}
 	if cfg.Server.Port <= 0 || cfg.Server.Port > 65535 {
 		return fmt.Errorf("server.port must be within 1-65535 (got %d)", cfg.Server.Port)
 	}

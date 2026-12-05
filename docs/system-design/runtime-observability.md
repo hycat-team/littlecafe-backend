@@ -9,7 +9,7 @@
 
 - `make docker-infra-up`: chỉ hạ tầng (Postgres/Redis/RabbitMQ).
 - `make docker-dev-up`: full stack (infra + 4 service + Nginx).
-- Chạy service trên host: `make run svc=<service>`; port HTTP 8101-8104, gRPC 9101-9104 (xem `architecture.md`).
+- Chạy service trên host: `make run svc=<service>`; port HTTP 8101-8104, gRPC 9101-9104 (xem `architecture.md`). Route protected chỉ gọi được qua Nginx vì service không tự verify JWT; dùng `make docker-dev-up` cho luồng end-to-end.
 - Compose nạp env vào container qua `env_file`: dev dùng `.env`, production dùng `.env.production`; key canonical nằm trong `deployments/env/local.env.example` / `deployments/env/production.env.example`.
 - Certificate local nằm ngoài repo (`CERTS_DIR`), mount read-only `/run/littlecafe/certs`; chi tiết `docs/operations/certificates.md`.
 - `APP_MODE=http|worker|all` chọn thành phần chạy trong một binary.

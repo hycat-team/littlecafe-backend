@@ -4,17 +4,19 @@
 - Requirement/workflow: `littlecafe-docs/workflows/account-and-guardian-child.md` (WF-001)
 - Handoff status: **READY_FOR_BACKEND**
 - Canonical contracts: `contracts/proto/identity/v1/identity.proto`, `contracts/asyncapi/asyncapi.yaml`
-- Counts: new RPCs **8** · changed **0** · removed **0** · events **4** · messages **15** · enum values **13** · consumer queues **1**
+- Counts: new RPCs **8** · changed **0** · removed **0** · events **4** · messages **15** · enum values **13** · consumer queues **1** · internal HTTP endpoints **1** · gateway headers **3**
 
 ## 1. Consumers and transport
 
 | Producer | Consumer | Transport | Contract | Sync/async | Boundary |
 |---|---|---|---|---|---|
+| Client/BFF | OpenResty Gateway | HTTPS | public OpenAPI | sync | edge |
+| OpenResty Gateway | Commerce/Identity | HTTP internal + service trust | `GET /api/v1/internal/identity/auth-state/{accountId}` | sync | edge auth cache-miss |
 | Commerce/Identity | Experience, AI, Platform | gRPC mTLS | `contracts/proto/identity/v1/identity.proto` | sync | service-to-service |
 | Commerce/Identity | Platform/Notification | RabbitMQ event | `contracts/asyncapi/asyncapi.yaml` | async | service-to-service |
 | Commerce/Identity | Commerce/Order, Wallet | in-process contract | `presentation/contract/*.go` | sync | module-to-module |
 
-No internal HTTP is used between services.
+Service-to-service reads use gRPC only. The only internal HTTP call is the edge auth-state lookup from OpenResty Gateway to Commerce/Identity (`GET /api/v1/internal/identity/auth-state/{accountId}`) on a Redis cache miss. It is internal-only, protected by the gateway trust policy, and MUST NOT be used by sibling services.
 
 ## 2. gRPC
 
@@ -70,28 +72,101 @@ Business codes use `google.rpc.ErrorInfo.Reason` via `contracts/grpcx/errors.go`
 - Retry: transient failures are requeued; permanent errors and exhausted delivery limits go to `platform.notification.identity.dlq`.
 - Compatibility: all four events are new; additive schema, no removed fields.
 
-## 4. Internal HTTP
+## 4. Gateway identity propagation (HTTP)
 
-N/A. Sibling Commerce modules use the in-process `contract.AccountReader` and `contract.BranchReader`; no HTTP call is added.
+OpenResty Gateway is the only HTTP authentication boundary. It verifies the access token, reads the auth state, and forwards identity headers. Services MUST NOT verify JWT or read the Redis auth state.
 
-## 5. Compatibility and rollout
+| Header | Value | Notes |
+|---|---|---|
+| `X-User-Id` | account UUID | required on authenticated requests |
+| `X-User-Roles` | standard base64 JSON array | full roles array; `branchId` is present for STAFF/MANAGER |
+| `X-User-Token` | raw ES256 access token | only for logout and `x-littlecafe-jwt` forwarding; never log |
+| `X-Gateway-Auth` | gateway internal token | shared secret; reject identity headers without it |
+
+Router usage:
+
+```go
+protected := api.Group("")
+protected.Use(auth.Handle())
+
+optional := api.Group("")
+optional.Use(auth.OptionalHandle())
+```
+
+Handler usage:
+
+```go
+func (h *Handler) GetChild(c *gin.Context) error {
+    guardianID, err := contextutils.GetUserId(c)
+    if err != nil {
+        return err
+    }
+
+    roles, err := contextutils.GetRoles(c)
+    if err != nil {
+        return err
+    }
+    if !contextutils.HasRole(roles, roleslug.Guardian) {
+        return apperror.ErrForbidden()
+    }
+
+    // Branch is request-scoped, set by BranchAuthorize/SetBranchScope.
+    branchID, ok := contextutils.GetBranchId(c)
+    _ = branchID
+    _ = ok
+
+    // Only when calling Identity gRPC on behalf of the user.
+    token, err := contextutils.GetAccessToken(c)
+    if err != nil {
+        return err
+    }
+    ctx := grpcx.ContextWithAppJWT(c.Request.Context(), token)
+    _ = ctx
+    return nil
+}
+```
+
+Rules:
+
+- Do not read `X-User-*` headers directly in handlers; always use `contextutils`.
+- Do not add HTTP JWT verification; only the Commerce gRPC server validates JWTs.
+- Do not forward `X-User-*` as gRPC metadata; forward only the user JWT via `grpcx.ContextWithAppJWT`.
+- `CtxEmail` is empty in HTTP requests; resolve contact data through Identity gRPC.
+- Public routes must not act on identity headers; the gateway strips all client-supplied `X-User-*` headers.
+- Optional routes: an absent token is anonymous; the gateway rejects an invalid token with 401 before the request reaches the service.
+- Missing/invalid trusted headers at the service return 401 as defense-in-depth.
+- Local development runs the same gateway topology through `make docker-dev-up`; there is no service-side JWT fallback.
+
+## 5. Internal HTTP
+
+The only internal HTTP endpoint is the gateway auth-state lookup:
+
+- `GET /api/v1/internal/identity/auth-state/{accountId}`
+- Caller: OpenResty Gateway only.
+- Response: `{"accountId":"...","ver":5,"version":5,"status":"ACTIVE"}`; `404` when the account is gone, `503` when the DB is unavailable.
+- It is an edge cache-miss path, not a service-to-service contract. Sibling Commerce modules still use the in-process `contract.AccountReader` and `contract.BranchReader`.
+
+## 6. Compatibility and rollout
 
 - Proto: all methods and messages are new; no field numbers changed or reserved.
 - Events: new routing keys and one new queue; consumers can deploy before producers because the queue is empty until Identity emits.
 - Rollout: deploy Commerce/Identity with the gRPC service and outbox producers, then Platform/Notification with the consumer. Email can stay disabled (`EMAIL_ENABLED=false`) and notifications become `SKIPPED`.
 - Fallback: if Platform contact lookup fails, the notification row stays retryable; no email is silently dropped.
 
-## 6. Test evidence
+## 7. Test evidence
 
 - `go test ./services/commerce/internal/modules/identity/presentation/grpc/...`: pass.
 - `go test ./services/platform/internal/modules/notification/...`: pass.
 - Integration tests with `TEST_DATABASE_DSN`: identity persistence + gRPC child read, Platform notification repos, all pass.
 - `make check` with `TEST_DATABASE_DSN`: pass, coverage 80.3%.
 
-## 7. Sync checklist
+## 8. Sync checklist
 
 - [x] Every RPC in the canonical proto appears above (count: 8)
 - [x] Every message field and enum value compared with the canonical proto (count: 15 messages, 13 enum values)
 - [x] Every error status/deadline compared with implementation (count: 6 status classes, 2 deadline configs)
 - [x] Every event/routing key/queue/producer-consumer pair compared (count: 4 events, 1 queue)
+- [x] Gateway identity headers + middleware usage documented (count: 4 headers)
+- [x] Internal auth-state endpoint documented as edge-only (count: 1 endpoint)
+- [x] No service-to-service HTTP introduced
 - [x] Every claimed test evidence was run and recorded (count: 4 commands)

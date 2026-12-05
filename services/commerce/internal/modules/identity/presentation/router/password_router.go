@@ -14,11 +14,11 @@ import (
 // PasswordRouter mounts the password-reset and change-password routes.
 type PasswordRouter struct {
 	handler *handler.PasswordHandler
-	auth    *middleware.AuthMiddleware
+	auth    middleware.Guard
 }
 
 // NewPasswordRouter builds the US3 router.
-func NewPasswordRouter(h *handler.PasswordHandler, auth *middleware.AuthMiddleware) *PasswordRouter {
+func NewPasswordRouter(h *handler.PasswordHandler, auth middleware.Guard) *PasswordRouter {
 	return &PasswordRouter{handler: h, auth: auth}
 }
 

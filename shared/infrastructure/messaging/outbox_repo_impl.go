@@ -28,6 +28,12 @@ func (r *OutboxRepositoryImpl) getDB(ctx context.Context) *gorm.DB {
 }
 
 func (r *OutboxRepositoryImpl) Create(ctx context.Context, record *OutboxRecord) error {
+	if record.ID == uuid.Nil {
+		record.ID = uuid.New()
+	}
+	if record.Status == "" {
+		record.Status = OutboxStatusPending
+	}
 	if err := r.getDB(ctx).Create(record).Error; err != nil {
 		return err
 	}

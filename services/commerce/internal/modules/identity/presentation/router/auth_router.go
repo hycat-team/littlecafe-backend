@@ -14,11 +14,11 @@ import (
 // AuthRouter mounts the US1 auth and self-service profile routes.
 type AuthRouter struct {
 	handler *handler.Handler
-	auth    *middleware.AuthMiddleware
+	auth    middleware.Guard
 }
 
 // NewAuthRouter builds the US1 router.
-func NewAuthRouter(h *handler.Handler, auth *middleware.AuthMiddleware) *AuthRouter {
+func NewAuthRouter(h *handler.Handler, auth middleware.Guard) *AuthRouter {
 	return &AuthRouter{handler: h, auth: auth}
 }
 

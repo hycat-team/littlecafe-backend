@@ -19,6 +19,7 @@ func validConfig() *Config {
 			Port: 5432,
 		},
 		Jwt:       Jwt{Algorithm: "ES256"},
+		Auth:      Auth{InternalToken: "test-gateway-token"},
 		Outbox:    OutboxConfig{BatchSize: 10},
 		RateLimit: RateLimit{TokenLimit: 10, TokensPerPeriod: 10, ReplenishmentSeconds: 10},
 	}
@@ -51,6 +52,7 @@ func TestValidateConfigRejectsInvalidValues(t *testing.T) {
 		{"database name", func(c *Config) { c.Database.Name = "" }, "database.name"},
 		{"database port", func(c *Config) { c.Database.Port = 70000 }, "database.port"},
 		{"jwt algorithm", func(c *Config) { c.Jwt.Algorithm = "HS256" }, "jwt.algorithm"},
+		{"auth internal token", func(c *Config) { c.Auth.InternalToken = " " }, "auth.internal_token"},
 		{"jwt key production", func(c *Config) {
 			c.App.Env = "production"
 			c.Jwt.PublicKeyFile = ""

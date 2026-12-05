@@ -137,7 +137,7 @@ POST /api/v1/identity/auth/logout
 POST /api/v1/identity/auth/logout-all
 ```
 
-Expected: 204; old access token rejected (logout blacklist / token version).
+Expected: 204. Logout current only revokes the refresh family; the old access token may remain valid up to its 15-minute expiry. Logout-all bumps `token_version` and rejects the old access token.
 
 ## 7. Scenario 3 — Role, branch, cross-branch
 

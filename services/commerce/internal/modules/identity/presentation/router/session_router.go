@@ -14,11 +14,11 @@ import (
 // SessionRouter mounts refresh/logout/logout-all.
 type SessionRouter struct {
 	handler *handler.SessionHandler
-	auth    *middleware.AuthMiddleware
+	auth    middleware.Guard
 }
 
 // NewSessionRouter builds the US2 router.
-func NewSessionRouter(h *handler.SessionHandler, auth *middleware.AuthMiddleware) *SessionRouter {
+func NewSessionRouter(h *handler.SessionHandler, auth middleware.Guard) *SessionRouter {
 	return &SessionRouter{handler: h, auth: auth}
 }
 

@@ -47,6 +47,7 @@ func (h *InternalAuthStateHandler) Get(c *gin.Context) error {
 	}
 	c.JSON(http.StatusOK, gin.H{
 		"accountId": accountID.String(),
+		"ver":       state.Version,
 		"version":   state.Version,
 		"status":    state.Status,
 	})

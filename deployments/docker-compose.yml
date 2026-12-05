@@ -14,6 +14,7 @@ x-service-common: &service-common
         RABBITMQ_HOST: rabbitmq
         TZ: Asia/Ho_Chi_Minh
         GRPC_MTLS_REQUIRED: "${GRPC_MTLS_REQUIRED:-false}"
+        GATEWAY_INTERNAL_TOKEN: "${GATEWAY_INTERNAL_TOKEN:-}"
     depends_on:
         postgres: {condition: service_healthy}
         redis: {condition: service_healthy}
@@ -154,12 +155,28 @@ services:
             - ${CERTS_DIR}:/run/littlecafe/certs:ro
 
     nginx:
-        image: nginx:alpine
+        image: littlecafe/openresty-auth:local
+        build:
+            context: ..
+            dockerfile: deployments/openresty/Dockerfile
         profiles: ["full"]
         restart: unless-stopped
         ports: ["8080:80"]
+        environment:
+            JWT_PUBLIC_KEY_FILE: /run/littlecafe/certs/jwt-public.pem
+            JWT_ISSUER: littlecafe
+            JWT_AUDIENCE: littlecafe-api
+            REDIS_HOST: redis
+            REDIS_PORT: "6379"
+            REDIS_PASSWORD: "${REDIS_PASSWORD:-}"
+            REDIS_DB: "0"
+            GATEWAY_INTERNAL_TOKEN: "${GATEWAY_INTERNAL_TOKEN:-}"
+            FRONTEND_ORIGINS: "${FRONTEND_ORIGINS:-http://localhost:3000}"
+            TZ: Asia/Ho_Chi_Minh
         volumes:
             - ./nginx/local.conf:/etc/nginx/templates/default.conf.template:ro
+            - ./openresty/auth.conf:/etc/nginx/auth.conf:ro
+            - ${CERTS_DIR}:/run/littlecafe/certs:ro
         depends_on:
             - commerce
             - experience

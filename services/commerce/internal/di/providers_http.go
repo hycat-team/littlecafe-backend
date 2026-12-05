@@ -12,7 +12,6 @@ import (
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/presentation/handler"
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/presentation/locales"
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/presentation/router"
-	sharedauth "github.com/hycat-team/littlecafe-backend/shared/application/auth"
 	"github.com/hycat-team/littlecafe-backend/shared/pkg/logger"
 	"github.com/hycat-team/littlecafe-backend/shared/pkg/utils/jwtutils"
 	"github.com/hycat-team/littlecafe-backend/shared/presentation/middleware"
@@ -33,8 +32,8 @@ var identityHTTPProviderSet = wire.NewSet(
 	newAuthCookieWriter,
 	newIdentityHandler,
 	newSigningPublicKey,
-	newAuthStateChecker,
-	newAuthMiddleware,
+	newGatewayIdentityMiddleware,
+	newAuthGuard,
 	router.NewAuthRouter,
 	newSessionHandler,
 	router.NewSessionRouter,
@@ -118,12 +117,12 @@ func newSigningPublicKey(cfg *commerceconfig.Config) (*ecdsa.PublicKey, error) {
 	return jwtutils.LoadECDSAPublicKey(cfg.Jwt.PublicKeyFile)
 }
 
-func newAuthStateChecker(deps *IdentityDeps) sharedauth.StateChecker {
-	return security.NewAuthStateChecker(deps.AuthState, deps.Accounts)
+func newGatewayIdentityMiddleware(cfg *commerceconfig.Config) *middleware.GatewayIdentityMiddleware {
+	return middleware.NewGatewayIdentityMiddleware(cfg.Auth.InternalToken)
 }
 
-func newAuthMiddleware(cfg *commerceconfig.Config, publicKey *ecdsa.PublicKey, checker sharedauth.StateChecker) *middleware.AuthMiddleware {
-	return middleware.NewAuthMiddlewareWithStateChecker(publicKey, cfg.Jwt.Issuer, cfg.Jwt.Audience, checker)
+func newAuthGuard(gateway *middleware.GatewayIdentityMiddleware) middleware.Guard {
+	return gateway
 }
 
 func newAuthStateProvider(deps *IdentityDeps, log logger.Interface) *security.AuthStateProvider {

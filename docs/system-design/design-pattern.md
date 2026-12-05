@@ -64,23 +64,23 @@ Handler chỉ bind request, gọi use case và ghi response; lỗi trả về ch
 - Success dùng `APIResponse{message,data}` qua `presentation.Success`, `Created`, `Accepted`; dùng `Localized*` hoặc `presentation.Message` với message key.
 - `message` và `data` luôn có trong envelope (trừ `204`); `data` có thể `null`.
 - Delete dùng `presentation.NoContent`; `Location` dùng `CreatedWithLocation`/`AcceptedWithLocation`.
-- Route public và protected đăng ký thành hai group; protected group dùng `AuthMiddleware`.
+- Route public và protected đăng ký thành hai group; protected group dùng `Guard.Handle()`, route optional dùng `Guard.OptionalHandle()`.
 - Mutation quan trọng gắn `IdempotencyMiddleware` sau auth (§8).
 - Message key có thể nằm trong service locale bundle; handler tham chiếu symbol, không hardcode câu client-facing.
 
 ## 4. Auth & authorization
 
-Access token là ES256 JWT. Service verify local bằng public key; không gọi Identity trên mỗi request.
+Access token là ES256 JWT. HTTP authentication xảy ra duy nhất ở OpenResty gateway:
 
-- `Handle()` bắt buộc JWT hợp lệ; `OptionalHandle()` parse nếu có. Cả hai set `CtxUserId`, `CtxRoles`, `CtxBranchId`, `CtxAccessToken`.
-- Verify chữ ký, `iss`, `aud`, `exp`, `type`, `roles`, `ver` bằng `jwtutils.ValidateTokenES256`.
-- Revocation/token version: đọc Redis `identity:auth_state:<accountId>` (`{ver,status}`). Cache miss gọi Identity gRPC `GetAccountAuthState`. Redis và gRPC đều fail → `503` fail closed.
-- Middleware phụ thuộc interface `AuthStateChecker`, không import Identity.
-- Commerce dùng Redis + DB fallback; service khác dùng Redis + gRPC fallback.
+- Gateway verify JWT + Redis `identity:auth_state:<id>`; cache miss gọi `GET /api/v1/internal/identity/auth-state/{accountId}` của Commerce (DB primary + singleflight + validate-after-set).
+- Gateway set `X-User-Id`, `X-User-Roles` (base64 JSON), `X-User-Token`, `X-Gateway-Auth`; xoá mọi header `X-User-*` do client gửi.
+- Service dùng `Guard.Handle()`/`Guard.OptionalHandle()`, không verify JWT/Redis; `CtxAccessToken` lấy từ `X-User-Token`. Thiếu hoặc sai `X-Gateway-Auth` → `401`.
+- gRPC service-to-service vẫn verify JWT riêng bằng public key; đây là boundary khác, không dùng HTTP middleware.
+- Middleware auth phụ thuộc interface `Guard`, không import Identity.
+- Redis auth-state TTL = refresh token TTL; login/refresh không ghi cache; chỉ ghi khi bump hoặc cache miss. Invalidation dùng transactional outbox DEL.
 - 401 challenge:
   - thiếu credential → `WWW-Authenticate: Bearer`;
-  - token invalid/expired/revoked → `WWW-Authenticate: Bearer
-    error="invalid_token"`.
+  - token invalid/expired/revoked → `WWW-Authenticate: Bearer error="invalid_token"`.
 - Client refresh một lần khi gặp `invalid_token`, retry request một lần; refresh fail thì logout. Không refresh khi plain `Bearer` hoặc `403`.
 - Phân quyền dùng `RolesAuthorize` + branch check; RBAC không thay ownership hoặc Guardian-Child.
 - Public key đọc từ file cấu hình; chỉ Commerce giữ private key.

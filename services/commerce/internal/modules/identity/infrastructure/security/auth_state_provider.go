@@ -3,6 +3,7 @@ package security
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/google/uuid"
 	"golang.org/x/sync/singleflight"
@@ -13,6 +14,8 @@ import (
 
 	"go.uber.org/zap"
 )
+
+const authStateCacheTimeout = 250 * time.Millisecond
 
 // ErrAccountNotFound is returned when the authoritative account row is gone.
 var ErrAccountNotFound = errors.New("identity: account not found")
@@ -35,7 +38,7 @@ func NewAuthStateProvider(store ports.AuthStateStore, accounts domainrepositorie
 // Load returns the current {ver,status}. It returns ErrAccountNotFound when
 // the account does not exist.
 func (p *AuthStateProvider) Load(ctx context.Context, accountID uuid.UUID) (*ports.AuthState, error) {
-	state, err := p.store.Get(ctx, accountID)
+	state, err := p.getCached(ctx, accountID)
 	if err == nil {
 		return state, nil
 	}
@@ -46,7 +49,7 @@ func (p *AuthStateProvider) Load(ctx context.Context, accountID uuid.UUID) (*por
 
 	value, err, _ := p.group.Do(accountID.String(), func() (any, error) {
 		// Another request may have populated the cache while this one waited.
-		if cached, getErr := p.store.Get(ctx, accountID); getErr == nil {
+		if cached, getErr := p.getCached(ctx, accountID); getErr == nil {
 			return cached, nil
 		}
 		return p.loadFromDB(ctx, accountID)
@@ -69,7 +72,7 @@ func (p *AuthStateProvider) loadFromDB(ctx context.Context, accountID uuid.UUID)
 	state := &ports.AuthState{Version: account.TokenVersion, Status: account.Status}
 
 	// Best effort: a failed cache write must not reject a valid request.
-	if err := p.store.Set(ctx, accountID, *state); err != nil {
+	if err := p.setCached(ctx, accountID, *state); err != nil {
 		p.logger.Warn("[AuthStateProvider] Failed to cache auth state",
 			zap.String("accountId", accountID.String()), zap.Error(err))
 		return state, nil
@@ -79,17 +82,35 @@ func (p *AuthStateProvider) loadFromDB(ctx context.Context, accountID uuid.UUID)
 	// the SET. If so, remove the value we just wrote and return the fresh row.
 	latest, err := p.accounts.GetByID(ctx, accountID)
 	if err != nil || latest == nil {
-		_ = p.store.Delete(ctx, accountID)
+		_ = p.deleteCached(ctx, accountID)
 		return state, nil
 	}
 	if latest.TokenVersion != state.Version || latest.Status != state.Status {
-		_ = p.store.Delete(ctx, accountID)
+		_ = p.deleteCached(ctx, accountID)
 		return &ports.AuthState{Version: latest.TokenVersion, Status: latest.Status}, nil
 	}
 	return state, nil
 }
 
+func (p *AuthStateProvider) getCached(ctx context.Context, accountID uuid.UUID) (*ports.AuthState, error) {
+	cacheCtx, cancel := context.WithTimeout(ctx, authStateCacheTimeout)
+	defer cancel()
+	return p.store.Get(cacheCtx, accountID)
+}
+
+func (p *AuthStateProvider) setCached(ctx context.Context, accountID uuid.UUID, state ports.AuthState) error {
+	cacheCtx, cancel := context.WithTimeout(ctx, authStateCacheTimeout)
+	defer cancel()
+	return p.store.Set(cacheCtx, accountID, state)
+}
+
+func (p *AuthStateProvider) deleteCached(ctx context.Context, accountID uuid.UUID) error {
+	cacheCtx, cancel := context.WithTimeout(ctx, authStateCacheTimeout)
+	defer cancel()
+	return p.store.Delete(cacheCtx, accountID)
+}
+
 // Delete removes a cache entry. Exposed for the outbox handler.
 func (p *AuthStateProvider) Delete(ctx context.Context, accountID uuid.UUID) error {
-	return p.store.Delete(ctx, accountID)
+	return p.deleteCached(ctx, accountID)
 }

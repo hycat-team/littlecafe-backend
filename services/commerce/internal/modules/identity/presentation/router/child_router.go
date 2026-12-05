@@ -13,11 +13,11 @@ import (
 // ChildRouter mounts child and GuardianLink operations.
 type ChildRouter struct {
 	handler *handler.ChildHandler
-	auth    *middleware.AuthMiddleware
+	auth    middleware.Guard
 }
 
 // NewChildRouter builds the US5 router.
-func NewChildRouter(h *handler.ChildHandler, auth *middleware.AuthMiddleware) *ChildRouter {
+func NewChildRouter(h *handler.ChildHandler, auth middleware.Guard) *ChildRouter {
 	return &ChildRouter{handler: h, auth: auth}
 }
 

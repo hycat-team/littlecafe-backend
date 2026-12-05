@@ -14,11 +14,11 @@ import (
 type RoleBranchRouter struct {
 	roles    *handler.RoleHandler
 	branches *handler.BranchHandler
-	auth     *middleware.AuthMiddleware
+	auth     middleware.Guard
 }
 
 // NewRoleBranchRouter builds the US4 router.
-func NewRoleBranchRouter(roles *handler.RoleHandler, branches *handler.BranchHandler, auth *middleware.AuthMiddleware) *RoleBranchRouter {
+func NewRoleBranchRouter(roles *handler.RoleHandler, branches *handler.BranchHandler, auth middleware.Guard) *RoleBranchRouter {
 	return &RoleBranchRouter{roles: roles, branches: branches, auth: auth}
 }
 

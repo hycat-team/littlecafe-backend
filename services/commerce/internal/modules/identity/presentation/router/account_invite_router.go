@@ -13,11 +13,11 @@ import (
 // AccountInviteRouter mounts Staff/Manager invite operations.
 type AccountInviteRouter struct {
 	handler *handler.AccountInviteHandler
-	auth    *middleware.AuthMiddleware
+	auth    middleware.Guard
 }
 
 // NewAccountInviteRouter builds the US6 router.
-func NewAccountInviteRouter(h *handler.AccountInviteHandler, auth *middleware.AuthMiddleware) *AccountInviteRouter {
+func NewAccountInviteRouter(h *handler.AccountInviteHandler, auth middleware.Guard) *AccountInviteRouter {
 	return &AccountInviteRouter{handler: h, auth: auth}
 }
 

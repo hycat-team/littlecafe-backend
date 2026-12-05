@@ -109,19 +109,15 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 	}
 	authCookieWriter := newAuthCookieWriter(cfg)
 	handler := newIdentityHandler(registerUseCase, loginUseCase, googleUseCase, meUseCase, authCookieWriter)
-	publicKey, err := newSigningPublicKey(cfg)
-	if err != nil {
-		return nil, err
-	}
-	stateChecker := newAuthStateChecker(identityDeps)
-	authMiddleware := newAuthMiddleware(cfg, publicKey, stateChecker)
-	authRouter := router.NewAuthRouter(handler, authMiddleware)
+	gatewayIdentityMiddleware := newGatewayIdentityMiddleware(cfg)
+	guard := newAuthGuard(gatewayIdentityMiddleware)
+	authRouter := router.NewAuthRouter(handler, guard)
 	sessionUseCase, err := newSessionUseCase(cfg, identityDeps)
 	if err != nil {
 		return nil, err
 	}
 	sessionHandler := newSessionHandler(sessionUseCase, authCookieWriter)
-	sessionRouter := router.NewSessionRouter(sessionHandler, authMiddleware)
+	sessionRouter := router.NewSessionRouter(sessionHandler, guard)
 	passwordWriter, err := newPasswordWriter(identityDeps)
 	if err != nil {
 		return nil, err
@@ -135,7 +131,7 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 		return nil, err
 	}
 	passwordHandler := newPasswordHandler(passwordResetUseCase, changePasswordUseCase)
-	passwordRouter := router.NewPasswordRouter(passwordHandler, authMiddleware)
+	passwordRouter := router.NewPasswordRouter(passwordHandler, guard)
 	roleGrantUseCase, err := newRoleGrantUseCase(identityDeps)
 	if err != nil {
 		return nil, err
@@ -146,7 +142,7 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 		return nil, err
 	}
 	branchHandler := newBranchHandler(branchUseCase)
-	roleBranchRouter := router.NewRoleBranchRouter(roleHandler, branchHandler, authMiddleware)
+	roleBranchRouter := router.NewRoleBranchRouter(roleHandler, branchHandler, guard)
 	childUseCase, err := newChildUseCase(identityDeps)
 	if err != nil {
 		return nil, err
@@ -156,24 +152,28 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 		return nil, err
 	}
 	childHandler := newChildHandler(childUseCase, guardianLinkUseCase)
-	childRouter := router.NewChildRouter(childHandler, authMiddleware)
+	childRouter := router.NewChildRouter(childHandler, guard)
 	accountInviteUseCase, err := newAccountInviteUseCase(cfg, identityDeps)
 	if err != nil {
 		return nil, err
 	}
 	accountInviteHandler := newAccountInviteHandler(accountInviteUseCase)
-	accountInviteRouter := router.NewAccountInviteRouter(accountInviteHandler, authMiddleware)
+	accountInviteRouter := router.NewAccountInviteRouter(accountInviteHandler, guard)
 	adminAccountUseCase, err := newAdminAccountUseCase(identityDeps)
 	if err != nil {
 		return nil, err
 	}
 	adminAccountHandler := newAdminAccountHandler(adminAccountUseCase)
-	adminAccountRouter := router.NewAdminAccountRouter(adminAccountHandler, authMiddleware)
+	adminAccountRouter := router.NewAdminAccountRouter(adminAccountHandler, guard)
 	authStateProvider := newAuthStateProvider(identityDeps, log)
 	internalAuthStateHandler := newInternalAuthStateHandler(authStateProvider)
 	internalRouter := router.NewInternalRouter(internalAuthStateHandler)
 	v := newModuleRouters(authRouter, sessionRouter, passwordRouter, roleBranchRouter, childRouter, accountInviteRouter, adminAccountRouter, internalRouter)
 	engine := bootstrap.NewRouter(configConfig, log, v)
+	publicKey, err := newSigningPublicKey(cfg)
+	if err != nil {
+		return nil, err
+	}
 	server, err := newIdentityGRPCServer(cfg, identityDeps, publicKey)
 	if err != nil {
 		return nil, err
