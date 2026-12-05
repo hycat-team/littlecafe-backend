@@ -49,6 +49,24 @@ func (w *AuthCookieWriter) Write(c *gin.Context, token identitydto.TokenResponse
 	c.SetCookie(w.refreshName, token.RefreshToken, token.RefreshTokenExpiresInSeconds, w.refreshPath, w.domain, w.secure, true)
 }
 
+// RefreshToken returns the refresh_token cookie value, or an empty string when
+// the client did not send one.
+func (w *AuthCookieWriter) RefreshToken(c *gin.Context) string {
+	value, err := c.Cookie(w.refreshName)
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(value)
+}
+
+// Clear expires both auth cookies after logout.
+func (w *AuthCookieWriter) Clear(c *gin.Context) {
+	c.SetSameSite(w.sameSite)
+	c.SetCookie(w.accessName, "", -1, "/", w.domain, w.secure, true)
+	c.SetSameSite(w.sameSite)
+	c.SetCookie(w.refreshName, "", -1, w.refreshPath, w.domain, w.secure, true)
+}
+
 func (h *Handler) writeToken(c *gin.Context, token identitydto.TokenResponse, messageKey string) {
 	h.cookies.Write(c, token)
 	presentation.Success(c, presentation.Message(c, messageKey), toOpenAPITokenResponse(token))

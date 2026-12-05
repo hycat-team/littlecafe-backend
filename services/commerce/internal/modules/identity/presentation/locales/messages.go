@@ -37,6 +37,7 @@ const (
 	SuccessRegistrationStatus    = "identity.success.registration_status"
 	SuccessOTPConfirmed          = "identity.success.otp_confirmed"
 	SuccessLogin                 = "identity.success.login"
+	SuccessSessionRefreshed      = "identity.success.session_refreshed"
 	SuccessGoogleLinked          = "identity.success.google_linked"
 	SuccessGoogleUnlinkRequested = "identity.success.google_unlink_requested"
 	SuccessGoogleUnlinked        = "identity.success.google_unlinked"

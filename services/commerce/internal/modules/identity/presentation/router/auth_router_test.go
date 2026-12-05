@@ -15,8 +15,11 @@ import (
 
 func TestIdentityRoutesMatchOpenAPI(t *testing.T) {
 	engine := gin.New()
-	r := NewAuthRouter(handler.NewHandler(nil, nil, nil, nil, nil), middleware.NewAuthMiddleware(nil, "", ""))
+	auth := middleware.NewAuthMiddleware(nil, "", "")
+	r := NewAuthRouter(handler.NewHandler(nil, nil, nil, nil, nil), auth)
 	r.Register(engine.Group("/api/v1"))
+	session := NewSessionRouter(handler.NewSessionHandler(nil, nil), auth)
+	session.Register(engine.Group("/api/v1"))
 
 	got := make(map[string]struct{})
 	for _, route := range engine.Routes() {

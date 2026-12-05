@@ -16,6 +16,7 @@ var identityUseCaseSet = wire.NewSet(
 	newLoginUseCase,
 	newGoogleUseCase,
 	newMeUseCase,
+	newSessionUseCase,
 )
 
 const identityEventProducer = "commerce"
@@ -67,6 +68,20 @@ func newGoogleUseCase(cfg *commerceconfig.Config, deps *IdentityDeps) (*usecase.
 		RedirectURIs:    cfg.Google.RedirectURIAllowlist,
 		OTPPolicy:       identityOTPPolicy(cfg),
 		Producer:        identityEventProducer,
+	})
+}
+
+func newSessionUseCase(cfg *commerceconfig.Config, deps *IdentityDeps) (*usecase.SessionUseCase, error) {
+	return usecase.NewSessionUseCase(usecase.SessionUseCaseDeps{
+		UnitOfWork:      deps.UnitOfWork,
+		Accounts:        deps.Accounts,
+		RoleGrants:      deps.RoleGrants,
+		RefreshSessions: deps.RefreshSessions,
+		AuthState:       deps.AuthState,
+		Tokens:          deps.Tokens,
+		Blacklist:       deps.Blacklist,
+		Audit:           deps.Audit,
+		AccessTokenTTL:  time.Duration(cfg.Identity.AccessTokenTTLSeconds) * time.Second,
 	})
 }
 

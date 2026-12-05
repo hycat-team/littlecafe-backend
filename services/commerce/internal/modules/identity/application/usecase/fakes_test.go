@@ -310,10 +310,11 @@ func sameBranch(a, b *uuid.UUID) bool {
 
 // fakeRefreshSessionRepository is an in-memory RefreshSessionRepository.
 type fakeRefreshSessionRepository struct {
-	byID        map[uuid.UUID]*entities.RefreshSession
-	byDigest    map[string]*entities.RefreshSession
-	uow         *fakeUnitOfWork
-	createdInTx []bool
+	byID           map[uuid.UUID]*entities.RefreshSession
+	byDigest       map[string]*entities.RefreshSession
+	uow            *fakeUnitOfWork
+	createdInTx    []bool
+	rotateOverride *bool
 }
 
 func newFakeRefreshSessionRepository(uow ...*fakeUnitOfWork) *fakeRefreshSessionRepository {
@@ -362,6 +363,15 @@ func (r *fakeRefreshSessionRepository) Create(_ context.Context, session *entiti
 }
 
 func (r *fakeRefreshSessionRepository) Rotate(_ context.Context, id uuid.UUID, rotatedAt time.Time) (bool, error) {
+	if r.rotateOverride != nil {
+		// A lost rotation means another request already rotated the row.
+		if !*r.rotateOverride {
+			if session, ok := r.byID[id]; ok {
+				session.RotatedAt = &rotatedAt
+			}
+		}
+		return *r.rotateOverride, nil
+	}
 	session, ok := r.byID[id]
 	if !ok || !session.IsActive(rotatedAt) {
 		return false, nil
@@ -831,6 +841,7 @@ func (p *fakeOAuthProvider) Exchange(_ context.Context, code string) (ports.OAut
 type fakeTokenService struct {
 	access          *ports.IssuedAccessToken
 	refresh         *ports.IssuedRefreshToken
+	refreshQueue    []*ports.IssuedRefreshToken
 	signErr         error
 	refreshErr      error
 	signCalls       int
@@ -869,7 +880,70 @@ func (s *fakeTokenService) NewRefreshToken() (*ports.IssuedRefreshToken, error) 
 	if s.refreshErr != nil {
 		return nil, s.refreshErr
 	}
+	if len(s.refreshQueue) > 0 {
+		next := s.refreshQueue[0]
+		s.refreshQueue = s.refreshQueue[1:]
+		return next, nil
+	}
 	return s.refresh, nil
+}
+
+// DigestRefreshToken keeps the fake digest deterministic and distinguishable
+// from the stored value so tests can seed a known plain token.
+func (s *fakeTokenService) DigestRefreshToken(token string) string {
+	return token + "-digest"
+}
+
+func (s *fakeTokenService) queueRefresh(tokens ...*ports.IssuedRefreshToken) {
+	s.refreshQueue = append(s.refreshQueue, tokens...)
+}
+
+// fakeAuthStateStore is an in-memory AuthStateStore for logout-all cache
+// invalidation assertions.
+type fakeAuthStateStore struct {
+	states  map[uuid.UUID]ports.AuthState
+	deleted []uuid.UUID
+}
+
+func newFakeAuthStateStore() *fakeAuthStateStore {
+	return &fakeAuthStateStore{states: make(map[uuid.UUID]ports.AuthState)}
+}
+
+func (s *fakeAuthStateStore) Get(_ context.Context, accountID uuid.UUID) (*ports.AuthState, error) {
+	state, ok := s.states[accountID]
+	if !ok {
+		return nil, ports.ErrAuthStateNotFound
+	}
+	return &state, nil
+}
+
+func (s *fakeAuthStateStore) Set(_ context.Context, accountID uuid.UUID, state ports.AuthState) error {
+	s.states[accountID] = state
+	return nil
+}
+
+func (s *fakeAuthStateStore) Delete(_ context.Context, accountID uuid.UUID) error {
+	delete(s.states, accountID)
+	s.deleted = append(s.deleted, accountID)
+	return nil
+}
+
+// fakeTokenBlacklist records access-token revocations and their TTL.
+type fakeTokenBlacklist struct {
+	tokens map[string]time.Duration
+	err    error
+}
+
+func newFakeTokenBlacklist() *fakeTokenBlacklist {
+	return &fakeTokenBlacklist{tokens: make(map[string]time.Duration)}
+}
+
+func (b *fakeTokenBlacklist) BlacklistToken(_ context.Context, token string, expiry time.Duration) error {
+	if b.err != nil {
+		return b.err
+	}
+	b.tokens[token] = expiry
+	return nil
 }
 
 // fakeAuditRecorder records entries and whether they were written inside a

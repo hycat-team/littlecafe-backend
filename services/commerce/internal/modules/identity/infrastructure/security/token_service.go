@@ -123,6 +123,12 @@ func (s *TokenService) NewRefreshToken() (*ports.IssuedRefreshToken, error) {
 	}, nil
 }
 
+// DigestRefreshToken hashes a presented opaque refresh token. Only the digest
+// is ever looked up or stored.
+func (s *TokenService) DigestRefreshToken(token string) string {
+	return tokenutils.Digest(token)
+}
+
 // LoadECDSAPrivateKey reads an EC private key (SEC1 or PKCS#8 PEM) for ES256
 // signing. Only Commerce holds this key.
 func LoadECDSAPrivateKey(path string) (*ecdsa.PrivateKey, error) {

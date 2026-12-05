@@ -34,9 +34,11 @@ type IssuedRefreshToken struct {
 	ExpiresIn time.Duration
 }
 
-// TokenService signs access tokens and generates opaque refresh tokens. It is
-// pure: persistence and rotation belong to the caller's use case.
+// TokenService signs access tokens, generates opaque refresh tokens and hashes
+// a presented refresh token for digest lookup. It is pure: persistence and
+// rotation belong to the caller's use case.
 type TokenService interface {
 	SignAccessToken(input AccessTokenInput) (*IssuedAccessToken, error)
 	NewRefreshToken() (*IssuedRefreshToken, error)
+	DigestRefreshToken(token string) string
 }

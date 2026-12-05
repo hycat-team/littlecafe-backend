@@ -14,8 +14,10 @@ import (
 	identitypersistence "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/infrastructure/persistence"
 	identitysecurity "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/infrastructure/security"
 	appaudit "github.com/hycat-team/littlecafe-backend/shared/application/audit"
+	sharedsecurity "github.com/hycat-team/littlecafe-backend/shared/application/interface/security"
 	sharedrepos "github.com/hycat-team/littlecafe-backend/shared/domain/repositories"
 	sharedcaching "github.com/hycat-team/littlecafe-backend/shared/infrastructure/caching"
+	sharedsecurityinfra "github.com/hycat-team/littlecafe-backend/shared/infrastructure/security"
 )
 
 // IdentityDeps groups the Identity module's persistence, cache, security and
@@ -39,6 +41,7 @@ type IdentityDeps struct {
 	Hasher       ports.PasswordHasher
 	OTPGenerator ports.OTPGenerator
 	OAuth        ports.OAuthProvider
+	Blacklist    sharedsecurity.ITokenBlacklistService
 
 	UnitOfWork sharedrepos.IUnitOfWork
 	Outbox     sharedrepos.OutboxRepository
@@ -66,8 +69,13 @@ var identityAdapterSet = wire.NewSet(
 	newGoogleOAuthProvider,
 	newSigningPrivateKey,
 	newTokenService,
+	newTokenBlacklistService,
 	wire.Struct(new(IdentityDeps), "*"),
 )
+
+func newTokenBlacklistService(cache sharedcaching.ICacheService) sharedsecurity.ITokenBlacklistService {
+	return sharedsecurityinfra.NewRedisTokenBlacklistService(cache)
+}
 
 func newAuthStateStore(cache sharedcaching.ICacheService, cfg *commerceconfig.Config) ports.AuthStateStore {
 	ttl := time.Duration(cfg.Identity.AuthStateCacheTTLSeconds) * time.Second

@@ -59,6 +59,7 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 	passwordHasher := security.NewPasswordHasher()
 	otpGenerator := security.NewOTPGenerator()
 	oAuthProvider := newGoogleOAuthProvider(cfg)
+	iTokenBlacklistService := newTokenBlacklistService(iCacheService)
 	iUnitOfWork := db.NewGormUnitOfWork(gormDB)
 	outboxRepository := messaging.NewOutboxRepository(gormDB)
 	logRecorder := audit.NewLogRecorder(configConfig, log)
@@ -79,6 +80,7 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 		Hasher:            passwordHasher,
 		OTPGenerator:      otpGenerator,
 		OAuth:             oAuthProvider,
+		Blacklist:         iTokenBlacklistService,
 		UnitOfWork:        iUnitOfWork,
 		Outbox:            outboxRepository,
 		Audit:             logRecorder,
@@ -108,7 +110,13 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 	stateChecker := newAuthStateChecker(identityDeps)
 	authMiddleware := newAuthMiddleware(cfg, publicKey, stateChecker)
 	authRouter := router.NewAuthRouter(handler, authMiddleware)
-	v := newModuleRouters(authRouter)
+	sessionUseCase, err := newSessionUseCase(cfg, identityDeps)
+	if err != nil {
+		return nil, err
+	}
+	sessionHandler := newSessionHandler(sessionUseCase, authCookieWriter)
+	sessionRouter := router.NewSessionRouter(sessionHandler, authMiddleware)
+	v := newModuleRouters(authRouter, sessionRouter)
 	engine := bootstrap.NewRouter(configConfig, log, v)
 	v2 := newGRPCRegistrars()
 	server, err := bootstrap.NewGRPCServer(v2)

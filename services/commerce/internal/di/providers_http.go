@@ -34,6 +34,8 @@ var identityHTTPProviderSet = wire.NewSet(
 	newAuthStateChecker,
 	newAuthMiddleware,
 	router.NewAuthRouter,
+	newSessionHandler,
+	router.NewSessionRouter,
 )
 
 func newAuthCookieWriter(cfg *commerceconfig.Config) *handler.AuthCookieWriter {
@@ -51,6 +53,10 @@ func newIdentityHandler(
 ) *handler.Handler {
 	locales.MustRegisterDefault()
 	return handler.NewHandler(register, login, google, me, cookies)
+}
+
+func newSessionHandler(sessions *usecase.SessionUseCase, cookies *handler.AuthCookieWriter) *handler.SessionHandler {
+	return handler.NewSessionHandler(sessions, cookies)
 }
 
 func newSigningPublicKey(cfg *commerceconfig.Config) (*ecdsa.PublicKey, error) {

@@ -11,9 +11,9 @@ import (
 // the shared infrastructure providers.
 func newSharedConfig(cfg *commerceconfig.Config) *sharedconfig.Config { return &cfg.Config }
 
-// newModuleRouters mounts the reviewed US1 Identity routes on the API group.
-func newModuleRouters(identity *router.AuthRouter) []bootstrap.ModuleRouter {
-	return []bootstrap.ModuleRouter{identity}
+// newModuleRouters mounts the reviewed Identity routes on the API group.
+func newModuleRouters(identity *router.AuthRouter, session *router.SessionRouter) []bootstrap.ModuleRouter {
+	return []bootstrap.ModuleRouter{identity, session}
 }
 
 // newModuleWorkers starts empty until an AsyncAPI event contract is approved.

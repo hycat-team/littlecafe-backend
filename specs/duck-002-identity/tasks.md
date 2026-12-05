@@ -111,17 +111,17 @@
 
 ### Tests for User Story 2
 
-- [ ] T046 [US2] Add session use case tests in `services/commerce/internal/modules/identity/application/usecase/session_uc_test.go` covering rotation, reuse-family revoke, logout current vs all, access-token blacklist, token-version bump, disabled account, and no idle timeout
-- [ ] T047 [US2] Add session HTTP tests in `services/commerce/internal/modules/identity/presentation/handler/session_handler_test.go` covering refresh from body and `refresh_token` cookie, invalid/reused token 401, logout 204, logout-all 204, and cleared cookies
+- [x] T046 [US2] Add session use case tests in `services/commerce/internal/modules/identity/application/usecase/session_uc_test.go` covering rotation, reuse-family revoke, logout current vs all, access-token blacklist, token-version bump, disabled account, and no idle timeout
+- [x] T047 [US2] Add session HTTP tests in `services/commerce/internal/modules/identity/presentation/handler/session_handler_test.go` covering refresh from body and `refresh_token` cookie, invalid/reused token 401, logout 204, logout-all 204, and cleared cookies
 
 ### Implementation for User Story 2
 
-- [ ] T048 [US2] Implement refresh/logout/logout-all use cases in `services/commerce/internal/modules/identity/application/usecase/session_uc.go` with 30-day refresh rotation, reuse detection that revokes the family, current-family revoke plus access-token blacklist on logout, token-version bump plus revoke-all on logout-all, and audit for refresh reuse/logout-all
-- [ ] T049 [US2] Implement session handler in `services/commerce/internal/modules/identity/presentation/handler/session_handler.go`
-- [ ] T050 [US2] Add session routes in `services/commerce/internal/modules/identity/presentation/router/session_router.go` and mount the router in `services/commerce/internal/di/app.go`
-- [ ] T051 [US2] Reuse the existing auth-state checker and auth middleware (`services/commerce/internal/modules/identity/infrastructure/security/auth_state_checker.go`, `shared/presentation/middleware/auth.go`); in `session_uc.go` bump `accounts.token_version` and delete `identity:auth_state:<id>` after logout-all, and wire the shared token blacklist into the session use case through `services/commerce/internal/di/providers_adapters.go`
-- [ ] T052 [US2] Add US2 messages/errors in `services/commerce/internal/modules/identity/presentation/locales/vi.json` and `.../locales/en.json`
-- [ ] T053 [US2] Add session integration test in `services/commerce/internal/modules/identity/infrastructure/persistence/session_integration_test.go` for rotation/reuse/revoke
+- [x] T048 [US2] Implement refresh/logout/logout-all use cases in `services/commerce/internal/modules/identity/application/usecase/session_uc.go` with 30-day refresh rotation, reuse detection that revokes the family, current-family revoke plus access-token blacklist on logout, token-version bump plus revoke-all on logout-all, and audit for refresh reuse/logout-all
+- [x] T049 [US2] Implement session handler in `services/commerce/internal/modules/identity/presentation/handler/session_handler.go`
+- [x] T050 [US2] Add session routes in `services/commerce/internal/modules/identity/presentation/router/session_router.go` and mount the router in `services/commerce/internal/di/app.go`
+- [x] T051 [US2] Reuse the existing auth-state checker and auth middleware (`services/commerce/internal/modules/identity/infrastructure/security/auth_state_checker.go`, `shared/presentation/middleware/auth.go`); in `session_uc.go` bump `accounts.token_version` and delete `identity:auth_state:<id>` after logout-all, and wire the shared token blacklist into the session use case through `services/commerce/internal/di/providers_adapters.go`
+- [x] T052 [US2] Add US2 messages/errors in `services/commerce/internal/modules/identity/presentation/locales/vi.json` and `.../locales/en.json`
+- [x] T053 [US2] Add session integration test in `services/commerce/internal/modules/identity/infrastructure/persistence/session_integration_test.go` for rotation/reuse/revoke
 
 **Checkpoint**: Session behavior independent of password reset/invites.
 

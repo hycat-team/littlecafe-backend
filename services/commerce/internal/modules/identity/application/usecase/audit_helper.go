@@ -18,6 +18,8 @@ const (
 	auditActionGoogleLink          = "identity.google.link"
 	auditActionGoogleUnlinkRequest = "identity.google.unlink.request"
 	auditActionGoogleUnlinkConfirm = "identity.google.unlink.confirm"
+	auditActionSessionRefreshReuse = "identity.session.refresh_reuse"
+	auditActionSessionLogoutAll    = "identity.session.logout_all"
 )
 
 // auditHelper writes Identity audit entries. It is transaction-aware through
@@ -75,6 +77,22 @@ func (h *auditHelper) googleUnlinkRequested(ctx context.Context, accountID uuid.
 func (h *auditHelper) googleUnlinkConfirmed(ctx context.Context, accountID uuid.UUID) error {
 	return h.record(ctx, accountID.String(), auditActionGoogleUnlinkConfirm, "account", accountID, map[string]any{
 		"provider": "GOOGLE",
+	})
+}
+
+// refreshReuse records reuse of a rotated refresh token. The family id is the
+// target because the reused row itself is already rotated; no token or digest
+// is written to audit.
+func (h *auditHelper) refreshReuse(ctx context.Context, accountID, familyID uuid.UUID) error {
+	return h.record(ctx, accountID.String(), auditActionSessionRefreshReuse, "session", familyID, map[string]any{
+		"familyId": familyID.String(),
+	})
+}
+
+// logoutAll records a full session revocation with the new token version.
+func (h *auditHelper) logoutAll(ctx context.Context, accountID uuid.UUID, tokenVersion int64) error {
+	return h.record(ctx, accountID.String(), auditActionSessionLogoutAll, "account", accountID, map[string]any{
+		"tokenVersion": tokenVersion,
 	})
 }
 
