@@ -1,9 +1,12 @@
 package handler
 
 import (
+	"github.com/google/uuid"
+
 	"github.com/hycat-team/littlecafe-backend/contracts/openapi"
 
 	identitydto "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/application/dto"
+	"github.com/hycat-team/littlecafe-backend/shared/domain/constants/roleslug"
 )
 
 func registerRequestFromOpenAPI(body openapi.RegisterGuardianJSONRequestBody) identitydto.RegisterRequest {
@@ -83,6 +86,41 @@ func changePasswordRequestFromOpenAPI(body openapi.ChangePasswordJSONRequestBody
 		CurrentPassword:  body.CurrentPassword,
 		NewPassword:      body.NewPassword,
 		LogoutAllDevices: body.LogoutAllDevices != nil && *body.LogoutAllDevices,
+	}
+}
+
+func grantRoleRequestFromOpenAPI(body openapi.GrantRoleJSONRequestBody) identitydto.GrantRoleRequest {
+	var branchID *uuid.UUID
+	if body.BranchId != nil {
+		id := uuid.UUID(*body.BranchId)
+		branchID = &id
+	}
+	return identitydto.GrantRoleRequest{
+		Email:    string(body.Email),
+		Role:     roleslug.RoleSlug(body.Role),
+		BranchID: branchID,
+		Reason:   body.Reason,
+	}
+}
+
+func revokeRoleGrantRequestFromOpenAPI(body openapi.RevokeRoleGrantJSONRequestBody) identitydto.RevokeRoleGrantRequest {
+	return identitydto.RevokeRoleGrantRequest{Reason: body.Reason}
+}
+
+func createBranchRequestFromOpenAPI(body openapi.CreateBranchJSONRequestBody) identitydto.CreateBranchRequest {
+	return identitydto.CreateBranchRequest{
+		Code:    body.Code,
+		Name:    body.Name,
+		Address: body.Address,
+		Phone:   body.Phone,
+	}
+}
+
+func updateBranchRequestFromOpenAPI(body openapi.UpdateBranchJSONRequestBody) identitydto.UpdateBranchRequest {
+	return identitydto.UpdateBranchRequest{
+		Name:    body.Name,
+		Address: body.Address,
+		Phone:   body.Phone,
 	}
 }
 

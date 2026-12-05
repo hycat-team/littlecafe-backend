@@ -159,19 +159,19 @@
 
 ### Tests for User Story 4
 
-- [ ] T062 [US4] Add role/branch use case tests in `services/commerce/internal/modules/identity/application/usecase/role_branch_uc_test.go`
-- [ ] T063 [US4] Add role/branch HTTP tests in `services/commerce/internal/modules/identity/presentation/handler/role_branch_handler_test.go` (same handler package as later stories; not [P] with another handler task)
+- [x] T062 [US4] Add role/branch use case tests in `services/commerce/internal/modules/identity/application/usecase/role_branch_uc_test.go`
+- [x] T063 [US4] Add role/branch HTTP tests in `services/commerce/internal/modules/identity/presentation/handler/role_branch_handler_test.go` (same handler package as later stories; not [P] with another handler task)
 
 ### Implementation for User Story 4
 
-- [ ] T064 [US4] Implement grant/revoke/list role use cases in `services/commerce/internal/modules/identity/application/usecase/role_grant_uc.go` (email target, Manager Staff-only, last Admin, bump version)
-- [ ] T065 [US4] Implement branch create/update/disable/enable/list use cases in `services/commerce/internal/modules/identity/application/usecase/branch_uc.go` (code immutable, status/disabled_at)
-- [ ] T066 [US4] Implement Admin seed CLI in `services/commerce/cmd/seed-admin/main.go` with env-only credentials and idempotent active-Admin guard
-- [ ] T067 [US4] Implement role handler in `services/commerce/internal/modules/identity/presentation/handler/role_handler.go`
-- [ ] T068 [US4] Implement branch handler in `services/commerce/internal/modules/identity/presentation/handler/branch_handler.go`
-- [ ] T069 [US4] Add role/branch routes in `services/commerce/internal/modules/identity/presentation/router/role_branch_router.go`
-- [ ] T070 [US4] Add US4 messages/audit details in `services/commerce/internal/modules/identity/presentation/locales/vi.json`, `.../locales/en.json`, `.../application/usecase/audit_helper.go`
-- [ ] T071 [US4] Add role/branch integration test in `services/commerce/internal/modules/identity/infrastructure/persistence/role_branch_integration_test.go` (UAT-007 evidence)
+- [x] T064 [US4] Implement grant/revoke/list role use cases in `services/commerce/internal/modules/identity/application/usecase/role_grant_uc.go` (email target, Manager Staff-only, last Admin, bump version)
+- [x] T065 [US4] Implement branch create/update/disable/enable/list use cases in `services/commerce/internal/modules/identity/application/usecase/branch_uc.go` (code immutable, status/disabled_at)
+- [x] T066 [US4] Implement Admin seed CLI in `services/commerce/cmd/seed-admin/main.go` with env-only credentials and idempotent active-Admin guard
+- [x] T067 [US4] Implement role handler in `services/commerce/internal/modules/identity/presentation/handler/role_handler.go`
+- [x] T068 [US4] Implement branch handler in `services/commerce/internal/modules/identity/presentation/handler/branch_handler.go`
+- [x] T069 [US4] Add role/branch routes in `services/commerce/internal/modules/identity/presentation/router/role_branch_router.go`
+- [x] T070 [US4] Add US4 messages/audit details in `services/commerce/internal/modules/identity/presentation/locales/vi.json`, `.../locales/en.json`, `.../application/usecase/audit_helper.go`
+- [x] T071 [US4] Add role/branch integration test in `services/commerce/internal/modules/identity/infrastructure/persistence/role_branch_integration_test.go` (UAT-007 evidence)
 
 **Checkpoint**: UAT-007 role/branch paths pass independently.
 

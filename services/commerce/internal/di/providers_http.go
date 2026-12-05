@@ -38,6 +38,9 @@ var identityHTTPProviderSet = wire.NewSet(
 	router.NewSessionRouter,
 	newPasswordHandler,
 	router.NewPasswordRouter,
+	newRoleHandler,
+	newBranchHandler,
+	router.NewRoleBranchRouter,
 )
 
 func newAuthCookieWriter(cfg *commerceconfig.Config) *handler.AuthCookieWriter {
@@ -63,6 +66,14 @@ func newSessionHandler(sessions *usecase.SessionUseCase, cookies *handler.AuthCo
 
 func newPasswordHandler(reset *usecase.PasswordResetUseCase, change *usecase.ChangePasswordUseCase) *handler.PasswordHandler {
 	return handler.NewPasswordHandler(reset, change)
+}
+
+func newRoleHandler(roles *usecase.RoleGrantUseCase) *handler.RoleHandler {
+	return handler.NewRoleHandler(roles)
+}
+
+func newBranchHandler(branches *usecase.BranchUseCase) *handler.BranchHandler {
+	return handler.NewBranchHandler(branches)
 }
 
 func newSigningPublicKey(cfg *commerceconfig.Config) (*ecdsa.PublicKey, error) {

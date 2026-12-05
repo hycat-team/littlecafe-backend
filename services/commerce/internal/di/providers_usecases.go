@@ -20,6 +20,8 @@ var identityUseCaseSet = wire.NewSet(
 	newPasswordWriter,
 	newPasswordResetUseCase,
 	newChangePasswordUseCase,
+	newRoleGrantUseCase,
+	newBranchUseCase,
 )
 
 const identityEventProducer = "commerce"
@@ -118,6 +120,28 @@ func newChangePasswordUseCase(deps *IdentityDeps, writer *usecase.PasswordWriter
 		Accounts:  deps.Accounts,
 		Passwords: deps.Hasher,
 		Writer:    writer,
+	})
+}
+
+func newRoleGrantUseCase(deps *IdentityDeps) (*usecase.RoleGrantUseCase, error) {
+	return usecase.NewRoleGrantUseCase(usecase.RoleGrantUseCaseDeps{
+		UnitOfWork: deps.UnitOfWork,
+		Accounts:   deps.Accounts,
+		RoleGrants: deps.RoleGrants,
+		Branches:   deps.Branches,
+		AuthState:  deps.AuthState,
+		Audit:      deps.Audit,
+	})
+}
+
+func newBranchUseCase(deps *IdentityDeps) (*usecase.BranchUseCase, error) {
+	return usecase.NewBranchUseCase(usecase.BranchUseCaseDeps{
+		UnitOfWork: deps.UnitOfWork,
+		Branches:   deps.Branches,
+		RoleGrants: deps.RoleGrants,
+		Accounts:   deps.Accounts,
+		AuthState:  deps.AuthState,
+		Audit:      deps.Audit,
 	})
 }
 

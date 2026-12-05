@@ -227,6 +227,16 @@ func (r *fakeRoleGrantRepository) ListActiveByAccountIDs(_ context.Context, acco
 	return grants, nil
 }
 
+func (r *fakeRoleGrantRepository) ListActiveByBranch(_ context.Context, branchID uuid.UUID) ([]*entities.RoleGrant, error) {
+	grants := make([]*entities.RoleGrant, 0)
+	for _, grant := range r.grants {
+		if grant.IsActive() && sameBranch(grant.BranchID, &branchID) {
+			grants = append(grants, grant)
+		}
+	}
+	return grants, nil
+}
+
 func (r *fakeRoleGrantRepository) ListByAccount(_ context.Context, accountID uuid.UUID) ([]*entities.RoleGrant, error) {
 	grants := make([]*entities.RoleGrant, 0)
 	for _, grant := range r.grants {

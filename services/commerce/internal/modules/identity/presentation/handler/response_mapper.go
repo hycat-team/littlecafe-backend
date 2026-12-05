@@ -51,6 +51,77 @@ func toOpenAPITokenAccount(value identitydto.TokenAccount) openapi.TokenAccount 
 	}
 }
 
+func toOpenAPIRoleGrant(value identitydto.RoleGrantView) openapi.RoleGrant {
+	var branchID *openapi_types.UUID
+	if value.BranchID != nil {
+		id := openapi_types.UUID(*value.BranchID)
+		branchID = &id
+	}
+	var grantedBy *openapi_types.UUID
+	if value.GrantedBy != nil {
+		id := openapi_types.UUID(*value.GrantedBy)
+		grantedBy = &id
+	}
+	var revokedBy *openapi_types.UUID
+	if value.RevokedBy != nil {
+		id := openapi_types.UUID(*value.RevokedBy)
+		revokedBy = &id
+	}
+	return openapi.RoleGrant{
+		Id:           openapi_types.UUID(value.ID),
+		AccountId:    openapi_types.UUID(value.AccountID),
+		AccountEmail: openapi_types.Email(value.AccountEmail),
+		Role:         openapi.Role(value.Role),
+		BranchId:     branchID,
+		BranchName:   value.BranchName,
+		GrantedBy:    grantedBy,
+		CreatedAt:    value.CreatedAt,
+		RevokedAt:    value.RevokedAt,
+		RevokedBy:    revokedBy,
+		Reason:       value.Reason,
+	}
+}
+
+func toOpenAPIRoleGrantPage(value identitydto.RoleGrantPage) openapi.RoleGrantPage {
+	items := make([]openapi.RoleGrant, 0, len(value.Items))
+	for _, item := range value.Items {
+		items = append(items, toOpenAPIRoleGrant(item))
+	}
+	return openapi.RoleGrantPage{
+		Items:      items,
+		Page:       value.Page,
+		Limit:      value.Limit,
+		TotalItems: value.TotalItems,
+	}
+}
+
+func toOpenAPIBranch(value identitydto.BranchView) openapi.Branch {
+	return openapi.Branch{
+		Id:         openapi_types.UUID(value.ID),
+		Code:       value.Code,
+		Name:       value.Name,
+		Address:    value.Address,
+		Phone:      value.Phone,
+		Status:     openapi.BranchStatus(value.Status),
+		DisabledAt: value.DisabledAt,
+		CreatedAt:  value.CreatedAt,
+		UpdatedAt:  value.UpdatedAt,
+	}
+}
+
+func toOpenAPIBranchPage(value identitydto.BranchPage) openapi.BranchPage {
+	items := make([]openapi.Branch, 0, len(value.Items))
+	for _, item := range value.Items {
+		items = append(items, toOpenAPIBranch(item))
+	}
+	var nextCursor *string
+	if value.NextCursor != "" {
+		cursor := value.NextCursor
+		nextCursor = &cursor
+	}
+	return openapi.BranchPage{Items: items, NextCursor: nextCursor, HasMore: value.HasMore}
+}
+
 func toOpenAPIResetTokenResponse(value identitydto.ResetTokenResponse) openapi.ResetTokenResponse {
 	return openapi.ResetTokenResponse{
 		ResetToken:       value.ResetToken,

@@ -20,6 +20,12 @@ const (
 	auditActionGoogleUnlinkConfirm = "identity.google.unlink.confirm"
 	auditActionSessionRefreshReuse = "identity.session.refresh_reuse"
 	auditActionSessionLogoutAll    = "identity.session.logout_all"
+	auditActionRoleGranted         = "identity.role_grant.create"
+	auditActionRoleRevoked         = "identity.role_grant.revoke"
+	auditActionBranchCreated       = "identity.branch.create"
+	auditActionBranchUpdated       = "identity.branch.update"
+	auditActionBranchDisabled      = "identity.branch.disable"
+	auditActionBranchEnabled       = "identity.branch.enable"
 )
 
 // auditHelper writes Identity audit entries. It is transaction-aware through
@@ -78,6 +84,50 @@ func (h *auditHelper) googleUnlinkConfirmed(ctx context.Context, accountID uuid.
 	return h.record(ctx, accountID.String(), auditActionGoogleUnlinkConfirm, "account", accountID, map[string]any{
 		"provider": "GOOGLE",
 	})
+}
+
+// roleGranted records a direct grant. Account email is never written; IDs and
+// the role/branch pair are enough for the audit trail.
+func (h *auditHelper) roleGranted(ctx context.Context, actorID, accountID, grantID uuid.UUID, role roleslug.RoleSlug, branchID *uuid.UUID) error {
+	detail := map[string]any{"role": string(role), "grantId": grantID.String()}
+	if branchID != nil {
+		detail["branchId"] = branchID.String()
+	}
+	return h.record(ctx, actorID.String(), auditActionRoleGranted, "role_grant", grantID, detail)
+}
+
+// roleRevoked records a revoke. The target is the grant, the actor is the
+// operator, and accountId is included so the affected account is traceable
+// without email.
+func (h *auditHelper) roleRevoked(ctx context.Context, actorID, accountID, grantID uuid.UUID, role roleslug.RoleSlug, branchID *uuid.UUID, reason *string) error {
+	detail := map[string]any{"role": string(role), "accountId": accountID.String()}
+	if branchID != nil {
+		detail["branchId"] = branchID.String()
+	}
+	if reason != nil && *reason != "" {
+		detail["reason"] = *reason
+	}
+	return h.record(ctx, actorID.String(), auditActionRoleRevoked, "role_grant", grantID, detail)
+}
+
+func (h *auditHelper) branchCreated(ctx context.Context, actorID, branchID uuid.UUID, code string) error {
+	return h.record(ctx, actorID.String(), auditActionBranchCreated, "branch", branchID, map[string]any{"code": code})
+}
+
+func (h *auditHelper) branchUpdated(ctx context.Context, actorID, branchID uuid.UUID) error {
+	return h.record(ctx, actorID.String(), auditActionBranchUpdated, "branch", branchID, nil)
+}
+
+func (h *auditHelper) branchDisabled(ctx context.Context, actorID, branchID uuid.UUID, reason *string) error {
+	detail := map[string]any{}
+	if reason != nil && *reason != "" {
+		detail["reason"] = *reason
+	}
+	return h.record(ctx, actorID.String(), auditActionBranchDisabled, "branch", branchID, detail)
+}
+
+func (h *auditHelper) branchEnabled(ctx context.Context, actorID, branchID uuid.UUID) error {
+	return h.record(ctx, actorID.String(), auditActionBranchEnabled, "branch", branchID, nil)
 }
 
 // refreshReuse records reuse of a rotated refresh token. The family id is the
