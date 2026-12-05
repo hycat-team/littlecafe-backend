@@ -4,7 +4,7 @@
 - Requirement/workflow: `littlecafe-docs/workflows/account-and-guardian-child.md` (WF-001)
 - Handoff status: **READY_FOR_FRONTEND**
 - Canonical contract: `contracts/openapi/components.yaml` (+ `contracts/openapi/generated.gen.go`)
-- Counts: new endpoints **46** · changed **0** · removed **0** · client-facing schemas **60** · enums **9**
+- Counts: new endpoints **46** · changed **0** · removed **0** · client-facing schemas **61** · enums **9**
 
 ## 1. Authentication and behavior
 
@@ -102,11 +102,11 @@ Request/response bodies, statuses and error codes are canonical in `contracts/op
 
 N/A to frontend clients. Identity notification events are internal service-to-service AsyncAPI messages; the frontend never consumes them.
 
-## 4. Client-facing schemas (60)
+## 4. Client-facing schemas (61)
 
-All 60 client-facing schemas in `components.yaml` were compared with the generated Go types. The changed/new identity group is:
+All 61 client-facing schemas in `components.yaml` were compared with the generated Go types. The changed/new identity group is:
 
-`RegisterRequest`, `RegisterAccepted`, `RegistrationStatus`, `ConfirmRegistrationOtpRequest`, `ResendRegistrationOtpRequest`, `LoginRequest`, `TokenResponse`, `TokenAccount`, `AccountRole`, `GoogleExchangeRequest`, `GoogleUnlinkConfirmRequest`, `RefreshRequest`, `LogoutRequest`, `ForgotPasswordRequest`, `ConfirmForgotPasswordOtpRequest`, `ResendForgotPasswordOtpRequest`, `ResetPasswordRequest`, `ChangePasswordRequest`, `ResetTokenResponse`, `AccountProfile`, `UpdateProfileRequest`, `AccountSummary`, `AccountDetail`, `AccountPage`, `GrantRoleRequest`, `RevokeRoleGrantRequest`, `RoleGrant`, `RoleGrantPage`, `CreateBranchRequest`, `UpdateBranchRequest`, `DisableBranchRequest`, `Branch`, `BranchPage`, `CreateChildRequest`, `UpdateChildRequest`, `ChildSummary`, `ChildDetail`, `ChildPage`, `GuardianLinkSummary`, `GuardianInvite`, `AcceptGuardianInviteRequest`, `GuardianLink`, `CreateAccountInviteRequest`, `AcceptAccountInviteRequest`, `AccountInvite`, `AccountInvitePage`, `AccountInviteAcceptance`, `CreateGuardianRequest` (register alias), `SuccessResponse`, `ProblemDetails`.
+`RegisterRequest`, `RegisterAccepted`, `RegistrationStatus`, `ConfirmRegistrationOtpRequest`, `ResendRegistrationOtpRequest`, `LoginRequest`, `TokenResponse`, `TokenAccount`, `AccountRole`, `GoogleExchangeRequest`, `GoogleUnlinkConfirmRequest`, `RefreshRequest`, `LogoutRequest`, `ForgotPasswordRequest`, `ConfirmForgotPasswordOtpRequest`, `ResendForgotPasswordOtpRequest`, `ResetPasswordRequest`, `ChangePasswordRequest`, `ResetTokenResponse`, `AccountProfile`, `UpdateProfileRequest`, `AccountSummary`, `AccountDetail`, `AccountPage`, `GrantRoleRequest`, `RevokeRoleGrantRequest`, `RoleGrant`, `RoleGrantPage`, `CreateBranchRequest`, `UpdateBranchRequest`, `DisableBranchRequest`, `Branch`, `BranchPage`, `CreateChildRequest`, `UpdateChildRequest`, `ChildSummary`, `ChildDetail`, `ChildPage`, `GuardianLinkSummary`, `GuardianInvite`, `AcceptGuardianInviteRequest`, `GuardianLink`, `CreateAccountInviteRequest`, `AcceptAccountInviteRequest`, `AccountInvite`, `AccountInvitePage`, `AccountInviteAcceptance`, `SuccessResponse`, `ProblemDetails`.
 
 Fields follow camelCase and nullable/omitempty exactly as generated. The contract is the only source of truth; this list is a review index, not a second schema.
 
@@ -146,7 +146,8 @@ Fields follow camelCase and nullable/omitempty exactly as generated. The contrac
 
 ## 8. Sync checklist
 
-- [x] Every client-facing schema compared (count: 60)
+- [x] Every client-facing schema compared (count: 61)
 - [x] Every enum value compared in both directions (count: 9)
 - [x] Every route compared after normalizing path params (count: 46)
 - [x] Every claimed HTTP status checked against handler behavior (count: 46 routes; shared 200/201/202/204/400/401/403/404/409/410/429)
+
