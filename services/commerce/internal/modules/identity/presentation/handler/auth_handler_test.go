@@ -416,7 +416,7 @@ func TestLoginRejectsInvalidBody(t *testing.T) {
 func TestGoogleExchangeReturnsToken(t *testing.T) {
 	fake := fakeGoogleUseCase{
 		exchangeFn: func(_ context.Context, req identitydto.GoogleExchangeRequest) (*identitydto.TokenResponse, error) {
-			if req.Code != "code" || req.RedirectURI != "http://localhost:3000" {
+			if req.Code != "code" || req.RedirectURI != "http://localhost:3000" || req.CodeVerifier != "code-verifier-0123456789012345678901234567890123456789" {
 				t.Fatalf("request = %+v", req)
 			}
 			token := testTokenResponse()
@@ -427,7 +427,7 @@ func TestGoogleExchangeReturnsToken(t *testing.T) {
 	engine.POST("/api/v1/identity/auth/google/exchange", presentation.WrapHandler(h.GoogleExchange))
 
 	rec := serveJSON(t, engine, http.MethodPost, "/api/v1/identity/auth/google/exchange",
-		`{"code":"code","redirectUri":"http://localhost:3000"}`)
+		`{"code":"code","redirectUri":"http://localhost:3000","codeVerifier":"code-verifier-0123456789012345678901234567890123456789"}`)
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
@@ -452,7 +452,7 @@ func TestLinkGoogleReturnsProfile(t *testing.T) {
 	engine.POST("/api/v1/identity/auth/google/link", withAccount(accountID, presentation.WrapHandler(h.LinkGoogle)))
 
 	rec := serveJSON(t, engine, http.MethodPost, "/api/v1/identity/auth/google/link",
-		`{"code":"code","redirectUri":"http://localhost:3000"}`)
+		`{"code":"code","redirectUri":"http://localhost:3000","codeVerifier":"code-verifier-0123456789012345678901234567890123456789"}`)
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
@@ -563,7 +563,7 @@ func TestAuthHandlersReturnUseCaseErrors(t *testing.T) {
 			},
 		}, nil)
 		engine.POST("/api/v1/identity/auth/google/exchange", presentation.WrapHandler(h.GoogleExchange))
-		rec := serveJSON(t, engine, http.MethodPost, "/api/v1/identity/auth/google/exchange", `{"code":"code","redirectUri":"http://localhost:3000"}`)
+		rec := serveJSON(t, engine, http.MethodPost, "/api/v1/identity/auth/google/exchange", `{"code":"code","redirectUri":"http://localhost:3000","codeVerifier":"code-verifier-0123456789012345678901234567890123456789"}`)
 		if rec.Code != http.StatusServiceUnavailable {
 			t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
 		}
@@ -577,7 +577,7 @@ func TestAuthHandlersReturnUseCaseErrors(t *testing.T) {
 			},
 		}, nil)
 		engine.POST("/api/v1/identity/auth/google/link", withAccount(accountID, presentation.WrapHandler(h.LinkGoogle)))
-		rec := serveJSON(t, engine, http.MethodPost, "/api/v1/identity/auth/google/link", `{"code":"code","redirectUri":"http://localhost:3000"}`)
+		rec := serveJSON(t, engine, http.MethodPost, "/api/v1/identity/auth/google/link", `{"code":"code","redirectUri":"http://localhost:3000","codeVerifier":"code-verifier-0123456789012345678901234567890123456789"}`)
 		if rec.Code != http.StatusForbidden {
 			t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
 		}

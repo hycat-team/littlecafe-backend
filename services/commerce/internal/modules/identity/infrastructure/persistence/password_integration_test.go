@@ -85,8 +85,8 @@ func TestPasswordWriterTransaction(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetByID: %v", err)
 	}
-	if updated.PasswordHash == nil || *updated.PasswordHash != "argon2id-kept" || updated.TokenVersion != account.TokenVersion+1 {
-		t.Fatalf("updated account = hash %v version %d", updated.PasswordHash, updated.TokenVersion)
+	if updated.PasswordHash == nil || *updated.PasswordHash != "argon2id-kept" || updated.TokenVersion != account.TokenVersion {
+		t.Fatalf("logoutAllDevices=false must not bump token_version: hash %v version %d", updated.PasswordHash, updated.TokenVersion)
 	}
 	if _, err := sessions.GetActiveByTokenDigest(ctx, firstToken, time.Now().UTC()); err != nil {
 		t.Fatalf("logoutAllDevices=false must keep the session: %v", err)
@@ -100,5 +100,12 @@ func TestPasswordWriterTransaction(t *testing.T) {
 	}
 	if _, err := sessions.GetActiveByTokenDigest(ctx, second.TokenDigest, time.Now().UTC()); err == nil {
 		t.Fatal("logoutAllDevices=true must revoke every session")
+	}
+	revoked, err := accounts.GetByID(ctx, account.ID)
+	if err != nil {
+		t.Fatalf("GetByID after revoke: %v", err)
+	}
+	if revoked.TokenVersion != account.TokenVersion+1 {
+		t.Fatalf("logoutAllDevices=true token_version = %d, want %d", revoked.TokenVersion, account.TokenVersion+1)
 	}
 }

@@ -176,6 +176,10 @@ if err := uc.uow.Execute(ctx, func(txCtx context.Context) error {
 }
 ```
 
+- Inbox/outbox/UoW là shared: `shared/domain/repositories/uow.go`, `shared/infrastructure/db/uow.go`, `shared/domain/repositories/outbox.go`, `shared/domain/repositories/inbox.go`, `shared/infrastructure/messaging`. Không tạo bản service-local.
+- Consumer transaction: claim inbox + tạo notification trong một `IUnitOfWork.Execute`; gửi email ngoài transaction; ghi delivery outcome + `processed_at` trong transaction thứ hai. Redelivery đã `processed_at` thì ack; claim chưa processed thì retry.
+- Audit `DBRecorder` dùng `getDB(ctx)`/`db.GetTx(ctx)` và nằm trong cùng transaction với business mutation + outbox.
+
 ## 10. Dependency Injection
 
 - `internal/di/wire.go` (build tag `wireinject`) khai báo `InitializeApp`; `wire_gen.go` sinh bởi `make wire` hoặc `make wire-all` và được commit.

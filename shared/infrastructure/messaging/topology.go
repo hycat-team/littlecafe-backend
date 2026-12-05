@@ -1,6 +1,8 @@
 package messaging
 
 import (
+	"time"
+
 	amqp "github.com/rabbitmq/amqp091-go"
 )
 
@@ -15,6 +17,10 @@ const (
 	QueueTypeClassic = "classic"
 	// QueueTypeQuorum is the queue type declared via x-queue-type=quorum.
 	QueueTypeQuorum = "quorum"
+
+	// DLQMessageTTL bounds how long a failed event (which may contain a
+	// short-lived OTP) stays in the dead-letter queue.
+	DLQMessageTTL = 24 * time.Hour
 )
 
 // Binding defines a queue bound to an exchange with routing keys and queue
@@ -66,6 +72,9 @@ var DLQTopology = func() []Binding {
 			Queue:       b.Queue + ".dlq",
 			RoutingKeys: []string{b.Queue + ".dlq"},
 			Exchange:    ExchangeDLXName,
+			Args: amqp.Table{
+				"x-message-ttl": int64(DLQMessageTTL / time.Millisecond),
+			},
 		})
 	}
 	return out

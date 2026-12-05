@@ -13,6 +13,7 @@ x-service-common: &service-common
         REDIS_HOST: redis
         RABBITMQ_HOST: rabbitmq
         TZ: Asia/Ho_Chi_Minh
+        GRPC_MTLS_REQUIRED: "${GRPC_MTLS_REQUIRED:-false}"
     depends_on:
         postgres: {condition: service_healthy}
         redis: {condition: service_healthy}
@@ -81,6 +82,9 @@ services:
             DB_USER: littlecafe_commerce
             DB_PASSWORD: ${COMMERCE_DB_PASSWORD}
             DB_NAME: littlecafe_commerce
+            GRPC_TLS_CA_FILE: "${COMMERCE_GRPC_TLS_CA_FILE:-}"
+            GRPC_TLS_CERT_FILE: "${COMMERCE_GRPC_TLS_CERT_FILE:-}"
+            GRPC_TLS_KEY_FILE: "${COMMERCE_GRPC_TLS_KEY_FILE:-}"
         ports:
             - "8101:8080"
             - "9101:9090"
@@ -97,6 +101,9 @@ services:
             DB_USER: littlecafe_experience
             DB_PASSWORD: ${EXPERIENCE_DB_PASSWORD}
             DB_NAME: littlecafe_experience
+            GRPC_TLS_CA_FILE: "${EXPERIENCE_GRPC_TLS_CA_FILE:-}"
+            GRPC_TLS_CERT_FILE: "${EXPERIENCE_GRPC_TLS_CERT_FILE:-}"
+            GRPC_TLS_KEY_FILE: "${EXPERIENCE_GRPC_TLS_KEY_FILE:-}"
         ports:
             - "8102:8080"
             - "9102:9090"
@@ -113,6 +120,9 @@ services:
             DB_USER: littlecafe_ai
             DB_PASSWORD: ${AI_DB_PASSWORD}
             DB_NAME: littlecafe_ai
+            GRPC_TLS_CA_FILE: "${AI_GRPC_TLS_CA_FILE:-}"
+            GRPC_TLS_CERT_FILE: "${AI_GRPC_TLS_CERT_FILE:-}"
+            GRPC_TLS_KEY_FILE: "${AI_GRPC_TLS_KEY_FILE:-}"
         ports:
             - "8103:8080"
             - "9103:9090"
@@ -129,6 +139,14 @@ services:
             DB_USER: littlecafe_platform
             DB_PASSWORD: ${PLATFORM_DB_PASSWORD}
             DB_NAME: littlecafe_platform
+            GRPC_TLS_CA_FILE: "${PLATFORM_GRPC_TLS_CA_FILE:-}"
+            GRPC_TLS_CERT_FILE: "${PLATFORM_GRPC_TLS_CERT_FILE:-}"
+            GRPC_TLS_KEY_FILE: "${PLATFORM_GRPC_TLS_KEY_FILE:-}"
+            GRPC_CLIENT_TLS_CA_FILE: "${PLATFORM_GRPC_CLIENT_TLS_CA_FILE:-}"
+            GRPC_CLIENT_TLS_CERT_FILE: "${PLATFORM_GRPC_CLIENT_TLS_CERT_FILE:-}"
+            GRPC_CLIENT_TLS_KEY_FILE: "${PLATFORM_GRPC_CLIENT_TLS_KEY_FILE:-}"
+            GRPC_CLIENT_TLS_SERVER_NAME: "${PLATFORM_GRPC_CLIENT_TLS_SERVER_NAME:-commerce}"
+            IDENTITY_GRPC_ADDRESS: commerce:9090
         ports:
             - "8104:8080"
             - "9104:9090"

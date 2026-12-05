@@ -42,6 +42,9 @@ var ProviderSet = wire.NewSet(
 	sse.NewSSEManager,
 	wire.Bind(new(sse.ISSEManager), new(*sse.SSEManager)),
 	infra_media.NewCloudinaryService,
-	infra_audit.NewLogRecorder,
-	wire.Bind(new(app_audit.Recorder), new(*infra_audit.LogRecorder)),
+	infra_audit.NewDBRecorder,
+	wire.Bind(new(app_audit.Recorder), new(*infra_audit.DBRecorder)),
+	messaging.NewInboxRepository,
+	sharedWorker.NewAuditRetentionWorker,
+	wire.Bind(new(app_audit.RetentionStore), new(*infra_audit.DBRecorder)),
 )

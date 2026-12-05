@@ -351,7 +351,7 @@ func TestIdentityRepositoryInvariants(t *testing.T) {
 		if err != nil || version != 1 {
 			t.Fatalf("IncrementTokenVersion = %d/%v, want 1", version, err)
 		}
-		version, err = accounts.UpdatePassword(ctx, account.ID, "new-password-hash")
+		version, err = accounts.UpdatePassword(ctx, account.ID, "new-password-hash", true)
 		if err != nil || version != 2 {
 			t.Fatalf("UpdatePassword version = %d/%v, want 2", version, err)
 		}

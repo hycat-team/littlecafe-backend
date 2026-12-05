@@ -6,6 +6,7 @@ import (
 	identitygrpc "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/presentation/grpc"
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/presentation/router"
 	sharedconfig "github.com/hycat-team/littlecafe-backend/shared/config"
+	sharedworker "github.com/hycat-team/littlecafe-backend/shared/presentation/worker"
 )
 
 // newSharedConfig projects the Identity config onto the shared sections used by
@@ -17,8 +18,10 @@ func newModuleRouters(identity *router.AuthRouter, session *router.SessionRouter
 	return []bootstrap.ModuleRouter{identity, session, password, roleBranch, child, accountInvite, adminAccount}
 }
 
-// newModuleWorkers starts empty until an AsyncAPI event contract is approved.
-func newModuleWorkers() []bootstrap.ModuleWorker { return nil }
+// newModuleWorkers starts the shared audit retention worker.
+func newModuleWorkers(retention *sharedworker.AuditRetentionWorker) []bootstrap.ModuleWorker {
+	return []bootstrap.ModuleWorker{retention}
+}
 
 // newGRPCRegistrars publishes the Identity read contract over gRPC.
 func newGRPCRegistrars(identity *identitygrpc.Server) []bootstrap.GRPCServerRegistrar {

@@ -122,7 +122,7 @@ func seedAdmin(ctx context.Context, deps seedDeps, email, password, displayName 
 			}
 		}
 		if setPassword {
-			if _, updateErr := deps.Accounts.UpdatePassword(txCtx, account.ID, passwordHash); updateErr != nil {
+			if _, updateErr := deps.Accounts.UpdatePassword(txCtx, account.ID, passwordHash, true); updateErr != nil {
 				return updateErr
 			}
 		}

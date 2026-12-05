@@ -12,11 +12,13 @@ import (
 
 	platformconfig "github.com/hycat-team/littlecafe-backend/services/platform/internal/config"
 	"github.com/hycat-team/littlecafe-backend/services/platform/internal/modules/notification/application/ports"
+	"github.com/hycat-team/littlecafe-backend/services/platform/internal/modules/notification/application/templates"
 	emailuc "github.com/hycat-team/littlecafe-backend/services/platform/internal/modules/notification/application/usecase/email"
 	"github.com/hycat-team/littlecafe-backend/services/platform/internal/modules/notification/domain/constants"
 	"github.com/hycat-team/littlecafe-backend/services/platform/internal/modules/notification/domain/entities"
 	"github.com/hycat-team/littlecafe-backend/services/platform/internal/modules/notification/domain/repositories"
 	"github.com/hycat-team/littlecafe-backend/shared/application/event"
+	sharedrepos "github.com/hycat-team/littlecafe-backend/shared/domain/repositories"
 )
 
 type fakeNotifications struct {
@@ -77,6 +79,12 @@ func (f fakeContacts) GetAccountInviteContact(context.Context, uuid.UUID) (strin
 func (f fakeContacts) GetRegistrationContact(context.Context, uuid.UUID) (string, error) {
 	return f.email, f.err
 }
+func (f fakeContacts) GetAccountDisplayName(context.Context, uuid.UUID) (string, error) {
+	return "E2E Admin", f.err
+}
+func (f fakeContacts) GetBranchName(context.Context, uuid.UUID) (string, error) {
+	return "E2E Branch A", f.err
+}
 
 type fakeSender struct {
 	sent []ports.EmailMessage
@@ -91,6 +99,43 @@ func (f *fakeSender) Send(_ context.Context, message ports.EmailMessage) error {
 type fakeConsumer struct{}
 
 func (fakeConsumer) RegisterTypedHandler(string, func(context.Context, event.Message) error, event.ConsumerOpts) error {
+	return nil
+}
+
+type fakeUnitOfWork struct{}
+
+func (fakeUnitOfWork) Execute(ctx context.Context, fn func(context.Context) error) error {
+	return fn(ctx)
+}
+
+type fakeInbox struct {
+	messages map[uuid.UUID]*sharedrepos.InboxMessage
+}
+
+func newFakeInbox() *fakeInbox {
+	return &fakeInbox{messages: make(map[uuid.UUID]*sharedrepos.InboxMessage)}
+}
+
+func (f *fakeInbox) Claim(_ context.Context, consumer string, messageID uuid.UUID) (bool, error) {
+	if _, ok := f.messages[messageID]; ok {
+		return false, nil
+	}
+	f.messages[messageID] = &sharedrepos.InboxMessage{Consumer: consumer, MessageID: messageID}
+	return true, nil
+}
+
+func (f *fakeInbox) Get(_ context.Context, _ string, messageID uuid.UUID) (*sharedrepos.InboxMessage, error) {
+	message, ok := f.messages[messageID]
+	if !ok {
+		return nil, errors.New("inbox not found")
+	}
+	return message, nil
+}
+
+func (f *fakeInbox) MarkProcessed(_ context.Context, _ string, messageID uuid.UUID, at time.Time) error {
+	if message, ok := f.messages[messageID]; ok {
+		message.ProcessedAt = &at
+	}
 	return nil
 }
 
@@ -113,7 +158,7 @@ func testWorker(t *testing.T, enabled bool, contacts fakeContacts, sender *fakeS
 	if err != nil {
 		t.Fatalf("NewSendNotificationUseCase: %v", err)
 	}
-	w, err := NewIdentityNotificationWorker(cfg, nil, fakeConsumer{}, notifications, contacts, send)
+	w, err := NewIdentityNotificationWorker(cfg, nil, fakeConsumer{}, notifications, contacts, send, fakeUnitOfWork{}, newFakeInbox())
 	if err != nil {
 		t.Fatalf("NewIdentityNotificationWorker: %v", err)
 	}
@@ -167,6 +212,91 @@ func TestWorkerSendsRegistrationOTP(t *testing.T) {
 	}
 }
 
+func TestWorkerName(t *testing.T) {
+	w, _, _ := testWorker(t, true, fakeContacts{email: "guardian@example.com"}, &fakeSender{})
+	if w.Name() != "identity-notification" {
+		t.Fatalf("Name = %q", w.Name())
+	}
+}
+
+func TestWorkerDuplicateEventDoesNotSendAgain(t *testing.T) {
+	sender := &fakeSender{}
+	w, _, _ := testWorker(t, true, fakeContacts{email: "guardian@example.com"}, sender)
+	registrationID := uuid.New()
+	body := otpEnvelope(t, eventRegistrationOTP, nil, &registrationID, "123456")
+	if err := w.handle(context.Background(), event.Message{Body: body}); err != nil {
+		t.Fatalf("first handle: %v", err)
+	}
+	if err := w.handle(context.Background(), event.Message{Body: body}); err != nil {
+		t.Fatalf("duplicate handle: %v", err)
+	}
+	if len(sender.sent) != 1 {
+		t.Fatalf("duplicate event sent %d emails, want 1", len(sender.sent))
+	}
+}
+
+func TestWorkerClaimedByCrashedDeliveryRetriesSend(t *testing.T) {
+	sender := &fakeSender{}
+	w, _, _ := testWorker(t, true, fakeContacts{email: "guardian@example.com"}, sender)
+	registrationID := uuid.New()
+	body := otpEnvelope(t, eventRegistrationOTP, nil, &registrationID, "654321")
+
+	var envelope struct {
+		MessageID uuid.UUID `json:"messageId"`
+	}
+	if err := json.Unmarshal(body, &envelope); err != nil {
+		t.Fatalf("unmarshal envelope: %v", err)
+	}
+	notifications := w.notifications.(*fakeNotifications)
+	inbox := w.inbox.(*fakeInbox)
+	inbox.messages[envelope.MessageID] = &sharedrepos.InboxMessage{
+		Consumer:  w.cfg.Notification.IdentityQueue,
+		MessageID: envelope.MessageID,
+	}
+	late, err := entities.NewNotification(envelope.MessageID, templates.RegistrationOtp, constants.LocaleVI, &registrationID, nil, nil)
+	if err != nil {
+		t.Fatalf("NewNotification: %v", err)
+	}
+	// Simulate the first lookup racing before the owning transaction commits.
+	w.notifications = &lateNotificationStore{
+		notification: late,
+		fallback:     notifications,
+	}
+
+	if err := w.handle(context.Background(), event.Message{Body: body}); err != nil {
+		t.Fatalf("handle: %v", err)
+	}
+	if len(sender.sent) != 1 {
+		t.Fatalf("sent = %d, want 1", len(sender.sent))
+	}
+}
+
+type lateNotificationStore struct {
+	lookups      int
+	notification *entities.Notification
+	fallback     *fakeNotifications
+}
+
+func (f *lateNotificationStore) GetByID(ctx context.Context, id uuid.UUID) (*entities.Notification, error) {
+	return f.fallback.GetByID(ctx, id)
+}
+func (f *lateNotificationStore) GetByMessageID(context.Context, uuid.UUID) (*entities.Notification, error) {
+	f.lookups++
+	if f.lookups == 1 {
+		return nil, nil
+	}
+	return f.notification, nil
+}
+func (f *lateNotificationStore) Create(ctx context.Context, notification *entities.Notification) error {
+	return f.fallback.Create(ctx, notification)
+}
+func (f *lateNotificationStore) UpdateStatus(ctx context.Context, id uuid.UUID, status constants.Status, attempts int, sentAt *time.Time, lastError *string) error {
+	return f.fallback.UpdateStatus(ctx, id, status, attempts, sentAt, lastError)
+}
+func (f *lateNotificationStore) List(ctx context.Context, filter repositories.NotificationFilter, limit int) ([]*entities.Notification, error) {
+	return f.fallback.List(ctx, filter, limit)
+}
+
 func TestWorkerSendsInviteURL(t *testing.T) {
 	sender := &fakeSender{}
 	w, _, _ := testWorker(t, true, fakeContacts{email: "invitee@example.com"}, sender)
@@ -175,6 +305,9 @@ func TestWorkerSendsInviteURL(t *testing.T) {
 		"inviteId":  inviteID.String(),
 		"token":     "invite-token",
 		"expiresAt": time.Now().Add(72 * time.Hour),
+		"role":      "MANAGER",
+		"branchId":  uuid.New().String(),
+		"invitedBy": uuid.New().String(),
 	})
 	body, _ := json.Marshal(map[string]any{
 		"messageId": uuid.New().String(),
@@ -187,6 +320,9 @@ func TestWorkerSendsInviteURL(t *testing.T) {
 	}
 	if len(sender.sent) != 1 || !strings.Contains(sender.sent[0].HTMLBody, "https://web.test/accept?token=invite-token") {
 		t.Fatalf("sent = %+v", sender.sent)
+	}
+	if !strings.Contains(sender.sent[0].HTMLBody, "E2E Admin") || !strings.Contains(sender.sent[0].HTMLBody, "MANAGER") || !strings.Contains(sender.sent[0].HTMLBody, "E2E Branch A") {
+		t.Fatalf("invite email missing role/branch/inviter: %+v", sender.sent[0])
 	}
 }
 

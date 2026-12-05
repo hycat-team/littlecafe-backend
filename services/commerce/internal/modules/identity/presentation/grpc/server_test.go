@@ -28,6 +28,8 @@ type fakeLinkRepo struct {
 	active bool
 }
 
+func allowAllServices(context.Context, ...string) error { return nil }
+
 func (f *fakeLinkRepo) GetByID(context.Context, uuid.UUID) (*entities.GuardianLink, error) {
 	return nil, nil
 }
@@ -83,6 +85,7 @@ func TestGetChildProfileRequiresJWTAndActiveLink(t *testing.T) {
 		publicKey: &key.PublicKey,
 		issuer:    jwtutils.DefaultIssuer,
 		audience:  jwtutils.DefaultAudience,
+		authorize: allowAllServices,
 	}
 
 	req := &identityv1.GetChildProfileRequest{ChildId: childID.String()}

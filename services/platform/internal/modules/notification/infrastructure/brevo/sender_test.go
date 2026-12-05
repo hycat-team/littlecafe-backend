@@ -64,11 +64,11 @@ func TestSendSuccess(t *testing.T) {
 		return &http.Response{StatusCode: http.StatusAccepted, Body: io.NopCloser(bytes.NewBuffer(nil)), Header: make(http.Header)}, nil
 	})}
 
-	err := sender.Send(context.Background(), ports.EmailMessage{To: []string{"a@example.com", "b@example.com"}, Subject: "s", HTMLBody: "<p>x</p>"})
+	err := sender.Send(context.Background(), ports.EmailMessage{To: []string{"a@example.com", "b@example.com"}, Subject: "s", HTMLBody: "<p>x</p>", TextBody: "x"})
 	if err != nil {
 		t.Fatalf("Send: %v", err)
 	}
-	for _, want := range []string{`"subject":"s"`, `"htmlContent":"\u003cp\u003ex\u003c/p\u003e"`, `"email":"a@example.com"`, `"email":"b@example.com"`} {
+	for _, want := range []string{`"subject":"s"`, `"htmlContent":"\u003cp\u003ex\u003c/p\u003e"`, `"textContent":"x"`, `"email":"a@example.com"`, `"email":"b@example.com"`} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("body = %q, missing %q", body, want)
 		}

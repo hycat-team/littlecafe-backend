@@ -133,13 +133,15 @@ func (r *fakeAccountRepository) UpdateProfile(_ context.Context, id uuid.UUID, d
 	return nil
 }
 
-func (r *fakeAccountRepository) UpdatePassword(_ context.Context, id uuid.UUID, passwordHash string) (int64, error) {
+func (r *fakeAccountRepository) UpdatePassword(_ context.Context, id uuid.UUID, passwordHash string, bumpTokenVersion bool) (int64, error) {
 	account, ok := r.byID[id]
 	if !ok {
 		return 0, errFakeNotFound
 	}
 	account.PasswordHash = &passwordHash
-	account.TokenVersion++
+	if bumpTokenVersion {
+		account.TokenVersion++
+	}
 	return account.TokenVersion, nil
 }
 
@@ -1164,19 +1166,23 @@ func (g *fakeOTPGenerator) Generate(length int) (string, error) {
 // fakeOAuthProvider returns the queued Google identity and records the code it
 // received. It never performs network I/O.
 type fakeOAuthProvider struct {
-	identity ports.OAuthIdentity
-	err      error
-	calls    int
-	lastCode string
+	identity         ports.OAuthIdentity
+	err              error
+	calls            int
+	lastCode         string
+	lastRedirectURI  string
+	lastCodeVerifier string
 }
 
 func (p *fakeOAuthProvider) AuthURL(state string) string {
 	return "https://accounts.google.com/o/oauth2/auth?state=" + state
 }
 
-func (p *fakeOAuthProvider) Exchange(_ context.Context, code string) (ports.OAuthIdentity, error) {
+func (p *fakeOAuthProvider) Exchange(_ context.Context, code string, redirectURI string, codeVerifier string) (ports.OAuthIdentity, error) {
 	p.calls++
 	p.lastCode = code
+	p.lastRedirectURI = redirectURI
+	p.lastCodeVerifier = codeVerifier
 	if p.err != nil {
 		return ports.OAuthIdentity{}, p.err
 	}

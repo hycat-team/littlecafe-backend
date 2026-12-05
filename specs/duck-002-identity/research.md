@@ -64,7 +64,7 @@
 
 ## 5. Google OAuth với BFF
 
-**Decision**: BFF quản lý OAuth state/PKCE và redirect; backend expose `POST /identity/auth/google/exchange` nhận `code` + `redirectUri`, exchange và trả token. Backend validate `redirectUri` theo allowlist.
+**Decision**: BFF quản lý OAuth state/PKCE và redirect; backend expose `POST /identity/auth/google/exchange` nhận `code` + `redirectUri` + `codeVerifier`, exchange và trả token. Backend validate `redirectUri` theo allowlist và dùng đúng redirect URI đó cho token exchange.
 
 - Google verified email → tạo account `ACTIVE` + `GUARDIAN`, bỏ OTP.
 - Google gặp pending registration cùng email → hủy pending, tạo account Google (không dùng password pending).

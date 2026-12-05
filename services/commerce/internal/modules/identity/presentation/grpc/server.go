@@ -31,6 +31,7 @@ type ServerDeps struct {
 	Invites       repositories.AccountInviteRepository
 	Registrations ports.RegistrationStore
 	PublicKey     *ecdsa.PublicKey
+	Authorize     func(context.Context, ...string) error
 	Issuer        string
 	Audience      string
 }
@@ -46,6 +47,7 @@ type Server struct {
 	invites       repositories.AccountInviteRepository
 	registrations ports.RegistrationStore
 	publicKey     *ecdsa.PublicKey
+	authorize     func(context.Context, ...string) error
 	issuer        string
 	audience      string
 }
@@ -76,6 +78,10 @@ func NewServer(deps ServerDeps) (*Server, error) {
 	if audience == "" {
 		audience = jwtutils.DefaultAudience
 	}
+	authorize := deps.Authorize
+	if authorize == nil {
+		authorize = grpcx.RequireService
+	}
 	return &Server{
 		accounts:      deps.Accounts,
 		branches:      deps.Branches,
@@ -84,6 +90,7 @@ func NewServer(deps ServerDeps) (*Server, error) {
 		invites:       deps.Invites,
 		registrations: deps.Registrations,
 		publicKey:     deps.PublicKey,
+		authorize:     authorize,
 		issuer:        issuer,
 		audience:      audience,
 	}, nil
@@ -95,7 +102,10 @@ func (s *Server) RegisterGRPC(server *grpc.Server) {
 }
 
 // GetAccount returns the minimal account summary.
-func (s *Server) GetAccount(_ context.Context, req *identityv1.GetAccountRequest) (*identityv1.AccountSummary, error) {
+func (s *Server) GetAccount(ctx context.Context, req *identityv1.GetAccountRequest) (*identityv1.AccountSummary, error) {
+	if err := s.authorizeService(ctx, "commerce", "experience", "ai", "platform"); err != nil {
+		return nil, err
+	}
 	accountID, err := uuid.Parse(strings.TrimSpace(req.GetAccountId()))
 	if err != nil {
 		return nil, status.Error(codes.InvalidArgument, "account_id must be a UUID")
@@ -111,7 +121,10 @@ func (s *Server) GetAccount(_ context.Context, req *identityv1.GetAccountRequest
 }
 
 // GetBranch returns the branch summary.
-func (s *Server) GetBranch(_ context.Context, req *identityv1.GetBranchRequest) (*identityv1.BranchSummary, error) {
+func (s *Server) GetBranch(ctx context.Context, req *identityv1.GetBranchRequest) (*identityv1.BranchSummary, error) {
+	if err := s.authorizeService(ctx, "commerce", "experience", "ai", "platform"); err != nil {
+		return nil, err
+	}
 	branchID, err := uuid.Parse(strings.TrimSpace(req.GetBranchId()))
 	if err != nil {
 		return nil, status.Error(codes.InvalidArgument, "branch_id must be a UUID")
@@ -127,7 +140,10 @@ func (s *Server) GetBranch(_ context.Context, req *identityv1.GetBranchRequest) 
 }
 
 // CheckGuardianLink reports whether the guardian has an active link.
-func (s *Server) CheckGuardianLink(_ context.Context, req *identityv1.CheckGuardianLinkRequest) (*identityv1.CheckGuardianLinkResponse, error) {
+func (s *Server) CheckGuardianLink(ctx context.Context, req *identityv1.CheckGuardianLinkRequest) (*identityv1.CheckGuardianLinkResponse, error) {
+	if err := s.authorizeService(ctx, "commerce", "experience", "ai", "platform"); err != nil {
+		return nil, err
+	}
 	guardianID, err := uuid.Parse(strings.TrimSpace(req.GetGuardianId()))
 	if err != nil {
 		return nil, status.Error(codes.InvalidArgument, "guardian_id must be a UUID")
@@ -146,6 +162,9 @@ func (s *Server) CheckGuardianLink(_ context.Context, req *identityv1.CheckGuard
 // GetChildProfile requires a user JWT and an active GuardianLink for that
 // subject. Missing or invalid identity is PERMISSION_DENIED, never NotFound.
 func (s *Server) GetChildProfile(ctx context.Context, req *identityv1.GetChildProfileRequest) (*identityv1.ChildSnapshot, error) {
+	if err := s.authorizeService(ctx, "commerce", "experience", "ai", "platform"); err != nil {
+		return nil, err
+	}
 	guardianID, err := s.guardianFromMetadata(ctx)
 	if err != nil {
 		return nil, err
@@ -172,7 +191,10 @@ func (s *Server) GetChildProfile(ctx context.Context, req *identityv1.GetChildPr
 }
 
 // GetAccountContact returns PII for internal email delivery only.
-func (s *Server) GetAccountContact(_ context.Context, req *identityv1.GetAccountContactRequest) (*identityv1.AccountContact, error) {
+func (s *Server) GetAccountContact(ctx context.Context, req *identityv1.GetAccountContactRequest) (*identityv1.AccountContact, error) {
+	if err := s.authorizeService(ctx, "platform"); err != nil {
+		return nil, err
+	}
 	accountID, err := uuid.Parse(strings.TrimSpace(req.GetAccountId()))
 	if err != nil {
 		return nil, status.Error(codes.InvalidArgument, "account_id must be a UUID")
@@ -193,7 +215,10 @@ func (s *Server) GetAccountContact(_ context.Context, req *identityv1.GetAccount
 }
 
 // GetAccountInviteContact returns the invite recipient email for Platform.
-func (s *Server) GetAccountInviteContact(_ context.Context, req *identityv1.GetAccountInviteContactRequest) (*identityv1.AccountInviteContact, error) {
+func (s *Server) GetAccountInviteContact(ctx context.Context, req *identityv1.GetAccountInviteContactRequest) (*identityv1.AccountInviteContact, error) {
+	if err := s.authorizeService(ctx, "platform"); err != nil {
+		return nil, err
+	}
 	inviteID, err := uuid.Parse(strings.TrimSpace(req.GetInviteId()))
 	if err != nil {
 		return nil, status.Error(codes.InvalidArgument, "invite_id must be a UUID")
@@ -209,7 +234,10 @@ func (s *Server) GetAccountInviteContact(_ context.Context, req *identityv1.GetA
 }
 
 // GetRegistrationContact returns the pending registration email for Platform.
-func (s *Server) GetRegistrationContact(_ context.Context, req *identityv1.GetRegistrationContactRequest) (*identityv1.RegistrationContact, error) {
+func (s *Server) GetRegistrationContact(ctx context.Context, req *identityv1.GetRegistrationContactRequest) (*identityv1.RegistrationContact, error) {
+	if err := s.authorizeService(ctx, "platform"); err != nil {
+		return nil, err
+	}
 	registrationID, err := uuid.Parse(strings.TrimSpace(req.GetRegistrationId()))
 	if err != nil {
 		return nil, status.Error(codes.InvalidArgument, "registration_id must be a UUID")
@@ -232,7 +260,10 @@ func (s *Server) GetRegistrationContact(_ context.Context, req *identityv1.GetRe
 }
 
 // GetAccountAuthState returns the authoritative token version and status.
-func (s *Server) GetAccountAuthState(_ context.Context, req *identityv1.GetAccountAuthStateRequest) (*identityv1.AccountAuthState, error) {
+func (s *Server) GetAccountAuthState(ctx context.Context, req *identityv1.GetAccountAuthStateRequest) (*identityv1.AccountAuthState, error) {
+	if err := s.authorizeService(ctx, "commerce", "experience", "ai", "platform"); err != nil {
+		return nil, err
+	}
 	accountID, err := uuid.Parse(strings.TrimSpace(req.GetAccountId()))
 	if err != nil {
 		return nil, status.Error(codes.InvalidArgument, "account_id must be a UUID")
@@ -249,6 +280,13 @@ func (s *Server) GetAccountAuthState(_ context.Context, req *identityv1.GetAccou
 		TokenVersion: account.TokenVersion,
 		Status:       accountStatusToProto(account.Status),
 	}, nil
+}
+
+func (s *Server) authorizeService(ctx context.Context, allowed ...string) error {
+	if s.authorize != nil {
+		return s.authorize(ctx, allowed...)
+	}
+	return grpcx.RequireService(ctx, allowed...)
 }
 
 func (s *Server) guardianFromMetadata(ctx context.Context) (uuid.UUID, error) {

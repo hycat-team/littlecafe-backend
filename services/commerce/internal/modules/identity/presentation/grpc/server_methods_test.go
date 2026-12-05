@@ -7,8 +7,10 @@ import (
 
 	"github.com/google/uuid"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
+	"github.com/hycat-team/littlecafe-backend/contracts/grpcx"
 	identityv1 "github.com/hycat-team/littlecafe-backend/contracts/proto/identity/v1"
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/application/ports"
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/domain/constants"
@@ -34,7 +36,7 @@ func (f *fakeAccountRepo) Create(context.Context, *entities.Account) error { ret
 func (f *fakeAccountRepo) UpdateProfile(context.Context, uuid.UUID, string, *string) error {
 	return nil
 }
-func (f *fakeAccountRepo) UpdatePassword(context.Context, uuid.UUID, string) (int64, error) {
+func (f *fakeAccountRepo) UpdatePassword(context.Context, uuid.UUID, string, bool) (int64, error) {
 	return 0, nil
 }
 func (f *fakeAccountRepo) SetStatus(context.Context, uuid.UUID, constants.AccountStatus) (int64, error) {
@@ -116,6 +118,34 @@ func testServer(account *entities.Account, branch *entities.Branch, invite *enti
 		children:      &fakeChildRepo{},
 		invites:       &fakeInviteRepo{invite: invite},
 		registrations: &fakeRegistrationRepo{data: registration},
+		authorize:     allowAllServices,
+	}
+}
+
+func TestContactRPCsRequirePlatformService(t *testing.T) {
+	t.Setenv("SERVER_ENV", "development")
+	t.Setenv("GRPC_MTLS_REQUIRED", "false")
+
+	account, _ := entities.NewAccount("contact@example.com", "Contact", nil, nil)
+	server := testServer(account, nil, nil, nil)
+	server.authorize = grpcx.RequireService
+
+	platformCtx := metadata.NewIncomingContext(context.Background(), metadata.Pairs(grpcx.MetadataService, "platform"))
+	if _, err := server.GetAccountContact(platformCtx, &identityv1.GetAccountContactRequest{AccountId: account.ID.String()}); err != nil {
+		t.Fatalf("platform GetAccountContact: %v", err)
+	}
+
+	for _, caller := range []string{"experience", "ai", "commerce", ""} {
+		ctx := metadata.NewIncomingContext(context.Background(), metadata.Pairs(grpcx.MetadataService, caller))
+		if _, err := server.GetAccountContact(ctx, &identityv1.GetAccountContactRequest{AccountId: account.ID.String()}); status.Code(err) != codes.PermissionDenied {
+			t.Fatalf("caller %q GetAccountContact = %v, want PermissionDenied", caller, err)
+		}
+	}
+
+	// Read RPCs stay available to every registered service.
+	experienceCtx := metadata.NewIncomingContext(context.Background(), metadata.Pairs(grpcx.MetadataService, "experience"))
+	if _, err := server.GetAccount(experienceCtx, &identityv1.GetAccountRequest{AccountId: account.ID.String()}); err != nil {
+		t.Fatalf("experience GetAccount: %v", err)
 	}
 }
 

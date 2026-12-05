@@ -153,5 +153,7 @@ type Cloudinary struct {
 
 // AdminConfig holds admin-plane settings.
 type AdminConfig struct {
-	AuditRetentionMonths int `mapstructure:"audit_retention_months"`
+	AuditRetentionMonths        int `mapstructure:"audit_retention_months"`
+	AuditCleanupIntervalMinutes int `mapstructure:"audit_cleanup_interval_minutes"`
+	AuditCleanupBatchSize       int `mapstructure:"audit_cleanup_batch_size"`
 }

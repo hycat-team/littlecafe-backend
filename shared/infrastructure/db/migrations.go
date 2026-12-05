@@ -8,7 +8,6 @@ import (
 	"github.com/pressly/goose/v3"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
-	gormlogger "gorm.io/gorm/logger"
 
 	"github.com/hycat-team/littlecafe-backend/shared/config"
 	"github.com/hycat-team/littlecafe-backend/shared/pkg/logger"
@@ -23,7 +22,7 @@ func RunMigrations(cfg *config.Config, migrationsFS embed.FS, l logger.Interface
 	}
 
 	gdb, err := gorm.Open(postgres.Open(DirectDSN(cfg)), &gorm.Config{
-		Logger: gormlogger.Default.LogMode(gormlogger.Warn),
+		Logger: newGormLogger(),
 	})
 	if err != nil {
 		return fmt.Errorf("migrations: open connection: %w", err)

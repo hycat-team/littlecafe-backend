@@ -10,6 +10,11 @@
 
 - Access token: ES256, 15 minutes, sent as `Authorization: Bearer` or the `access_token` HttpOnly cookie.
 - Refresh token: opaque, 30 days, rotated on every refresh; `refresh_token` cookie path is `/api/v1/identity/auth`.
+- Login sai email/password trả `401` generic `Email hoặc mật khẩu không chính xác`; không phân biệt email không tồn tại với password sai.
+- Google `exchange`/`link` yêu cầu PKCE: gửi `codeVerifier` (43–128 ký tự) cùng `code` và `redirectUri`; `redirectUri` phải khớp exact allowlist và được dùng cho token exchange.
+- Đổi/reset mật khẩu với `logoutAllDevices=false`: access token cũ vẫn valid, refresh session vẫn valid; với `true`: bump token_version và revoke toàn bộ refresh session.
+- Khi refresh token bị reuse: revoke toàn bộ refresh family; access token cũ vẫn valid đến hết hạn 15 phút (nếu cần revoke ngay, dùng logout-all).
+- Change-password sai current password trả `400` kèm lỗi field cụ thể.
 - BFF must keep both tokens server-side. The browser/app receives only HttpOnly cookies.
 - Logout revokes the current refresh family and blacklists the current access token.
 - Logout-all bumps `token_version`, revokes every refresh session and invalidates every access token.

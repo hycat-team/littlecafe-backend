@@ -14,6 +14,7 @@ import (
 	contactgrpc "github.com/hycat-team/littlecafe-backend/services/platform/internal/modules/notification/infrastructure/grpc"
 	"github.com/hycat-team/littlecafe-backend/services/platform/internal/modules/notification/infrastructure/persistence"
 	"github.com/hycat-team/littlecafe-backend/services/platform/internal/modules/notification/presentation/worker"
+	sharedrepos "github.com/hycat-team/littlecafe-backend/shared/domain/repositories"
 	sharedmessaging "github.com/hycat-team/littlecafe-backend/shared/infrastructure/messaging"
 	"github.com/hycat-team/littlecafe-backend/shared/pkg/logger"
 )
@@ -99,6 +100,8 @@ func newIdentityNotificationWorker(
 	log logger.Interface,
 	consumer *sharedmessaging.RabbitMQClient,
 	deps *NotificationDeps,
+	uow sharedrepos.IUnitOfWork,
+	inbox sharedrepos.InboxRepository,
 ) (*worker.IdentityNotificationWorker, error) {
-	return worker.NewIdentityNotificationWorker(cfg, log, consumer, deps.Notifications, deps.Contacts, deps.SendUseCase)
+	return worker.NewIdentityNotificationWorker(cfg, log, consumer, deps.Notifications, deps.Contacts, deps.SendUseCase, uow, inbox)
 }

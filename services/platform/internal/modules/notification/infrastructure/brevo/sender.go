@@ -49,7 +49,13 @@ func (s *Sender) Send(ctx context.Context, message ports.EmailMessage) error {
 	for _, address := range message.To {
 		recipients = append(recipients, map[string]string{"email": address})
 	}
-	payload := map[string]any{"sender": map[string]string{"name": s.cfg.Email.SenderName, "email": s.cfg.Email.SenderEmail}, "to": recipients, "subject": message.Subject, "htmlContent": message.HTMLBody}
+	payload := map[string]any{
+		"sender":      map[string]string{"name": s.cfg.Email.SenderName, "email": s.cfg.Email.SenderEmail},
+		"to":          recipients,
+		"subject":     message.Subject,
+		"htmlContent": message.HTMLBody,
+		"textContent": message.TextBody,
+	}
 	body, err := json.Marshal(payload)
 	if err != nil {
 		return SendError{Err: err, Permanent: true}

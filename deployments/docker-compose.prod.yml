@@ -246,9 +246,14 @@ services:
             DB_USER: littlecafe_platform
             DB_PASSWORD: ${PLATFORM_DB_PASSWORD:?PLATFORM_DB_PASSWORD is required}
             DB_NAME: littlecafe_platform
+            IDENTITY_GRPC_ADDRESS: commerce:9090
             GRPC_TLS_CA_FILE: /run/littlecafe/certs/ca.crt
             GRPC_TLS_CERT_FILE: /run/littlecafe/certs/platform.crt
             GRPC_TLS_KEY_FILE: /run/littlecafe/certs/platform.key
+            GRPC_CLIENT_TLS_CA_FILE: /run/littlecafe/certs/ca.crt
+            GRPC_CLIENT_TLS_CERT_FILE: /run/littlecafe/certs/platform-client.crt
+            GRPC_CLIENT_TLS_KEY_FILE: /run/littlecafe/certs/platform-client.key
+            GRPC_CLIENT_TLS_SERVER_NAME: commerce
         volumes:
             - ${CERTS_DIR:-/opt/littlecafe-secrets/certs}:/run/littlecafe/certs:ro
             - ${JWT_DIR:-/opt/littlecafe-secrets/jwt}/jwt-public.pem:/run/littlecafe/jwt/jwt-public.pem:ro

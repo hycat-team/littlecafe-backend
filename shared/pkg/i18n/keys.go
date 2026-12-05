@@ -22,6 +22,7 @@ const (
 	ErrorAuthInvalidToken   = "error.auth.invalid_token"
 	ErrorAuthSessionExpired = "error.auth.session_expired"
 	ErrorAuthRequired       = "error.auth.required"
+	ErrorInvalidCredentials = "error.auth.invalid_credentials"
 	ErrorForbiddenAccess    = "error.forbidden.access"
 
 	// Infrastructure and upstream.

@@ -45,8 +45,9 @@ func loginRequestFromOpenAPI(body openapi.LoginJSONRequestBody) identitydto.Logi
 
 func googleExchangeRequestFromOpenAPI(body openapi.GoogleExchangeJSONRequestBody) identitydto.GoogleExchangeRequest {
 	return identitydto.GoogleExchangeRequest{
-		Code:        body.Code,
-		RedirectURI: body.RedirectUri,
+		Code:         body.Code,
+		RedirectURI:  body.RedirectUri,
+		CodeVerifier: body.CodeVerifier,
 	}
 }
 

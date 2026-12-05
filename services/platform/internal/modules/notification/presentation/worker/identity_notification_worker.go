@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"go.uber.org/zap"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
@@ -23,6 +24,7 @@ import (
 	"github.com/hycat-team/littlecafe-backend/services/platform/internal/modules/notification/domain/entities"
 	"github.com/hycat-team/littlecafe-backend/services/platform/internal/modules/notification/domain/repositories"
 	"github.com/hycat-team/littlecafe-backend/shared/application/event"
+	sharedrepos "github.com/hycat-team/littlecafe-backend/shared/domain/repositories"
 	"github.com/hycat-team/littlecafe-backend/shared/pkg/logger"
 )
 
@@ -53,6 +55,9 @@ type invitePayload struct {
 	InviteID  uuid.UUID `json:"inviteId"`
 	Token     string    `json:"token"`
 	ExpiresAt time.Time `json:"expiresAt"`
+	Role      string    `json:"role"`
+	BranchID  uuid.UUID `json:"branchId"`
+	InvitedBy uuid.UUID `json:"invitedBy"`
 }
 
 // IdentityNotificationWorker owns the Identity queues consumer.
@@ -67,6 +72,8 @@ type IdentityNotificationWorker struct {
 	notifications repositories.NotificationRepository
 	contacts      ports.ContactClient
 	send          *emailuc.SendNotificationUseCase
+	uow           sharedrepos.IUnitOfWork
+	inbox         sharedrepos.InboxRepository
 }
 
 // NewIdentityNotificationWorker registers the typed consumer.
@@ -77,8 +84,21 @@ func NewIdentityNotificationWorker(
 	notifications repositories.NotificationRepository,
 	contacts ports.ContactClient,
 	send *emailuc.SendNotificationUseCase,
+	uow sharedrepos.IUnitOfWork,
+	inbox sharedrepos.InboxRepository,
 ) (*IdentityNotificationWorker, error) {
-	w := &IdentityNotificationWorker{cfg: cfg, log: log, notifications: notifications, contacts: contacts, send: send}
+	if uow == nil || inbox == nil {
+		return nil, errors.New("register identity notification consumer: unit of work and inbox are required")
+	}
+	w := &IdentityNotificationWorker{
+		cfg:           cfg,
+		log:           log,
+		notifications: notifications,
+		contacts:      contacts,
+		send:          send,
+		uow:           uow,
+		inbox:         inbox,
+	}
 	if err := consumer.RegisterTypedHandler(cfg.Notification.IdentityQueue, w.handle, event.ConsumerOpts{}); err != nil {
 		return nil, fmt.Errorf("register identity notification consumer: %w", err)
 	}
@@ -105,32 +125,92 @@ func (w *IdentityNotificationWorker) handle(ctx context.Context, msg event.Messa
 	if constants.Locale(strings.ToLower(env.Locale)) == constants.LocaleEN {
 		locale = constants.LocaleEN
 	}
-	notification, template, contactID, data, err := w.build(env, locale)
+	notification, template, contactID, data, err := w.build(ctx, env, locale)
 	if err != nil {
 		return event.PermanentError{Err: err}
 	}
 
-	if existing != nil {
-		if existing.Status == constants.StatusSent || existing.Status == constants.StatusSkipped {
+	if existing != nil && (existing.Status == constants.StatusSent || existing.Status == constants.StatusSkipped) {
+		return w.markProcessed(ctx, env.MessageID)
+	}
+
+	queue := w.cfg.Notification.IdentityQueue
+	var claimed bool
+	err = w.uow.Execute(ctx, func(txCtx context.Context) error {
+		var claimErr error
+		claimed, claimErr = w.inbox.Claim(txCtx, queue, env.MessageID)
+		if claimErr != nil {
+			return claimErr
+		}
+		if !claimed || existing != nil {
 			return nil
+		}
+		return w.notifications.Create(txCtx, notification)
+	})
+	if err != nil {
+		return event.RetryableError{Err: err}
+	}
+
+	if !claimed {
+		inboxMessage, getErr := w.inbox.Get(ctx, queue, env.MessageID)
+		if getErr != nil {
+			return event.RetryableError{Err: getErr}
+		}
+		if inboxMessage.ProcessedAt != nil {
+			return nil
+		}
+		if existing == nil {
+			// The claim and notification create commit together. Re-read in
+			// case another delivery committed between our first lookup and the
+			// claim attempt; without this, a crash after commit and before send
+			// could be acknowledged by the duplicate delivery.
+			current, getErr := w.notifications.GetByMessageID(ctx, env.MessageID)
+			if getErr != nil {
+				return event.RetryableError{Err: getErr}
+			}
+			if current == nil {
+				return nil
+			}
+			if current.Status == constants.StatusSent || current.Status == constants.StatusSkipped {
+				return w.markProcessed(ctx, env.MessageID)
+			}
+			existing = current
 		}
 		notification = existing
-	} else if err := w.notifications.Create(ctx, notification); err != nil {
-		// A unique message_id race means another consumer already persisted it.
-		if raced, getErr := w.notifications.GetByMessageID(ctx, env.MessageID); getErr == nil && raced != nil {
-			return nil
-		}
-		return event.RetryableError{Err: err}
+	} else if existing != nil {
+		notification = existing
 	}
 
 	to, err := w.resolveContact(ctx, contactID, template)
 	if err != nil {
 		return err
 	}
-	return w.send.Send(ctx, notification, to, template, data)
+	outcome := w.send.Deliver(ctx, notification, to, template, data)
+
+	recordErr := w.uow.Execute(ctx, func(txCtx context.Context) error {
+		if err := w.send.Record(txCtx, notification, outcome); err != nil {
+			return err
+		}
+		var permanent event.PermanentError
+		if outcome.Err == nil || errors.As(outcome.Err, &permanent) {
+			return w.inbox.MarkProcessed(txCtx, queue, env.MessageID, time.Now().UTC())
+		}
+		return nil
+	})
+	if recordErr != nil {
+		return event.RetryableError{Err: recordErr}
+	}
+	return outcome.Err
 }
 
-func (w *IdentityNotificationWorker) build(env envelope, locale constants.Locale) (*entities.Notification, string, uuid.UUID, templates.Data, error) {
+func (w *IdentityNotificationWorker) markProcessed(ctx context.Context, messageID uuid.UUID) error {
+	queue := w.cfg.Notification.IdentityQueue
+	return w.uow.Execute(ctx, func(txCtx context.Context) error {
+		return w.inbox.MarkProcessed(txCtx, queue, messageID, time.Now().UTC())
+	})
+}
+
+func (w *IdentityNotificationWorker) build(ctx context.Context, env envelope, locale constants.Locale) (*entities.Notification, string, uuid.UUID, templates.Data, error) {
 	switch env.EventType {
 	case eventRegistrationOTP:
 		var payload otpPayload
@@ -138,34 +218,62 @@ func (w *IdentityNotificationWorker) build(env envelope, locale constants.Locale
 			return nil, "", uuid.Nil, templates.Data{}, err
 		}
 		notification, err := entities.NewNotification(env.MessageID, templates.RegistrationOtp, locale, &payload.RegistrationID, nil, nil)
-		return notification, templates.RegistrationOtp, payload.RegistrationID, templates.Data{OTP: payload.OTP, ExpiresAt: payload.ExpiresAt}, err
+		return notification, templates.RegistrationOtp, payload.RegistrationID, templates.Data{OTP: payload.OTP, ExpiresAt: payload.ExpiresAt, ExpiresInSeconds: expiresInSeconds(payload.ExpiresAt)}, err
 	case eventPasswordResetOTP:
 		var payload otpPayload
 		if err := json.Unmarshal(env.Payload, &payload); err != nil {
 			return nil, "", uuid.Nil, templates.Data{}, err
 		}
 		notification, err := entities.NewNotification(env.MessageID, templates.ForgotPasswordOtp, locale, nil, &payload.AccountID, nil)
-		return notification, templates.ForgotPasswordOtp, payload.AccountID, templates.Data{OTP: payload.OTP, ExpiresAt: payload.ExpiresAt}, err
+		return notification, templates.ForgotPasswordOtp, payload.AccountID, templates.Data{OTP: payload.OTP, ExpiresAt: payload.ExpiresAt, ExpiresInSeconds: expiresInSeconds(payload.ExpiresAt)}, err
 	case eventGoogleUnlinkOTP:
 		var payload otpPayload
 		if err := json.Unmarshal(env.Payload, &payload); err != nil {
 			return nil, "", uuid.Nil, templates.Data{}, err
 		}
 		notification, err := entities.NewNotification(env.MessageID, templates.GoogleUnlinkOtp, locale, nil, &payload.AccountID, nil)
-		return notification, templates.GoogleUnlinkOtp, payload.AccountID, templates.Data{OTP: payload.OTP, ExpiresAt: payload.ExpiresAt}, err
+		return notification, templates.GoogleUnlinkOtp, payload.AccountID, templates.Data{OTP: payload.OTP, ExpiresAt: payload.ExpiresAt, ExpiresInSeconds: expiresInSeconds(payload.ExpiresAt)}, err
 	case eventAccountInvite:
 		var payload invitePayload
 		if err := json.Unmarshal(env.Payload, &payload); err != nil {
 			return nil, "", uuid.Nil, templates.Data{}, err
 		}
 		notification, err := entities.NewNotification(env.MessageID, templates.AccountInvite, locale, nil, nil, &payload.InviteID)
+		inviterName := "LittleCafe"
+		if payload.InvitedBy != uuid.Nil {
+			if name, lookupErr := w.contacts.GetAccountDisplayName(ctx, payload.InvitedBy); lookupErr == nil && strings.TrimSpace(name) != "" {
+				inviterName = name
+			} else if w.log != nil {
+				w.log.Warn("notification: inviter lookup failed", zap.Error(lookupErr), zap.String("inviteId", payload.InviteID.String()))
+			}
+		}
+		branchName := "LittleCafe"
+		if payload.BranchID != uuid.Nil {
+			if name, lookupErr := w.contacts.GetBranchName(ctx, payload.BranchID); lookupErr == nil && strings.TrimSpace(name) != "" {
+				branchName = name
+			} else if w.log != nil {
+				w.log.Warn("notification: branch lookup failed", zap.Error(lookupErr), zap.String("inviteId", payload.InviteID.String()))
+			}
+		}
+		role := strings.TrimSpace(payload.Role)
+		if role == "" {
+			role = "STAFF"
+		}
 		return notification, templates.AccountInvite, payload.InviteID, templates.Data{
-			ExpiresAt: payload.ExpiresAt,
-			InviteURL: w.inviteURL(payload.Token),
+			ExpiresAt:        payload.ExpiresAt,
+			ExpiresInSeconds: expiresInSeconds(payload.ExpiresAt),
+			InviteURL:        w.inviteURL(payload.Token),
+			InviterName:      inviterName,
+			Role:             role,
+			BranchName:       branchName,
 		}, err
 	default:
 		return nil, "", uuid.Nil, templates.Data{}, fmt.Errorf("notification: unknown event %q", env.EventType)
 	}
+}
+
+func expiresInSeconds(at time.Time) int {
+	return int(time.Until(at).Seconds())
 }
 
 func (w *IdentityNotificationWorker) inviteURL(token string) string {

@@ -298,10 +298,9 @@ Use staging with a clean dataset:
 
 Verify and record:
 
-- Audit retention 2 years (`admin.audit_retention_months: 24`).
+- Audit retention 2 years (`admin.audit_retention_months: 24`): `AuditRetentionWorker` chạy mỗi `admin.audit_cleanup_interval_minutes` (mặc định 60) và xóa theo batch `admin.audit_cleanup_batch_size` (mặc định 500). Worker được wire trong Commerce, nơi sở hữu `audit_log`.
 - Financial records 5 years (Wallet/Order owner; no deletion by Identity).
 - Backup retention 30 days (operations runbook).
-- If retention job is outside this feature, create `deferred.md` entry with owner/unblock condition.
 
 ## 15. Notes
 
@@ -317,8 +316,9 @@ Verify and record:
 - Scoped phase gates: `gofmt`, `go vet`, `go test -race -count=3`, `make team-check` passed for Commerce and Platform phases.
 - Contract/codegen: `make check` includes `generate-check` and `contract-lint`; both passed.
 - PII redaction: identity audit-detail test and Platform notification-row test passed.
-- T122 staging quickstart: **BLOCKED** — no staging credentials/access on this machine. Owner: duck. Unblock: provide staging access and run sections 5-12 with `EMAIL_ENABLED=false` and `true`.
+- Local targeted E2E rerun (2026-12-05): audit persistence, PII-free logs, PKCE exchange, per-service mTLS contact authorization, shared inbox dedupe, VI/EN emails (registration, reset, unlink, invite) and audit retention all passed. 4 emails sent; total 34/50 events.
+- T122 staging quickstart: **BLOCKED** - no staging credentials/access on this machine. Owner: duck. Unblock: provide staging access and run sections 5-12 with `EMAIL_ENABLED=false` and `true`.
 - T123 SC-008 load test: **BLOCKED** — requires staging and load tooling. Owner: duck. Unblock: staging endpoint + k6/Locust profile for 100 concurrent users; target p95 <= 300 ms.
-- T125 retention: policy is audit 2 years, financial 5 years, backup 30 days. The retention job is deferred to D-08; no job was run.
+- T125 retention: policy is audit 2 years, financial 5 years, backup 30 days. `AuditRetentionWorker` (D-08) is implemented and wired in Commerce; it deletes audit rows older than 24 months in bounded batches. Financial 5-year deletion remains Wallet/Order ownership and backup 30-day remains the operations runbook.
 - UAT-001/UAT-007 identity paths are covered by feature tests; UAT-010 account audit is partial until staging validation.
 - No production/staging data was used.

@@ -79,6 +79,8 @@ cloudinary:
 
 admin:
     audit_retention_months: 24
+    audit_cleanup_interval_minutes: 60
+    audit_cleanup_batch_size: 500
 
 i18n:
     default_locale: ${I18N_DEFAULT_LOCALE:-vi}

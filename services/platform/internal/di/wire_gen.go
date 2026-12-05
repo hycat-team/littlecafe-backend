@@ -54,7 +54,9 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 		return nil, err
 	}
 	notificationDeps := NewNotificationDeps(notificationRepository, deliveryAttemptRepository, emailSender, contactClient, sendNotificationUseCase)
-	identityNotificationWorker, err := newIdentityNotificationWorker(cfg, log, rabbitMQClient, notificationDeps)
+	iUnitOfWork := db.NewGormUnitOfWork(gormDB)
+	inboxRepository := messaging.NewInboxRepository(gormDB)
+	identityNotificationWorker, err := newIdentityNotificationWorker(cfg, log, rabbitMQClient, notificationDeps, iUnitOfWork, inboxRepository)
 	if err != nil {
 		return nil, err
 	}

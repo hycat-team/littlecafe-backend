@@ -58,12 +58,14 @@ func NewPasswordWriter(deps PasswordWriterDeps) (*PasswordWriter, error) {
 	}, nil
 }
 
-// SetPassword stores the hash, bumps token_version and optionally revokes every
-// refresh session. Cache invalidation happens after the transaction commits.
+// SetPassword stores the hash, optionally bumps token_version and revokes every
+// refresh session when logoutAllDevices is true. Cache invalidation happens
+// after the transaction commits. With logoutAllDevices=false the existing
+// access token remains valid; with true it is invalidated by the version bump.
 func (w *PasswordWriter) SetPassword(ctx context.Context, accountID uuid.UUID, passwordHash string, logoutAllDevices bool) error {
 	now := w.now()
 	err := w.uow.Execute(ctx, func(txCtx context.Context) error {
-		if _, updateErr := w.accounts.UpdatePassword(txCtx, accountID, passwordHash); updateErr != nil {
+		if _, updateErr := w.accounts.UpdatePassword(txCtx, accountID, passwordHash, logoutAllDevices); updateErr != nil {
 			return updateErr
 		}
 		if !logoutAllDevices {

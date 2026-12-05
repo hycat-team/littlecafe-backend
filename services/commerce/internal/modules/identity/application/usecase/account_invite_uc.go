@@ -36,6 +36,9 @@ type accountInvitePayload struct {
 	InviteID  uuid.UUID `json:"inviteId"`
 	Token     string    `json:"token"`
 	ExpiresAt time.Time `json:"expiresAt"`
+	Role      string    `json:"role"`
+	BranchID  uuid.UUID `json:"branchId"`
+	InvitedBy uuid.UUID `json:"invitedBy"`
 }
 
 // AccountInviteUseCaseDeps is the explicit dependency set of Staff/Manager
@@ -534,6 +537,9 @@ func (uc *AccountInviteUseCase) writeInviteEvent(ctx context.Context, invite *en
 			InviteID:  invite.ID,
 			Token:     token,
 			ExpiresAt: invite.ExpiresAt,
+			Role:      string(invite.RoleSlug),
+			BranchID:  invite.BranchID,
+			InvitedBy: invite.InvitedBy,
 		},
 	}
 	raw, err := json.Marshal(envelope)

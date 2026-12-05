@@ -51,23 +51,37 @@ func NewSendNotificationUseCase(deps SendNotificationUseCaseDeps) (*SendNotifica
 	}, nil
 }
 
-// Send delivers one notification. A disabled email channel records SKIPPED.
-func (uc *SendNotificationUseCase) Send(ctx context.Context, notification *entities.Notification, to string, template string, data templates.Data) error {
-	if !uc.enabled {
-		return uc.record(ctx, notification, constants.StatusSkipped, 0, nil)
-	}
+// DeliveryOutcome is the provider result that must be recorded inside the
+// consumer unit of work after the network call.
+type DeliveryOutcome struct {
+	Status    constants.Status
+	AttemptNo int
+	ErrorCode *string
+	Err       error
+}
 
-	subject, body, err := templates.Render(template, notification.Locale, data)
+// Deliver renders and sends one email without touching persistence. The caller
+// records the outcome inside its unit of work.
+func (uc *SendNotificationUseCase) Deliver(ctx context.Context, notification *entities.Notification, to string, template string, data templates.Data) DeliveryOutcome {
+	if !uc.enabled {
+		return DeliveryOutcome{Status: constants.StatusSkipped}
+	}
+	rendered, err := templates.Render(template, notification.Locale, data)
 	if err != nil {
-		_ = uc.recordFailure(ctx, notification, "template_render")
-		return event.PermanentError{Err: err}
+		code := "template_render"
+		return DeliveryOutcome{Status: constants.StatusFailed, AttemptNo: 1, ErrorCode: &code, Err: event.PermanentError{Err: err}}
 	}
 
 	callCtx, cancel := context.WithTimeout(ctx, uc.timeout)
 	defer cancel()
-	sendErr := uc.sender.Send(callCtx, ports.EmailMessage{To: []string{to}, Subject: subject, HTMLBody: body})
+	sendErr := uc.sender.Send(callCtx, ports.EmailMessage{
+		To:       []string{to},
+		Subject:  rendered.Subject,
+		HTMLBody: rendered.HTML,
+		TextBody: rendered.Text,
+	})
 	if sendErr == nil {
-		return uc.record(ctx, notification, constants.StatusSent, 1, nil)
+		return DeliveryOutcome{Status: constants.StatusSent, AttemptNo: 1}
 	}
 
 	code := "send_failed"
@@ -76,26 +90,39 @@ func (uc *SendNotificationUseCase) Send(ctx context.Context, notification *entit
 	if errors.As(sendErr, &providerErr) {
 		permanent = providerErr.Permanent
 	}
-	_ = uc.recordFailure(ctx, notification, code)
 	if permanent {
-		return event.PermanentError{Err: sendErr}
+		return DeliveryOutcome{Status: constants.StatusFailed, AttemptNo: 1, ErrorCode: &code, Err: event.PermanentError{Err: sendErr}}
 	}
-	return event.RetryableError{Err: sendErr}
+	return DeliveryOutcome{Status: constants.StatusFailed, AttemptNo: 1, ErrorCode: &code, Err: event.RetryableError{Err: sendErr}}
 }
 
-func (uc *SendNotificationUseCase) record(ctx context.Context, notification *entities.Notification, status constants.Status, attemptNo int, errorCode *string) error {
+// Record persists the notification/delivery-attempt outcome. It is called with
+// a transaction context from the consumer unit of work.
+func (uc *SendNotificationUseCase) Record(ctx context.Context, notification *entities.Notification, outcome DeliveryOutcome) error {
 	now := time.Now().UTC()
-	attempt, err := entities.NewDeliveryAttempt(notification.ID, attemptNo, "brevo", status, nil, errorCode)
-	if err == nil {
-		_ = uc.attempts.Create(ctx, attempt)
+	if outcome.AttemptNo > 0 {
+		attempt, err := entities.NewDeliveryAttempt(notification.ID, outcome.AttemptNo, "brevo", outcome.Status, nil, outcome.ErrorCode)
+		if err == nil {
+			_ = uc.attempts.Create(ctx, attempt)
+		}
 	}
-	attempts := notification.Attempts + attemptNo
-	if err := uc.notifications.UpdateStatus(ctx, notification.ID, status, attempts, &now, errorCode); err != nil {
+	attempts := notification.Attempts + outcome.AttemptNo
+	var sentAt *time.Time
+	if outcome.Status == constants.StatusSent {
+		sentAt = &now
+	}
+	if err := uc.notifications.UpdateStatus(ctx, notification.ID, outcome.Status, attempts, sentAt, outcome.ErrorCode); err != nil {
 		return event.RetryableError{Err: err}
 	}
 	return nil
 }
 
-func (uc *SendNotificationUseCase) recordFailure(ctx context.Context, notification *entities.Notification, code string) error {
-	return uc.record(ctx, notification, constants.StatusFailed, 1, &code)
+// Send keeps the existing use-case behavior for callers that do not need a
+// separate transaction boundary.
+func (uc *SendNotificationUseCase) Send(ctx context.Context, notification *entities.Notification, to string, template string, data templates.Data) error {
+	outcome := uc.Deliver(ctx, notification, to, template, data)
+	if err := uc.Record(ctx, notification, outcome); err != nil {
+		return err
+	}
+	return outcome.Err
 }

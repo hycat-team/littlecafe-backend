@@ -29,7 +29,7 @@ func (f *fakeAccounts) Create(context.Context, *entities.Account) error { return
 func (f *fakeAccounts) UpdateProfile(context.Context, uuid.UUID, string, *string) error {
 	return nil
 }
-func (f *fakeAccounts) UpdatePassword(context.Context, uuid.UUID, string) (int64, error) {
+func (f *fakeAccounts) UpdatePassword(context.Context, uuid.UUID, string, bool) (int64, error) {
 	return 0, nil
 }
 func (f *fakeAccounts) SetStatus(context.Context, uuid.UUID, constants.AccountStatus) (int64, error) {

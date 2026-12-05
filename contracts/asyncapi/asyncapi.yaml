@@ -251,7 +251,7 @@ components:
                     format: date-time
         IdentityAccountInviteCreatedPayload:
             type: object
-            required: [inviteId, token, expiresAt]
+            required: [inviteId, token, expiresAt, role, branchId, invitedBy]
             properties:
                 inviteId:
                     type: string
@@ -264,3 +264,13 @@ components:
                 expiresAt:
                     type: string
                     format: date-time
+                role:
+                    type: string
+                    enum: [STAFF, MANAGER]
+                branchId:
+                    type: string
+                    format: uuid
+                invitedBy:
+                    type: string
+                    format: uuid
+                    description: Inviter account id; Platform resolves the display name.

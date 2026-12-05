@@ -252,8 +252,8 @@ func TestResetPasswordConsumesTokenAndKeepsSessionsByDefault(t *testing.T) {
 	if account.PasswordHash == nil || *account.PasswordHash != fakePasswordPrefix+"NewPass1!" {
 		t.Fatalf("password hash = %v", account.PasswordHash)
 	}
-	if account.TokenVersion != 1 {
-		t.Fatalf("token version = %d, want 1", account.TokenVersion)
+	if account.TokenVersion != 0 {
+		t.Fatalf("token version = %d, want 0 (logoutAllDevices=false must not bump)", account.TokenVersion)
 	}
 	if first.RevokedAt != nil || second.RevokedAt != nil {
 		t.Fatal("logoutAllDevices=false must keep refresh sessions")
@@ -290,6 +290,9 @@ func TestResetPasswordLogoutAllRevokesSessions(t *testing.T) {
 	}
 	if first.RevokedAt == nil || second.RevokedAt == nil {
 		t.Fatal("logoutAllDevices=true must revoke every refresh session")
+	}
+	if account.TokenVersion != 1 {
+		t.Fatalf("token version = %d, want 1 (logoutAllDevices=true must bump)", account.TokenVersion)
 	}
 }
 

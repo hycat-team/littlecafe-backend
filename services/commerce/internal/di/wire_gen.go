@@ -65,7 +65,7 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 	iTokenBlacklistService := newTokenBlacklistService(iCacheService)
 	iUnitOfWork := db.NewGormUnitOfWork(gormDB)
 	outboxRepository := messaging.NewOutboxRepository(gormDB)
-	logRecorder := audit.NewLogRecorder(configConfig, log)
+	dbRecorder := audit.NewDBRecorder(gormDB)
 	identityDeps := &IdentityDeps{
 		Accounts:          accountRepository,
 		AccountIdentities: accountIdentityRepository,
@@ -89,7 +89,7 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 		Blacklist:         iTokenBlacklistService,
 		UnitOfWork:        iUnitOfWork,
 		Outbox:            outboxRepository,
-		Audit:             logRecorder,
+		Audit:             dbRecorder,
 	}
 	registerUseCase, err := newRegisterUseCase(cfg, identityDeps)
 	if err != nil {
@@ -191,7 +191,8 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 		return nil, err
 	}
 	outboxWorker := worker.NewOutboxWorker(outboxUseCase, outboxListener, configConfig, log)
-	v3 := newModuleWorkers()
+	auditRetentionWorker := worker.NewAuditRetentionWorker(dbRecorder, configConfig, log)
+	v3 := newModuleWorkers(auditRetentionWorker)
 	workers := bootstrap.NewWorkers(outboxWorker, v3)
 	app := bootstrap.NewApp(configConfig, log, engine, grpcServer, workers)
 	return app, nil

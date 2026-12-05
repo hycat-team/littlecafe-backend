@@ -105,6 +105,7 @@ func TestAdminAndGRPCIntegration(t *testing.T) {
 		Invites:       invites,
 		Registrations: emptyRegistrationStore{},
 		PublicKey:     &key.PublicKey,
+		Authorize:     func(context.Context, ...string) error { return nil },
 	})
 	if err != nil {
 		t.Fatalf("NewServer: %v", err)

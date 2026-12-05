@@ -33,8 +33,9 @@ No internal HTTP is used between services.
 
 ### 2.2 Call behavior
 
-- Address: Commerce gRPC port (`GRPC_PORT`, default `9090`); Platform uses `notification.identity_grpc_address`.
-- mTLS is mandatory in shared environments (`GRPC_TLS_CA_FILE`, `GRPC_TLS_CERT_FILE`, `GRPC_TLS_KEY_FILE`). Local tests without certificates skip the call and the worker classifies it as retryable.
+- Address: Commerce gRPC port (`GRPC_PORT`, default `9090`); Platform uses `notification.identity_grpc_address` (`commerce:9090` in Compose).
+- mTLS is mandatory in shared environments; each service presents its own `<service>-client.crt/.key` + `ca.crt` through `GRPC_CLIENT_TLS_CA_FILE`, `GRPC_CLIENT_TLS_CERT_FILE`, `GRPC_CLIENT_TLS_KEY_FILE`, `GRPC_CLIENT_TLS_SERVER_NAME`. Server credentials stay on `GRPC_TLS_*`. Local development may use plaintext when `GRPC_MTLS_REQUIRED=false` and `SERVER_ENV=development`; the client sends `x-littlecafe-service` and the server accepts it only in that mode.
+- Contact RPCs (`GetAccountContact`, `GetAccountInviteContact`, `GetRegistrationContact`) are authorized only for caller `platform`. Other read RPCs accept the four registered services.
 - User-scoped `GetChildProfile` forwards the end-user access token in metadata `x-littlecafe-jwt`; the server validates ES256 `iss/aud` and requires an active GuardianLink for the JWT subject. Admin has no child read path.
 - Locale: `x-littlecafe-locale` is propagated by `grpcx` interceptors.
 - Deadline: Platform sets `notification.identity_grpc_timeout_seconds` (default 5s).
@@ -62,10 +63,10 @@ Business codes use `google.rpc.ErrorInfo.Reason` via `contracts/grpcx/errors.go`
 | `littlecafe.events` | `identity.google_unlink_otp.requested` | same | Google unlink OTP | Commerce/Identity | Platform/Notification |
 | `littlecafe.events` | `identity.account_invite.created` | same | Staff/Manager invite | Commerce/Identity | Platform/Notification |
 
-- Payloads: AsyncAPI `Identity*Payload` schemas. Registration carries `registrationId/otp/expiresAt`; reset and unlink carry `accountId/otp/expiresAt`; invite carries `inviteId/token/expiresAt`.
+- Payloads: AsyncAPI `Identity*Payload` schemas. Registration carries `registrationId/otp/expiresAt`; reset and unlink carry `accountId/otp/expiresAt`; invite carries `inviteId/token/expiresAt/role/branchId/invitedBy`. Platform resolves the recipient through `GetRegistrationContact`, `GetAccountContact`, or `GetAccountInviteContact`, and resolves branch name/inviter display name through `GetBranch`/`GetAccount` (fallback generic if lookup fails).
 - Events never contain email or phone. Platform resolves the recipient through `GetRegistrationContact`, `GetAccountContact`, or `GetAccountInviteContact`.
 - OTP/token are short-lived credentials: never log or audit them.
-- Outbox: producer writes the event in the same transaction as the business mutation. Consumer dedupes on `messageId` via `notification.notifications`.
+- Outbox: producer writes the event in the same transaction as the business mutation. Consumer claims `inbox_messages` and creates the notification in the same shared `IUnitOfWork.Execute`, sends email outside the transaction, then records the delivery outcome and `processed_at` in a second unit of work.
 - Retry: transient failures are requeued; permanent errors and exhausted delivery limits go to `platform.notification.identity.dlq`.
 - Compatibility: all four events are new; additive schema, no removed fields.
 

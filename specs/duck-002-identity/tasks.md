@@ -319,10 +319,11 @@
 - T120: `deferred.md` has 8 entries; none invalidates a checked task.
 - T121: i18n bundle parity test, Identity error-code test and `make team-check` passed.
 - T122: **BLOCKED** — no staging access on this machine; owner duck; unblock by providing staging credentials and running quickstart §5-12.
+- T122: local targeted E2E rerun passed on 2026-12-05 (audit persistence, PII-free logs, PKCE, mTLS contact authorization, inbox dedupe, VI/EN emails, retention); 4 emails sent, 34/50 events total.
 - T123: **BLOCKED** — no staging/load tooling; owner duck; unblock by running the 100-concurrent/p95 ≤300 ms profile from quickstart §13.
 - T124: PII tests added in identity usecase (`pii_redaction_test.go`) and Platform worker (`pii_redaction_test.go`); audit/error-handler shared tests stay the canonical shared coverage.
-- T125: retention policy documented; the job is deferred to D-08.
-- T126: `make check` passed once with a disposable PostgreSQL (`TEST_DATABASE_DSN`), business coverage 80.3%.
+- T125: retention policy documented and D-08 implemented (`AuditRetentionWorker`, `admin.audit_cleanup_interval_minutes`, `admin.audit_cleanup_batch_size`); financial 5y and backup 30d remain ops/future.
+- T126: `make check` passed once with a disposable PostgreSQL (`TEST_DATABASE_DSN`), business coverage 80.1% after the E2E fix.
 - T127: the only barrier-only shared change is `shared/infrastructure/messaging/topology.go` (identity queue binding) plus test-only goose table names; both are orchestrator-owned and recorded.
 - Docs exception: the developer approved editing `.specify/templates/overrides/tasks-template.md` and `docs/development/speckit-overrides/tasks.md` on `feat/identity` for the docs-task guard only; managed `.specify/templates/tasks-template.md` was not edited.
 - No `make check` was run inside a phase loop.

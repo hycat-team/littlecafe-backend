@@ -12,6 +12,7 @@
 - Exchange chuẩn: `littlecafe.events` (topic).
 - Mỗi consumer sở hữu queue riêng; retry có giới hạn; dead-letter sang `<queue>.dlq`.
 - Dead-letter exchange: `littlecafe.events.dlx` (topic). Mọi queue khai báo `x-dead-letter-exchange` + `x-dead-letter-routing-key = <queue>.dlq`.
+- DLQ khai báo `x-message-ttl=24h` để event OTP/token ngắn hạn không tồn tại lâu; sau deploy purge `<queue>.dlq` cũ bằng RabbitMQ management/CLI.
 - Queue quorum (tuỳ chọn) dùng `x-queue-type=quorum` với `x-delivery-limit=5`.
 - `shared/infrastructure/messaging/topology.go` giữ registry `Topology` (khai báo theo contract) và `DLQTopology` sinh tự động. Prefetch/concurrency mặc định lấy từ registry (fallback 20/1).
 - Kết nối hỗ trợ TLS (`rabbitmq.tls_enabled`, `management_tls_enabled`); publish dùng publisher confirm.

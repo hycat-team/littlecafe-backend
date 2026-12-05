@@ -20,6 +20,8 @@ import (
 	"github.com/hycat-team/littlecafe-backend/shared/domain/constants/roleslug"
 )
 
+const testCodeVerifier = "test-code-verifier-0123456789012345678901234567890123456789"
+
 type registerTestEnv struct {
 	useCase       *RegisterUseCase
 	clock         *testClock
@@ -1462,13 +1464,16 @@ func TestGoogleExchangeCreatesGuardianAndCancelsPendingRegistration(t *testing.T
 
 	token, err := env.useCase.Exchange(ctx, identitydto.GoogleExchangeRequest{
 		Code:        "auth-code",
-		RedirectURI: "http://localhost:3000",
+		RedirectURI: "http://localhost:3000", CodeVerifier: testCodeVerifier,
 	})
 	if err != nil {
 		t.Fatalf("Exchange: %v", err)
 	}
 	if env.oauth.calls != 1 || env.oauth.lastCode != "auth-code" {
 		t.Fatalf("oauth calls = %d, last code = %q", env.oauth.calls, env.oauth.lastCode)
+	}
+	if env.oauth.lastRedirectURI != "http://localhost:3000" || env.oauth.lastCodeVerifier != testCodeVerifier {
+		t.Fatalf("oauth redirect/verifier = %q/%q", env.oauth.lastRedirectURI, env.oauth.lastCodeVerifier)
 	}
 	if token.AccessToken == "" || token.RefreshToken == "" || token.TokenType != "Bearer" {
 		t.Fatalf("token response = %+v", token)
@@ -1525,7 +1530,7 @@ func TestGoogleExchangeRejectsPasswordAccountWithConflict(t *testing.T) {
 
 	_, err := env.useCase.Exchange(ctx, identitydto.GoogleExchangeRequest{
 		Code:        "auth-code",
-		RedirectURI: "http://localhost:3000",
+		RedirectURI: "http://localhost:3000", CodeVerifier: testCodeVerifier,
 	})
 	requireAppError(t, err, 409, identityerrors.CodeGoogleConflict)
 	if len(env.identities.byID) != 0 {
@@ -1547,7 +1552,7 @@ func TestGoogleExchangeLogsInLinkedAccount(t *testing.T) {
 
 	token, err := env.useCase.Exchange(ctx, identitydto.GoogleExchangeRequest{
 		Code:        "auth-code",
-		RedirectURI: "http://localhost:3000",
+		RedirectURI: "http://localhost:3000", CodeVerifier: testCodeVerifier,
 	})
 	if err != nil {
 		t.Fatalf("Exchange: %v", err)
@@ -1573,7 +1578,7 @@ func TestGoogleLinkAttachesIdentityAndAudits(t *testing.T) {
 
 	profile, err := env.useCase.Link(ctx, account.ID, identitydto.GoogleExchangeRequest{
 		Code:        "auth-code",
-		RedirectURI: "http://localhost:3000",
+		RedirectURI: "http://localhost:3000", CodeVerifier: testCodeVerifier,
 	})
 	if err != nil {
 		t.Fatalf("Link: %v", err)
@@ -1605,7 +1610,7 @@ func TestGoogleLinkRejectsForeignIdentityOrEmail(t *testing.T) {
 
 		_, err := env.useCase.Link(ctx, account.ID, identitydto.GoogleExchangeRequest{
 			Code:        "auth-code",
-			RedirectURI: "http://localhost:3000",
+			RedirectURI: "http://localhost:3000", CodeVerifier: testCodeVerifier,
 		})
 		requireAppError(t, err, 409, identityerrors.CodeGoogleConflict)
 	})
@@ -1622,7 +1627,7 @@ func TestGoogleLinkRejectsForeignIdentityOrEmail(t *testing.T) {
 
 		_, err := env.useCase.Link(ctx, account.ID, identitydto.GoogleExchangeRequest{
 			Code:        "auth-code",
-			RedirectURI: "http://localhost:3000",
+			RedirectURI: "http://localhost:3000", CodeVerifier: testCodeVerifier,
 		})
 		requireAppError(t, err, 409, identityerrors.CodeGoogleConflict)
 	})
@@ -1720,15 +1725,18 @@ func TestGoogleExchangeRejectsInvalidRequests(t *testing.T) {
 		name     string
 		redirect string
 		code     string
+		verifier string
 		identity ports.OAuthIdentity
 		oauthErr error
 		wantCode int
 	}{
-		{name: "redirect not allowed", redirect: "http://evil.example", code: "code", wantCode: 400},
-		{name: "empty code", redirect: "http://localhost:3000", wantCode: 400},
-		{name: "provider error", redirect: "http://localhost:3000", code: "code", oauthErr: errors.New("google down"), wantCode: 503},
-		{name: "missing email", redirect: "http://localhost:3000", code: "code", identity: ports.OAuthIdentity{ProviderUserID: "id"}, wantCode: 400},
-		{name: "missing provider id", redirect: "http://localhost:3000", code: "code", identity: ports.OAuthIdentity{Email: "a@example.com"}, wantCode: 400},
+		{name: "redirect not allowed", redirect: "http://evil.example", code: "code", verifier: testCodeVerifier, wantCode: 400},
+		{name: "empty code", redirect: "http://localhost:3000", verifier: testCodeVerifier, wantCode: 400},
+		{name: "missing verifier", redirect: "http://localhost:3000", code: "code", wantCode: 400},
+		{name: "short verifier", redirect: "http://localhost:3000", code: "code", verifier: "short", wantCode: 400},
+		{name: "provider error", redirect: "http://localhost:3000", code: "code", verifier: testCodeVerifier, oauthErr: errors.New("google down"), wantCode: 503},
+		{name: "missing email", redirect: "http://localhost:3000", code: "code", verifier: testCodeVerifier, identity: ports.OAuthIdentity{ProviderUserID: "id"}, wantCode: 400},
+		{name: "missing provider id", redirect: "http://localhost:3000", code: "code", verifier: testCodeVerifier, identity: ports.OAuthIdentity{Email: "a@example.com"}, wantCode: 400},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -1736,8 +1744,9 @@ func TestGoogleExchangeRejectsInvalidRequests(t *testing.T) {
 			env.oauth.identity = tc.identity
 			env.oauth.err = tc.oauthErr
 			_, err := env.useCase.Exchange(context.Background(), identitydto.GoogleExchangeRequest{
-				Code:        tc.code,
-				RedirectURI: tc.redirect,
+				Code:         tc.code,
+				RedirectURI:  tc.redirect,
+				CodeVerifier: tc.verifier,
 			})
 			requireAppError(t, err, tc.wantCode, "")
 		})
@@ -1751,7 +1760,7 @@ func TestGoogleExchangeRejectsDisabledLinkedAccount(t *testing.T) {
 	env.seedIdentity(t, account.ID, "google-disabled")
 	env.oauth.identity = ports.OAuthIdentity{ProviderUserID: "google-disabled", Email: account.Email}
 
-	_, err := env.useCase.Exchange(ctx, identitydto.GoogleExchangeRequest{Code: "code", RedirectURI: "http://localhost:3000"})
+	_, err := env.useCase.Exchange(ctx, identitydto.GoogleExchangeRequest{Code: "code", RedirectURI: "http://localhost:3000", CodeVerifier: testCodeVerifier})
 	requireAppError(t, err, 403, "")
 }
 
@@ -1762,7 +1771,7 @@ func TestGoogleExchangeLinkedAccountWithoutGrantsIsForbidden(t *testing.T) {
 	env.seedIdentity(t, account.ID, "google-no-grant")
 	env.oauth.identity = ports.OAuthIdentity{ProviderUserID: "google-no-grant", Email: account.Email}
 
-	_, err := env.useCase.Exchange(ctx, identitydto.GoogleExchangeRequest{Code: "code", RedirectURI: "http://localhost:3000"})
+	_, err := env.useCase.Exchange(ctx, identitydto.GoogleExchangeRequest{Code: "code", RedirectURI: "http://localhost:3000", CodeVerifier: testCodeVerifier})
 	requireAppError(t, err, 403, "")
 }
 
@@ -1773,7 +1782,7 @@ func TestGoogleExchangeDisabledEmailAccountIsForbidden(t *testing.T) {
 	env.seedGuardianGrant(t, account.ID)
 	env.oauth.identity = ports.OAuthIdentity{ProviderUserID: "google-email", Email: account.Email}
 
-	_, err := env.useCase.Exchange(ctx, identitydto.GoogleExchangeRequest{Code: "code", RedirectURI: "http://localhost:3000"})
+	_, err := env.useCase.Exchange(ctx, identitydto.GoogleExchangeRequest{Code: "code", RedirectURI: "http://localhost:3000", CodeVerifier: testCodeVerifier})
 	requireAppError(t, err, 403, "")
 }
 
@@ -1781,7 +1790,7 @@ func TestGoogleLinkRejectsMissingOrInactiveAccount(t *testing.T) {
 	t.Run("missing account", func(t *testing.T) {
 		env := newGoogleTestEnv(t)
 		env.oauth.identity = ports.OAuthIdentity{ProviderUserID: "google-link", Email: "link@example.com"}
-		_, err := env.useCase.Link(context.Background(), uuid.New(), identitydto.GoogleExchangeRequest{Code: "code", RedirectURI: "http://localhost:3000"})
+		_, err := env.useCase.Link(context.Background(), uuid.New(), identitydto.GoogleExchangeRequest{Code: "code", RedirectURI: "http://localhost:3000", CodeVerifier: testCodeVerifier})
 		requireAppError(t, err, 401, "")
 	})
 
@@ -1789,7 +1798,7 @@ func TestGoogleLinkRejectsMissingOrInactiveAccount(t *testing.T) {
 		env := newGoogleTestEnv(t)
 		account := env.seedAccount(t, "google-only@example.com", false, constants.AccountStatusActive)
 		env.oauth.identity = ports.OAuthIdentity{ProviderUserID: "google-link", Email: account.Email}
-		_, err := env.useCase.Link(context.Background(), account.ID, identitydto.GoogleExchangeRequest{Code: "code", RedirectURI: "http://localhost:3000"})
+		_, err := env.useCase.Link(context.Background(), account.ID, identitydto.GoogleExchangeRequest{Code: "code", RedirectURI: "http://localhost:3000", CodeVerifier: testCodeVerifier})
 		requireAppError(t, err, 409, identityerrors.CodeGoogleConflict)
 	})
 
@@ -1797,7 +1806,7 @@ func TestGoogleLinkRejectsMissingOrInactiveAccount(t *testing.T) {
 		env := newGoogleTestEnv(t)
 		account := env.seedAccount(t, "disabled-link@example.com", true, constants.AccountStatusDisabled)
 		env.oauth.identity = ports.OAuthIdentity{ProviderUserID: "google-link", Email: account.Email}
-		_, err := env.useCase.Link(context.Background(), account.ID, identitydto.GoogleExchangeRequest{Code: "code", RedirectURI: "http://localhost:3000"})
+		_, err := env.useCase.Link(context.Background(), account.ID, identitydto.GoogleExchangeRequest{Code: "code", RedirectURI: "http://localhost:3000", CodeVerifier: testCodeVerifier})
 		requireAppError(t, err, 403, "")
 	})
 }
@@ -1809,7 +1818,7 @@ func TestGoogleLinkRejectsAlreadyLinkedAccount(t *testing.T) {
 	env.seedIdentity(t, account.ID, "google-existing")
 	env.oauth.identity = ports.OAuthIdentity{ProviderUserID: "google-new-link", Email: account.Email}
 
-	_, err := env.useCase.Link(ctx, account.ID, identitydto.GoogleExchangeRequest{Code: "code", RedirectURI: "http://localhost:3000"})
+	_, err := env.useCase.Link(ctx, account.ID, identitydto.GoogleExchangeRequest{Code: "code", RedirectURI: "http://localhost:3000", CodeVerifier: testCodeVerifier})
 	requireAppError(t, err, 409, identityerrors.CodeGoogleConflict)
 }
 
@@ -1869,7 +1878,7 @@ func TestGoogleExchangeAttachesIdentityToPasswordlessAccount(t *testing.T) {
 	env.seedGuardianGrant(t, account.ID)
 	env.oauth.identity = ports.OAuthIdentity{ProviderUserID: "google-attach", Email: account.Email}
 
-	token, err := env.useCase.Exchange(ctx, identitydto.GoogleExchangeRequest{Code: "code", RedirectURI: "http://localhost:3000"})
+	token, err := env.useCase.Exchange(ctx, identitydto.GoogleExchangeRequest{Code: "code", RedirectURI: "http://localhost:3000", CodeVerifier: testCodeVerifier})
 	if err != nil {
 		t.Fatalf("Exchange: %v", err)
 	}
@@ -2099,7 +2108,7 @@ func TestGoogleExchangeCreationFailures(t *testing.T) {
 			env := newGoogleTestEnv(t)
 			env.oauth.identity = ports.OAuthIdentity{ProviderUserID: "google-fail", Email: "fail-" + strings.ReplaceAll(tc.name, " ", "-") + "@example.com", Name: "Fail"}
 			tc.setup(env)
-			_, err := env.useCase.Exchange(context.Background(), identitydto.GoogleExchangeRequest{Code: "code", RedirectURI: "http://localhost:3000"})
+			_, err := env.useCase.Exchange(context.Background(), identitydto.GoogleExchangeRequest{Code: "code", RedirectURI: "http://localhost:3000", CodeVerifier: testCodeVerifier})
 			if err == nil {
 				t.Fatalf("Exchange must fail when %s fails", tc.name)
 			}

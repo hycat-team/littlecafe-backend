@@ -182,7 +182,7 @@ func TestAdminEnableAndRevokeSessions(t *testing.T) {
 	env := newAdminAccountTestEnv(t)
 	account := seedAdminAccount(t, env, "user@example.com", roleslug.Guardian)
 	account.Status = constants.AccountStatusDisabled
-	session, err := entities.NewRefreshSession(account.ID, uuid.New(), "refresh-direct-digest", newTestClock().Now().Add(24*time.Hour))
+	session, err := entities.NewRefreshSession(account.ID, uuid.New(), "refresh-direct-digest", time.Now().Add(24*time.Hour))
 	if err != nil {
 		t.Fatalf("NewRefreshSession: %v", err)
 	}

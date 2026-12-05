@@ -55,7 +55,9 @@ issue_certificate() {
 for service in commerce experience ai platform; do
   issue_certificate "$service" serverAuth "DNS:$service,DNS:$service.littlecafe.internal"
 done
-issue_certificate service-client clientAuth "DNS:service-client.littlecafe.internal"
+for service in commerce experience ai platform; do
+  issue_certificate "$service-client" clientAuth "DNS:$service-client.littlecafe.internal"
+done
 
 chmod 700 "$stage_dir"
 chmod 600 "$stage_dir"/*.key

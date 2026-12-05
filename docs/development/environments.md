@@ -12,7 +12,8 @@ Canonical cho: phân loại config/env/secret, bảng môi trường, provider v
 
 - Cùng VPS, tách compose project, volume, network, secret, JWT và CA.
 - 80/443 thuộc stack khác; littlecafe dùng 8081/8443 (staging), 8082/8444 (prod).
-- Local không cần mTLS; chỉ cần JWT nếu test đăng nhập.
+- Local có thể chạy không mTLS khi `GRPC_MTLS_REQUIRED=false`; Platform dùng service-name metadata fallback chỉ trong `SERVER_ENV=development`. Staging/production bắt buộc mTLS.
+- Trong Compose, Platform dùng `IDENTITY_GRPC_ADDRESS=commerce:9090`; host-run dùng `localhost:9090`.
 
 ## 2. Đặt giá trị ở đâu
 
@@ -70,7 +71,7 @@ Lệnh env:
   - TLS nginx: `/opt/littlecafe-tls/<domain>/{fullchain.pem,privkey.pem}`.
   - `age/` (700, key 600) chứa identity giải mã env, không mount vào container.
 - `APP_UID`/`APP_GID` khớp user deploy (mặc định 1000) để container đọc secret 700/600 mà không mở quyền toàn hệ thống.
-- JWT ES256: mọi service mount public key; chỉ Commerce mount private key. mTLS: 4 service gRPC cần server cert; `service-client` dùng khi gọi service khác.
+- JWT ES256: mỗi service mount public key; chỉ Commerce mount private key. mTLS: 4 service gRPC cần server cert; mỗi service dùng `<service>-client` cert riêng khi gọi service khác (`GRPC_CLIENT_TLS_*`), không dùng chung `service-client`.
 - Token Vercel và GHCR read token chỉ nằm trên VPS/CI secret; không log secret.
 
 ## 4. Database và migration

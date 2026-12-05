@@ -128,8 +128,9 @@ type UpdateProfileRequest struct {
 
 // GoogleExchangeRequest is the BFF code-exchange payload for login and link.
 type GoogleExchangeRequest struct {
-	Code        string `json:"code"`
-	RedirectURI string `json:"redirectUri"`
+	Code         string `json:"code"`
+	RedirectURI  string `json:"redirectUri"`
+	CodeVerifier string `json:"codeVerifier"`
 }
 
 // GoogleUnlinkConfirmRequest confirms a Google unlink OTP.

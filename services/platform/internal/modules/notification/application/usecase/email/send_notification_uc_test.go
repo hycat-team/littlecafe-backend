@@ -83,7 +83,7 @@ func TestSendNotificationSuccess(t *testing.T) {
 		t.Fatalf("NewSendNotificationUseCase: %v", err)
 	}
 	notification := newNotification(t)
-	if err := uc.Send(context.Background(), notification, "guardian@example.com", templates.RegistrationOtp, templates.Data{OTP: "123456", ExpiresAt: time.Now()}); err != nil {
+	if err := uc.Send(context.Background(), notification, "guardian@example.com", templates.RegistrationOtp, templates.Data{OTP: "123456", ExpiresAt: time.Now(), ExpiresInSeconds: 900}); err != nil {
 		t.Fatalf("Send: %v", err)
 	}
 	if sender.sent != 1 || attempts.created != 1 || notifications.status != constants.StatusSent {
@@ -126,7 +126,7 @@ func TestSendNotificationClassifiesProviderErrors(t *testing.T) {
 				Enabled:       true,
 				Timeout:       time.Second,
 			})
-			err := uc.Send(context.Background(), newNotification(t), "guardian@example.com", templates.RegistrationOtp, templates.Data{OTP: "123456"})
+			err := uc.Send(context.Background(), newNotification(t), "guardian@example.com", templates.RegistrationOtp, templates.Data{OTP: "123456", ExpiresInSeconds: 900})
 			if tc.retryable {
 				var retry event.RetryableError
 				if !errors.As(err, &retry) {
@@ -166,7 +166,7 @@ func TestSendNotificationUpdateFailureIsRetryable(t *testing.T) {
 		Sender:        &fakeSender{},
 		Enabled:       true,
 	})
-	err := uc.Send(context.Background(), newNotification(t), "guardian@example.com", templates.RegistrationOtp, templates.Data{OTP: "123456"})
+	err := uc.Send(context.Background(), newNotification(t), "guardian@example.com", templates.RegistrationOtp, templates.Data{OTP: "123456", ExpiresInSeconds: 900})
 	var retry event.RetryableError
 	if !errors.As(err, &retry) {
 		t.Fatalf("error = %v, want RetryableError", err)

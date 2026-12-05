@@ -53,6 +53,14 @@ func TestExchangeSuccess(t *testing.T) {
 	provider := newProvider(func(r *http.Request) (*http.Response, error) {
 		switch {
 		case strings.Contains(r.URL.String(), "token"):
+			raw, _ := io.ReadAll(r.Body)
+			body := string(raw)
+			if !strings.Contains(body, "redirect_uri=https%3A%2F%2Fapp.test%2Fcallback") {
+				return nil, errors.New("missing redirect_uri")
+			}
+			if !strings.Contains(body, "code_verifier=code-verifier-0123456789012345678901234567890123456789") {
+				return nil, errors.New("missing code_verifier")
+			}
 			return jsonResponse(http.StatusOK, `{"access_token":"access-1"}`), nil
 		case strings.Contains(r.URL.String(), "userinfo"):
 			if r.Header.Get("Authorization") != "Bearer access-1" {
@@ -64,7 +72,7 @@ func TestExchangeSuccess(t *testing.T) {
 		}
 	})
 
-	identity, err := provider.Exchange(context.Background(), "code-1")
+	identity, err := provider.Exchange(context.Background(), "code-1", "https://app.test/callback", "code-verifier-0123456789012345678901234567890123456789")
 	if err != nil {
 		t.Fatalf("Exchange: %v", err)
 	}
@@ -89,7 +97,7 @@ func TestExchangeTokenFailures(t *testing.T) {
 			provider := newProvider(func(r *http.Request) (*http.Response, error) {
 				return tc.response, tc.err
 			})
-			if _, err := provider.Exchange(context.Background(), "code"); err == nil {
+			if _, err := provider.Exchange(context.Background(), "code", "https://app.test/callback", "code-verifier-0123456789012345678901234567890123456789"); err == nil {
 				t.Fatal("expected an error")
 			}
 		})
@@ -116,7 +124,7 @@ func TestExchangeUserInfoFailures(t *testing.T) {
 				}
 				return tc.response, tc.err
 			})
-			if _, err := provider.Exchange(context.Background(), "code"); err == nil {
+			if _, err := provider.Exchange(context.Background(), "code", "https://app.test/callback", "code-verifier-0123456789012345678901234567890123456789"); err == nil {
 				t.Fatal("expected an error")
 			}
 		})
