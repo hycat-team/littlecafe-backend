@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"testing"
 	"time"
@@ -357,6 +358,41 @@ func TestSessionLogoutAllRevokesAllBumpsVersionAndClearsCache(t *testing.T) {
 	if got := env.blacklist.tokens["access-a"]; got != 15*time.Minute {
 		t.Fatalf("blacklist TTL = %v, want 15m", got)
 	}
+}
+
+func TestSessionErrorBranches(t *testing.T) {
+	t.Run("refresh missing account", func(t *testing.T) {
+		env := newSessionTestEnv(t)
+		familyID, _ := uuid.NewV7()
+		seedRefreshSession(t, env, uuid.New(), familyID, "refresh-old", env.clock.Now().Add(time.Hour))
+		_, err := env.useCase.Refresh(context.Background(), "refresh-old")
+		wantStatus(t, err, http.StatusUnauthorized)
+	})
+	t.Run("refresh token generation failure", func(t *testing.T) {
+		env := newSessionTestEnv(t)
+		account := seedSessionAccount(t, env)
+		familyID, _ := uuid.NewV7()
+		seedRefreshSession(t, env, account.ID, familyID, "refresh-old", env.clock.Now().Add(time.Hour))
+		env.tokens.refreshErr = errors.New("random failed")
+		_, err := env.useCase.Refresh(context.Background(), "refresh-old")
+		if err == nil {
+			t.Fatal("refresh token failure must be returned")
+		}
+	})
+	t.Run("logout blacklist failure", func(t *testing.T) {
+		env := newSessionTestEnv(t)
+		account := seedSessionAccount(t, env)
+		env.blacklist.err = errors.New("redis down")
+		err := env.useCase.Logout(context.Background(), account.ID, "access-a", "")
+		wantStatus(t, err, http.StatusServiceUnavailable)
+	})
+	t.Run("logout-all cache failure", func(t *testing.T) {
+		env := newSessionTestEnv(t)
+		account := seedSessionAccount(t, env)
+		env.authState.delErr = errors.New("redis down")
+		err := env.useCase.LogoutAll(context.Background(), account.ID, "access-a")
+		wantStatus(t, err, http.StatusServiceUnavailable)
+	})
 }
 
 func TestSessionUseCaseRejectsMissingDeps(t *testing.T) {

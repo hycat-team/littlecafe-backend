@@ -146,6 +146,38 @@ func TestChildHandlerCreateGetAndUpdate(t *testing.T) {
 	}
 }
 
+func TestChildHandlerListAndErrorPaths(t *testing.T) {
+	engine := newChildTestEngine(fakeChildUseCase{
+		listFn: func(context.Context, uuid.UUID, string, int) (*identitydto.ChildPage, error) {
+			return &identitydto.ChildPage{Items: []identitydto.ChildView{childFixture()}}, nil
+		},
+		updateFn: func(context.Context, uuid.UUID, uuid.UUID, identitydto.UpdateChildRequest) (*identitydto.ChildView, error) {
+			view := childFixture()
+			return &view, nil
+		},
+	}, fakeGuardianLinkUseCase{})
+
+	listRec := httptest.NewRecorder()
+	engine.ServeHTTP(listRec, httptest.NewRequest(http.MethodGet, "/identity/children", nil))
+	if listRec.Code != http.StatusOK {
+		t.Fatalf("list status = %d, body = %s", listRec.Code, listRec.Body.String())
+	}
+
+	badIDRec := httptest.NewRecorder()
+	engine.ServeHTTP(badIDRec, httptest.NewRequest(http.MethodGet, "/identity/children/not-a-uuid", nil))
+	if badIDRec.Code != http.StatusBadRequest {
+		t.Fatalf("bad id status = %d, body = %s", badIDRec.Code, badIDRec.Body.String())
+	}
+
+	badBodyReq := httptest.NewRequest(http.MethodPatch, "/identity/children/018f0000-0000-7000-8000-000000000030", strings.NewReader(`{`))
+	badBodyReq.Header.Set("Content-Type", "application/json")
+	badBodyRec := httptest.NewRecorder()
+	engine.ServeHTTP(badBodyRec, badBodyReq)
+	if badBodyRec.Code != http.StatusBadRequest {
+		t.Fatalf("bad body status = %d, body = %s", badBodyRec.Code, badBodyRec.Body.String())
+	}
+}
+
 func TestChildHandlerInviteAcceptAndRevoke(t *testing.T) {
 	engine := newChildTestEngine(fakeChildUseCase{}, fakeGuardianLinkUseCase{
 		inviteFn: func(context.Context, uuid.UUID, uuid.UUID) (*identitydto.GuardianInviteView, error) {

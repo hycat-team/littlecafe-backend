@@ -183,6 +183,35 @@ func TestRoleHandlerGrantListAndRevoke(t *testing.T) {
 	}
 }
 
+func TestRoleHandlerAccountGrantsAndQueryErrors(t *testing.T) {
+	engine := newRoleBranchTestEngine(fakeRoleGrantUseCase{
+		accountFn: func(context.Context, usecase.Actor, uuid.UUID, repositories.AdminPageRequest) (*identitydto.RoleGrantPage, error) {
+			return &identitydto.RoleGrantPage{Items: []identitydto.RoleGrantView{roleGrantFixture()}, Page: 1, Limit: 20, TotalItems: 1}, nil
+		},
+		listFn: func(context.Context, usecase.Actor, repositories.RoleGrantFilter, repositories.AdminPageRequest) (*identitydto.RoleGrantPage, error) {
+			return &identitydto.RoleGrantPage{}, nil
+		},
+	}, fakeBranchUseCase{}, roleslug.Admin)
+
+	accountRec := httptest.NewRecorder()
+	engine.ServeHTTP(accountRec, httptest.NewRequest(http.MethodGet, "/identity/accounts/018f0000-0000-7000-8000-000000000001/role-grants?page=1&limit=20", nil))
+	if accountRec.Code != http.StatusOK {
+		t.Fatalf("account grants status = %d, body = %s", accountRec.Code, accountRec.Body.String())
+	}
+
+	badRoleRec := httptest.NewRecorder()
+	engine.ServeHTTP(badRoleRec, httptest.NewRequest(http.MethodGet, "/identity/role-grants?role=BAD", nil))
+	if badRoleRec.Code != http.StatusBadRequest {
+		t.Fatalf("bad role status = %d, body = %s", badRoleRec.Code, badRoleRec.Body.String())
+	}
+
+	badBranchRec := httptest.NewRecorder()
+	engine.ServeHTTP(badBranchRec, httptest.NewRequest(http.MethodGet, "/identity/role-grants?branchId=bad", nil))
+	if badBranchRec.Code != http.StatusBadRequest {
+		t.Fatalf("bad branch status = %d, body = %s", badBranchRec.Code, badBranchRec.Body.String())
+	}
+}
+
 func TestBranchHandlerCreateListAndStatus(t *testing.T) {
 	engine := newRoleBranchTestEngine(fakeRoleGrantUseCase{}, fakeBranchUseCase{
 		listFn: func(_ context.Context, includeDisabled bool, _ string, _ int) (*identitydto.BranchPage, error) {

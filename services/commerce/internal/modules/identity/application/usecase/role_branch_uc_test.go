@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/google/uuid"
+
 	identitydto "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/application/dto"
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/domain/constants"
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/domain/entities"
@@ -289,6 +291,92 @@ func TestBranchCreateUpdateDisableEnable(t *testing.T) {
 	if enabled.Status != constants.BranchStatusActive || enabled.DisabledAt != nil {
 		t.Fatalf("enabled branch = %+v", enabled)
 	}
+}
+
+func TestBranchAndRoleErrorPaths(t *testing.T) {
+	env := newRoleBranchTestEnv(t)
+	actorID := uuid.New()
+	admin := Actor{AccountID: actorID, Roles: []roleslug.RoleSlug{roleslug.Admin}}
+	target := seedRoleAccount(t, env, "target2@example.com")
+	branch := seedRoleBranch(t, env, "A-2")
+
+	if _, err := env.branches.Create(context.Background(), actorID, identitydto.CreateBranchRequest{Code: "x", Name: "Bad"}); err == nil {
+		t.Fatal("short branch code must fail")
+	}
+	if _, err := env.branches.Create(context.Background(), actorID, identitydto.CreateBranchRequest{Code: "OK-1"}); err == nil {
+		t.Fatal("empty branch name must fail")
+	}
+	if _, err := env.branches.Update(context.Background(), actorID, uuid.New(), identitydto.UpdateBranchRequest{}); statusCode(err) != http.StatusNotFound {
+		t.Fatalf("update missing branch error = %v", err)
+	}
+	if _, err := env.branches.Disable(context.Background(), actorID, uuid.New(), nil); statusCode(err) != http.StatusNotFound {
+		t.Fatalf("disable missing branch error = %v", err)
+	}
+	if _, err := env.branches.Enable(context.Background(), actorID, uuid.New()); statusCode(err) != http.StatusNotFound {
+		t.Fatalf("enable missing branch error = %v", err)
+	}
+
+	_, err := env.roles.Grant(context.Background(), admin, identitydto.GrantRoleRequest{Email: "missing@example.com", Role: roleslug.Staff, BranchID: &branch.ID})
+	wantStatus(t, err, http.StatusNotFound)
+	_, err = env.roles.Grant(context.Background(), admin, identitydto.GrantRoleRequest{Email: target.Email, Role: roleslug.Staff, BranchID: &branch.ID})
+	if err != nil {
+		t.Fatalf("grant: %v", err)
+	}
+	grant, _ := env.roles.List(context.Background(), admin, repositories.RoleGrantFilter{AccountID: &target.ID}, repositories.AdminPageRequest{Page: 1, Limit: 20})
+	if grant.TotalItems != 1 {
+		t.Fatalf("grant list = %d", grant.TotalItems)
+	}
+	_, err = env.roles.Revoke(context.Background(), admin, uuid.New(), nil)
+	wantStatus(t, err, http.StatusNotFound)
+
+	empty := seedRoleAccount(t, env, "empty@example.com")
+	_, err = env.roles.Grant(context.Background(), admin, identitydto.GrantRoleRequest{Email: empty.Email, Role: roleslug.Admin, BranchID: &branch.ID})
+	wantStatus(t, err, http.StatusBadRequest)
+}
+
+func TestBranchListAndGet(t *testing.T) {
+	env := newRoleBranchTestEnv(t)
+	active := seedRoleBranch(t, env, "A-1")
+	disabled := seedRoleBranch(t, env, "B-1")
+	disabled.Status = constants.BranchStatusDisabled
+
+	page, err := env.branches.List(context.Background(), false, "", 20)
+	if err != nil {
+		t.Fatalf("List active: %v", err)
+	}
+	if len(page.Items) != 1 || page.Items[0].ID != active.ID {
+		t.Fatalf("active page = %+v", page)
+	}
+	all, err := env.branches.List(context.Background(), true, "", 20)
+	if err != nil {
+		t.Fatalf("List all: %v", err)
+	}
+	if len(all.Items) != 2 {
+		t.Fatalf("all page = %d", len(all.Items))
+	}
+	view, err := env.branches.Get(context.Background(), active.ID)
+	if err != nil || view.Code != active.Code {
+		t.Fatalf("Get = %+v, %v", view, err)
+	}
+	_, err = env.branches.Get(context.Background(), uuid.New())
+	wantStatus(t, err, http.StatusNotFound)
+}
+
+func TestRoleGrantListForAccount(t *testing.T) {
+	env := newRoleBranchTestEnv(t)
+	account := seedRoleAccount(t, env, "account@example.com")
+	grant, _ := entities.NewRoleGrant(account.ID, roleslug.Guardian, nil, nil, nil)
+	env.grants.grants = append(env.grants.grants, grant)
+
+	page, err := env.roles.ListForAccount(context.Background(), Actor{AccountID: account.ID, Roles: []roleslug.RoleSlug{roleslug.Guardian}}, account.ID, repositories.AdminPageRequest{Page: 1, Limit: 20})
+	if err != nil {
+		t.Fatalf("ListForAccount: %v", err)
+	}
+	if page.TotalItems != 1 {
+		t.Fatalf("total = %d", page.TotalItems)
+	}
+	_, err = env.roles.ListForAccount(context.Background(), Actor{AccountID: uuid.New(), Roles: []roleslug.RoleSlug{roleslug.Guardian}}, account.ID, repositories.AdminPageRequest{Page: 1, Limit: 20})
+	wantStatus(t, err, http.StatusForbidden)
 }
 
 func TestRoleGrantListScopesManagerAndAdmin(t *testing.T) {

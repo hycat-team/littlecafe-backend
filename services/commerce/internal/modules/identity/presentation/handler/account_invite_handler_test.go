@@ -78,6 +78,39 @@ func newAccountInviteTestEngine(invites AccountInviteUseCase) *gin.Engine {
 	return engine
 }
 
+func TestAccountInviteHandlerListFiltersAndMutations(t *testing.T) {
+	engine := newAccountInviteTestEngine(fakeAccountInviteUseCase{
+		listFn: func(_ context.Context, _ usecase.Actor, filter repositories.AccountInviteFilter, _ repositories.AdminPageRequest) (*identitydto.AccountInvitePage, error) {
+			if !filter.Expired || filter.BranchID == nil || filter.Email != "staff@example.com" {
+				t.Fatalf("filter = %+v", filter)
+			}
+			return &identitydto.AccountInvitePage{Items: []identitydto.AccountInviteView{inviteFixture()}, Page: 1, Limit: 20, TotalItems: 1}, nil
+		},
+		revokeFn: func(context.Context, usecase.Actor, uuid.UUID) (*identitydto.AccountInviteView, error) {
+			view := inviteFixture()
+			view.Status = constants.InviteStatusRevoked
+			return &view, nil
+		},
+		resendFn: func(context.Context, usecase.Actor, uuid.UUID) (*identitydto.AccountInviteView, error) {
+			view := inviteFixture()
+			return &view, nil
+		},
+	})
+
+	listRec := httptest.NewRecorder()
+	engine.ServeHTTP(listRec, httptest.NewRequest(http.MethodGet, "/identity/account-invites?status=EXPIRED&branchId=018f0000-0000-7000-8000-000000000010&email=staff@example.com&page=1&limit=20", nil))
+	if listRec.Code != http.StatusOK {
+		t.Fatalf("list status = %d, body = %s", listRec.Code, listRec.Body.String())
+	}
+	for _, path := range []string{"/identity/account-invites/018f0000-0000-7000-8000-000000000050/revoke", "/identity/account-invites/018f0000-0000-7000-8000-000000000050/resend"} {
+		rec := httptest.NewRecorder()
+		engine.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, path, nil))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("%s status = %d, body = %s", path, rec.Code, rec.Body.String())
+		}
+	}
+}
+
 func TestAccountInviteHandlerCreateListAndAccept(t *testing.T) {
 	engine := newAccountInviteTestEngine(fakeAccountInviteUseCase{
 		createFn: func(_ context.Context, actor usecase.Actor, req identitydto.CreateAccountInviteRequest) (*identitydto.AccountInviteView, error) {

@@ -1,107 +1,152 @@
 # Frontend Integration Guide - Identity
 
-> DRAFT seed for Phase 3 (US1). T116/T117 complete the route/DTO/enum counts
-> and move the status to `READY_FOR_FRONTEND`.
-
-## 1. Summary
-
 - Feature/spec: `specs/duck-002-identity/spec.md`
-- Requirement/workflow: `littlecafe-docs` WF-001 / BR-001..009 / DEC-013, DEC-014, DEC-021, DEC-025
-- Handoff status: `DRAFT`
-- Canonical contracts: `contracts/openapi/components.yaml` + `generated.gen.go`; `contracts/asyncapi/asyncapi.yaml`; `contracts/proto/identity/v1/identity.proto`
-- Counts: new endpoints TBD; changed TBD; removed 0; events 4; DTOs TBD
+- Requirement/workflow: `littlecafe-docs/workflows/account-and-guardian-child.md` (WF-001)
+- Handoff status: **READY_FOR_FRONTEND**
+- Canonical contract: `contracts/openapi/components.yaml` (+ `contracts/openapi/generated.gen.go`)
+- Counts: new endpoints **46** · changed **0** · removed **0** · client-facing schemas **60** · enums **9**
 
-## 2. Authentication and behavior
+## 1. Authentication and behavior
 
-- Access token: `Authorization: Bearer <accessToken>` preferred; cookie fallback `access_token`.
-- Refresh token: opaque, `HttpOnly` cookie `refresh_token` or request field; BFF keeps it server-side.
-- Missing token: `401` + `WWW-Authenticate: Bearer`.
-- Invalid/expired/revoked access token: `401` + `WWW-Authenticate: Bearer error="invalid_token"`.
-- Refresh flow:
-  1. On `401` with `error="invalid_token"`, call `POST /api/v1/identity/auth/refresh` once.
-  2. If refresh succeeds, retry the original request once.
-  3. If refresh fails, clear the session and send the user to login.
-  4. Do not refresh on plain `Bearer` (missing token) or on `403`.
-- If the browser calls the API directly, `WWW-Authenticate` must be exposed by
-  CORS (`Access-Control-Expose-Headers`); the BFF can read it server-side.
-- Idempotency: required on the mutations listed in `contracts/http.md` §8.
-- Pagination: cursor for client lists; admin offset pages.
+- Access token: ES256, 15 minutes, sent as `Authorization: Bearer` or the `access_token` HttpOnly cookie.
+- Refresh token: opaque, 30 days, rotated on every refresh; `refresh_token` cookie path is `/api/v1/identity/auth`.
+- BFF must keep both tokens server-side. The browser/app receives only HttpOnly cookies.
+- Logout revokes the current refresh family and blacklists the current access token.
+- Logout-all bumps `token_version`, revokes every refresh session and invalidates every access token.
+- Role/account changes bump `token_version`; clients must refresh once on a 401 `WWW-Authenticate: Bearer error="invalid_token"`.
+- Idempotency-Key is required by the contract for mutations that declare it; reuse with a different payload is `409`.
+- Pagination: cursor (`cursor`, `limit`) for branches/children; offset (`page`, `limit`) for admin tables.
+- No SSE surface for Identity.
 
-## 3. Endpoints
+## 2. Endpoints (46)
 
-| Method | Path | Status | Notes |
-|---|---|---|---|
-| POST | `/api/v1/identity/auth/register` | new | `202` + `Location`; 409 if email exists; 429 cooldown |
-| GET | `/api/v1/identity/auth/registrations/{registrationId}` | new | `200` pending/expired status; 404 unknown |
-| POST | `/api/v1/identity/auth/register/confirm-otp` | new | `200` token response; auto-login |
-| POST | `/api/v1/identity/auth/register/resend-otp` | new | `202`; 429 cooldown |
-| POST | `/api/v1/identity/auth/login` | new | `200` token response; generic 401 |
-| POST | `/api/v1/identity/auth/google/exchange` | new | `200` token response; 409 password-account conflict |
-| POST | `/api/v1/identity/auth/google/link` | new | bearer; `200` profile; 409 conflict |
-| POST | `/api/v1/identity/auth/google/unlink/request` | new | bearer; `202`; 409 if no local password |
-| POST | `/api/v1/identity/auth/google/unlink/confirm` | new | bearer; `200` after OTP |
-| GET | `/api/v1/identity/accounts/me` | new | bearer; `200` profile |
-| PATCH | `/api/v1/identity/accounts/me` | new | bearer; `200` profile; see phone rules |
+### Auth (17)
 
-## 4. Events
-
-| Topic / routing key | Payload summary | Status |
+| Method | Path | Status |
 |---|---|---|
-| `identity.registration_otp.requested` | `{registrationId, otp, expiresAt}` | new |
-| `identity.password_reset_otp.requested` | `{accountId, otp, expiresAt}` | new |
-| `identity.google_unlink_otp.requested` | `{accountId, otp, expiresAt}` | new |
-| `identity.account_invite.created` | `{inviteId, token, expiresAt}` | new |
+| POST | `/identity/auth/register` | new |
+| GET | `/identity/auth/registrations/{registrationId}` | new |
+| POST | `/identity/auth/register/confirm-otp` | new |
+| POST | `/identity/auth/register/resend-otp` | new |
+| POST | `/identity/auth/login` | new |
+| POST | `/identity/auth/google/exchange` | new |
+| POST | `/identity/auth/google/link` | new |
+| POST | `/identity/auth/google/unlink/request` | new |
+| POST | `/identity/auth/google/unlink/confirm` | new |
+| POST | `/identity/auth/refresh` | new |
+| POST | `/identity/auth/logout` | new |
+| POST | `/identity/auth/logout-all` | new |
+| POST | `/identity/auth/forgot-password` | new |
+| POST | `/identity/auth/forgot-password/confirm-otp` | new |
+| POST | `/identity/auth/forgot-password/resend-otp` | new |
+| POST | `/identity/auth/reset-password` | new |
+| POST | `/identity/auth/change-password` | new |
 
-The frontend does not consume these events; Platform/Notification sends the
-emails. OTP/token values must never be logged or displayed.
+### Accounts (8)
 
-## 5. Client-facing DTOs
-
-| DTO | Fields | Status |
+| Method | Path | Status |
 |---|---|---|
-| `RegisterRequest` | `email, password, displayName, phone` | new |
-| `RegisterAccepted` | `registrationId, maskedEmail, otpExpiresInSeconds, resendAvailableInSeconds` | new |
-| `TokenResponse` | `accessToken, refreshToken, tokenType, accessTokenExpiresInSeconds, refreshTokenExpiresInSeconds, account` | new |
-| `TokenAccount` | `id, email, displayName, phone, roles[]` | new |
-| `AccountProfile` | `id, email, displayName, phone, status, roles[], createdAt, updatedAt` | new |
-| `UpdateProfileRequest` | `displayName?, phone?` | new |
-| `GoogleExchangeRequest` | `code, redirectUri` | new |
-| `GoogleUnlinkConfirmRequest` | `otpCode` | new |
+| GET | `/identity/accounts/me` | new |
+| PATCH | `/identity/accounts/me` | new |
+| GET | `/identity/accounts` | new |
+| GET | `/identity/accounts/{accountId}` | new |
+| POST | `/identity/accounts/{accountId}/disable` | new |
+| POST | `/identity/accounts/{accountId}/enable` | new |
+| POST | `/identity/accounts/{accountId}/revoke-sessions` | new |
+| GET | `/identity/accounts/{accountId}/role-grants` | new |
 
-### PATCH `/api/v1/identity/accounts/me`
+### Role grants (3)
 
-| Request | Behavior |
-|---|---|
-| `{}` or both fields absent/null | `400`; no effective change |
-| `{"displayName": "New name"}` | update name; keep phone |
-| `{"phone": "0901234567"}` | validate and replace phone |
-| `{"phone": ""}` | clear phone |
-| `{"phone": null}` | keep phone; null is not a clear signal |
+| Method | Path | Status |
+|---|---|---|
+| GET | `/identity/role-grants` | new |
+| POST | `/identity/role-grants` | new |
+| POST | `/identity/role-grants/{grantId}/revoke` | new |
 
-`email` is immutable. `displayName` is 2-100 characters after trim and cannot be
-empty. `phone` is optional `+` plus 9-15 digits.
+### Branches (6)
 
-## 6. Enums
+| Method | Path | Status |
+|---|---|---|
+| GET | `/identity/branches` | new |
+| POST | `/identity/branches` | new |
+| GET | `/identity/branches/{branchId}` | new |
+| PATCH | `/identity/branches/{branchId}` | new |
+| POST | `/identity/branches/{branchId}/disable` | new |
+| POST | `/identity/branches/{branchId}/enable` | new |
+
+### Children and GuardianLink (7)
+
+| Method | Path | Status |
+|---|---|---|
+| GET | `/identity/children` | new |
+| POST | `/identity/children` | new |
+| GET | `/identity/children/{childId}` | new |
+| PATCH | `/identity/children/{childId}` | new |
+| POST | `/identity/children/{childId}/guardian-invites` | new |
+| POST | `/identity/guardian-invites/accept` | new |
+| DELETE | `/identity/children/{childId}/guardian-links/{linkId}` | new |
+
+### Account invites (5)
+
+| Method | Path | Status |
+|---|---|---|
+| GET | `/identity/account-invites` | new |
+| POST | `/identity/account-invites` | new |
+| POST | `/identity/account-invites/{inviteId}/revoke` | new |
+| POST | `/identity/account-invites/{inviteId}/resend` | new |
+| POST | `/identity/account-invites/accept` | new |
+
+Request/response bodies, statuses and error codes are canonical in `contracts/openapi/components.yaml`; do not duplicate them here.
+
+## 3. Events
+
+N/A to frontend clients. Identity notification events are internal service-to-service AsyncAPI messages; the frontend never consumes them.
+
+## 4. Client-facing schemas (60)
+
+All 60 client-facing schemas in `components.yaml` were compared with the generated Go types. The changed/new identity group is:
+
+`RegisterRequest`, `RegisterAccepted`, `RegistrationStatus`, `ConfirmRegistrationOtpRequest`, `ResendRegistrationOtpRequest`, `LoginRequest`, `TokenResponse`, `TokenAccount`, `AccountRole`, `GoogleExchangeRequest`, `GoogleUnlinkConfirmRequest`, `RefreshRequest`, `LogoutRequest`, `ForgotPasswordRequest`, `ConfirmForgotPasswordOtpRequest`, `ResendForgotPasswordOtpRequest`, `ResetPasswordRequest`, `ChangePasswordRequest`, `ResetTokenResponse`, `AccountProfile`, `UpdateProfileRequest`, `AccountSummary`, `AccountDetail`, `AccountPage`, `GrantRoleRequest`, `RevokeRoleGrantRequest`, `RoleGrant`, `RoleGrantPage`, `CreateBranchRequest`, `UpdateBranchRequest`, `DisableBranchRequest`, `Branch`, `BranchPage`, `CreateChildRequest`, `UpdateChildRequest`, `ChildSummary`, `ChildDetail`, `ChildPage`, `GuardianLinkSummary`, `GuardianInvite`, `AcceptGuardianInviteRequest`, `GuardianLink`, `CreateAccountInviteRequest`, `AcceptAccountInviteRequest`, `AccountInvite`, `AccountInvitePage`, `AccountInviteAcceptance`, `CreateGuardianRequest` (register alias), `SuccessResponse`, `ProblemDetails`.
+
+Fields follow camelCase and nullable/omitempty exactly as generated. The contract is the only source of truth; this list is a review index, not a second schema.
+
+## 5. Enums (9)
 
 | Enum | Values |
 |---|---|
-| Role | `GUARDIAN`, `STAFF`, `MANAGER`, `ADMIN` |
-| Account status | `ACTIVE`, `DISABLED` |
-| Registration status | `PENDING`, `EXPIRED` |
+| `Role` | `GUARDIAN`, `STAFF`, `MANAGER`, `ADMIN` |
+| `StaffRole` | `STAFF`, `MANAGER` |
+| `AccountStatus` | `ACTIVE`, `DISABLED` |
+| `BranchStatus` | `ACTIVE`, `DISABLED` |
+| `ChildStatus` | `ACTIVE`, `DELETED` |
+| `Gender` | `MALE`, `FEMALE`, `OTHER`, `UNSPECIFIED` |
+| `GuardianLinkStatus` | `ACTIVE`, `REVOKED` |
+| `RegistrationState` | `PENDING`, `EXPIRED` |
+| `AccountInviteStatus` | `PENDING`, `ACCEPTED`, `REVOKED`, `EXPIRED` |
 
-## 7. Errors and compatibility
+## 6. Errors and compatibility
 
-- Problem Details: `application/problem+json`, `type=about:blank`, optional `code`, `traceId`, `errors[]`.
-- Business codes are declared in OpenAPI `x-error-codes`; auth/validation/rate-limit errors are code-less.
-- `401` refresh behavior is described in §2.
-- PATCH empty-string clear is a client-visible convention; do not send `null` to clear.
-- Compatibility: additive fields only in this feature; no removed endpoint.
+- Problem Details with `code`, `traceId` and field errors.
+- Identity business codes: `IDENTITY_0001..0014`; shared `401/403/404/409/429` otherwise.
+- `IDENTITY_0011`: OTP invalid/expired/out of attempts.
+- `IDENTITY_0014`: reset token invalid/used/expired.
+- `IDENTITY_0003`: last active Admin cannot be disabled/revoked.
+- `IDENTITY_0005`/`IDENTITY_0006`: duplicate grant/link.
+- `IDENTITY_0007`/`IDENTITY_0008`: invalid invite / invite email mismatch.
+- `IDENTITY_0002`/`IDENTITY_0004`: invalid role-branch pair / branch disabled.
+- `IDENTITY_0013`: Guardian phone required before creating a child.
+- No breaking migration: the whole surface is additive.
 
-## 8. Sync checklist (T116/T117)
+## 7. Test evidence
 
-- [ ] Every JSON field the feature's DTOs emit appears above (count: TBD)
-- [ ] Every enum value compared against its Go constant block (count: TBD)
-- [ ] Every route compared after normalizing path params (count: TBD)
-- [ ] Every HTTP status claimed above is one the handler can return (count: TBD)
+- `go test ./services/commerce/internal/modules/identity/...`: pass.
+- Router contract test (`auth_router_test.go`) parses `contracts/openapi/components.yaml` and every mounted Identity route must exist in the spec.
+- Handler tests cover register/login/session/password/role/branch/child/invite/admin account routes.
+- `make check` (with `TEST_DATABASE_DSN`): pass, coverage 80.3%.
 
-The guide stays `DRAFT` until the counts and evidence are complete.
+## 8. Sync checklist
+
+- [x] Every client-facing schema compared (count: 60)
+- [x] Every enum value compared in both directions (count: 9)
+- [x] Every route compared after normalizing path params (count: 46)
+- [x] Every claimed HTTP status checked against handler behavior (count: 46 routes; shared 200/201/202/204/400/401/403/404/409/410/429)

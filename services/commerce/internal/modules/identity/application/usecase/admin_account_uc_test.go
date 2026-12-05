@@ -123,6 +123,61 @@ func TestAdminDisableLastAdminGuard(t *testing.T) {
 	_ = second
 }
 
+func TestAdminAccountGetGoogleAndBranchGrants(t *testing.T) {
+	env := newAdminAccountTestEnv(t)
+	account := seedAdminAccount(t, env, "google@example.com")
+	branch, err := entities.NewBranch("A-1", "Branch A", nil, nil, nil)
+	if err != nil {
+		t.Fatalf("NewBranch: %v", err)
+	}
+	env.branches.put(branch)
+	grant, _ := entities.NewRoleGrant(account.ID, roleslug.Staff, &branch.ID, nil, nil)
+	env.grants.grants = append(env.grants.grants, grant)
+	identity, _ := entities.NewAccountIdentity(account.ID, constants.IdentityProviderGoogle, "google-1")
+	env.identities.byID[identity.ID] = identity
+
+	view, err := env.useCase.Get(context.Background(), account.ID)
+	if err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	if !view.GoogleLinked || len(view.RoleGrants) != 1 || view.RoleGrants[0].BranchName == nil {
+		t.Fatalf("view = %+v", view)
+	}
+}
+
+func TestAdminAccountErrorPaths(t *testing.T) {
+	env := newAdminAccountTestEnv(t)
+	account := seedAdminAccount(t, env, "user2@example.com", roleslug.Staff)
+	actor := uuid.New()
+
+	page, err := env.useCase.List(context.Background(), identitydto.AdminAccountFilter{Role: roleslug.Staff, BranchID: ptrUUID(uuid.New())}, repositories.AdminPageRequest{Page: 1, Limit: 20})
+	if err != nil {
+		t.Fatalf("List filters: %v", err)
+	}
+	_ = page
+
+	_, err = env.useCase.Get(context.Background(), uuid.New())
+	wantStatus(t, err, http.StatusNotFound)
+	_, err = env.useCase.Disable(context.Background(), actor, uuid.New())
+	wantStatus(t, err, http.StatusNotFound)
+	_, err = env.useCase.Enable(context.Background(), actor, uuid.New())
+	wantStatus(t, err, http.StatusNotFound)
+	err = env.useCase.RevokeSessions(context.Background(), actor, uuid.New())
+	wantStatus(t, err, http.StatusNotFound)
+
+	// Idempotent disable/enable paths.
+	account.Status = constants.AccountStatusDisabled
+	if _, err := env.useCase.Disable(context.Background(), actor, account.ID); err != nil {
+		t.Fatalf("disable already disabled: %v", err)
+	}
+	account.Status = constants.AccountStatusActive
+	if _, err := env.useCase.Enable(context.Background(), actor, account.ID); err != nil {
+		t.Fatalf("enable already active: %v", err)
+	}
+}
+
+func ptrUUID(value uuid.UUID) *uuid.UUID { return &value }
+
 func TestAdminEnableAndRevokeSessions(t *testing.T) {
 	env := newAdminAccountTestEnv(t)
 	account := seedAdminAccount(t, env, "user@example.com", roleslug.Guardian)

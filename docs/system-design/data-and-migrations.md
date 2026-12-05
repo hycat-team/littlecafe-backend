@@ -56,6 +56,5 @@
 
 ## 6. Chưa triển khai
 
-- Chưa có bảng nghiệp vụ nào; chỉ có 3 bảng hạ tầng đã nêu.
-- Chưa có migration cho ledger, booking, order, guardian link... — bổ sung cùng feature tương ứng.
+- Chưa có migration cho ledger, booking, order, activity, content, reporting.
 - Chưa có công cụ kiểm tra ownership DDL/migration chéo service; hiện cưỡng chế bằng review + `check-boundaries.sh` cho import.

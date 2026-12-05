@@ -27,6 +27,13 @@ Every feature must produce two explicit handoff decisions:
    - If it does not change: add one task to record that conclusion in
      `tasks.md`; do not create the guide.
 
+## Add to documentation task generation
+
+- Generate at most one docs-accuracy task, scoped to verifying or correcting general statements in `docs/`.
+- Do not generate tasks that copy feature behavior, tables, contracts or implementation details into `docs/system-design/**`; those belong in `specs/<feature>/`.
+- In "Chưa triển khai" sections, completed work is deleted, not annotated as "đã làm/đã có".
+- If no general rule changed, the task must record "no change" instead of editing docs.
+
 ## Add to parallel and wave rules
 
 - Every task must name the concrete file(s) it creates or edits. A task with no concrete path cannot be marked `[P]`.

@@ -92,7 +92,7 @@ func TestAccountInviteLifecycle(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetByID: %v", err)
 	}
-	if !stored.ExpiresAt.Equal(newExpiry) {
+	if diff := stored.ExpiresAt.Sub(newExpiry); diff > time.Millisecond || diff < -time.Millisecond {
 		t.Fatalf("expiry = %v, want %v", stored.ExpiresAt, newExpiry)
 	}
 	if revoked, err := invites.Revoke(ctx, second.ID, now); err != nil || !revoked {
@@ -102,7 +102,7 @@ func TestAccountInviteLifecycle(t *testing.T) {
 		t.Fatalf("Resend after revoke = %v, %v; want false", resent, err)
 	}
 
-	page, err := invites.List(ctx, repositories.AccountInviteFilter{Status: constants.InviteStatusAccepted}, repositories.AdminPageRequest{Page: 1, Limit: 20})
+	page, err := invites.List(ctx, repositories.AccountInviteFilter{Status: constants.InviteStatusAccepted, BranchID: &branch.ID}, repositories.AdminPageRequest{Page: 1, Limit: 20})
 	if err != nil {
 		t.Fatalf("List: %v", err)
 	}

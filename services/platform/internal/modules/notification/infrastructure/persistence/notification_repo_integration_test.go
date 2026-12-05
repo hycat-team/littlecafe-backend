@@ -225,6 +225,8 @@ func migratePlatformTestDB(t *testing.T, sqlDB *sql.DB) {
 	if err := goose.SetDialect("postgres"); err != nil {
 		t.Fatalf("goose.SetDialect: %v", err)
 	}
+	// Keep a Platform-owned version table so Commerce tests can share the DB.
+	goose.SetTableName("goose_platform")
 	if err := goose.Up(sqlDB, platformMigrationsDir(t)); err != nil {
 		t.Fatalf("apply Platform migrations: %v", err)
 	}

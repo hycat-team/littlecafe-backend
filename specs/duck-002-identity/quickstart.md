@@ -310,3 +310,15 @@ Verify and record:
 - If Redis is unavailable, Identity auth falls back to DB for auth state; OTP flows return 503.
 - If Platform consumer is down, outbox retries; user can resend after cooldown.
 - Google real exchange requires valid OAuth client and redirect URI allowlist; otherwise use unit/integration tests with a fake provider.
+
+## 16. Close-out evidence (2026-12-05)
+
+- Local disposable PostgreSQL (`TEST_DATABASE_DSN` set): `make check` passed; business coverage 80.3%.
+- Scoped phase gates: `gofmt`, `go vet`, `go test -race -count=3`, `make team-check` passed for Commerce and Platform phases.
+- Contract/codegen: `make check` includes `generate-check` and `contract-lint`; both passed.
+- PII redaction: identity audit-detail test and Platform notification-row test passed.
+- T122 staging quickstart: **BLOCKED** — no staging credentials/access on this machine. Owner: duck. Unblock: provide staging access and run sections 5-12 with `EMAIL_ENABLED=false` and `true`.
+- T123 SC-008 load test: **BLOCKED** — requires staging and load tooling. Owner: duck. Unblock: staging endpoint + k6/Locust profile for 100 concurrent users; target p95 <= 300 ms.
+- T125 retention: policy is audit 2 years, financial 5 years, backup 30 days. The retention job is deferred to D-08; no job was run.
+- UAT-001/UAT-007 identity paths are covered by feature tests; UAT-010 account audit is partial until staging validation.
+- No production/staging data was used.

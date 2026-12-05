@@ -1250,6 +1250,7 @@ func (s *fakeTokenService) queueRefresh(tokens ...*ports.IssuedRefreshToken) {
 type fakeAuthStateStore struct {
 	states  map[uuid.UUID]ports.AuthState
 	deleted []uuid.UUID
+	delErr  error
 }
 
 func newFakeAuthStateStore() *fakeAuthStateStore {
@@ -1270,6 +1271,9 @@ func (s *fakeAuthStateStore) Set(_ context.Context, accountID uuid.UUID, state p
 }
 
 func (s *fakeAuthStateStore) Delete(_ context.Context, accountID uuid.UUID) error {
+	if s.delErr != nil {
+		return s.delErr
+	}
 	delete(s.states, accountID)
 	s.deleted = append(s.deleted, accountID)
 	return nil

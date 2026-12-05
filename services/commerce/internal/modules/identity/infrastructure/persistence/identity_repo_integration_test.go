@@ -382,6 +382,9 @@ func migrateCommerceTestDB(t *testing.T, sqlDB *sql.DB) {
 	if err := goose.SetDialect("postgres"); err != nil {
 		t.Fatalf("goose.SetDialect: %v", err)
 	}
+	// Commerce and Platform integration tests may share one disposable
+	// database, so each service keeps its own goose version table.
+	goose.SetTableName("goose_commerce")
 	if err := goose.Up(sqlDB, commerceMigrationsDir(t)); err != nil {
 		t.Fatalf("apply Commerce migrations: %v", err)
 	}

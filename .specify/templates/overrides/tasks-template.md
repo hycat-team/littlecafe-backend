@@ -165,7 +165,7 @@ Examples of foundational tasks (adjust based on your project):
 
 **Purpose**: Improvements that affect multiple user stories
 
-- [ ] TXXX [P] Documentation updates in docs/
+- [ ] TXXX [P] Verify `docs/**` accuracy: update only a general rule/statement this feature made false; delete completed items from "Chưa triển khai"; never add feature-specific sections. Record "no change" in `tasks.md` otherwise.
 - [ ] TXXX Code cleanup and refactoring
 - [ ] TXXX Performance optimization across all stories
 - [ ] TXXX [P] Additional unit tests in tests/unit/

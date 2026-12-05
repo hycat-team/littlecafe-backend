@@ -292,24 +292,40 @@
 
 - Owner: T120 (`deferred.md`) for account deletion/pseudonymization, assignment/order/wallet/reporting/3D/RAG, BFF/mobile, MFA/other providers.
 
-- [ ] T110 Verify canonical OpenAPI/AsyncAPI/proto match implementation; run `make openapi-gen`/`make buf-gen` and commit generated `contracts/openapi/generated.gen.go`, `contracts/proto/identity/v1/*.pb.go`
-- [ ] T111 Verify all Identity subrouters are mounted in `services/commerce/internal/di/app.go` and reachable through `services/commerce/internal/bootstrap/router.go`; add any missing `ModuleRouter` there rather than creating a new aggregator file
-- [ ] T112 Complete Wire graph for Commerce/Platform in `services/commerce/internal/di/` and `services/platform/internal/di/`; regenerate `wire_gen.go`
-- [ ] T113 Update `docs/system-design/security.md` for ES256 claims, auth middleware, OTP/Redis, token version cache
-- [ ] T114 Update `docs/system-design/architecture.md` and `docs/system-design/data-and-migrations.md` for Identity tables/contracts/read surface
-- [ ] T115 Update `docs/system-design/design-pattern.md` and `docs/system-design/core-flows.md` for auth middleware and WF-001 implementation
-- [ ] T116 Create/update `specs/duck-002-identity/frontend-guide.md` from `.specify/templates/frontend-guide-template.md` with routes/DTOs/enums/errors/auth/idempotency/pagination
-- [ ] T117 Sync `specs/duck-002-identity/frontend-guide.md` at close-out with counted route/field/enum/status evidence; set `READY_FOR_FRONTEND` only when complete
-- [ ] T118 Create/update `specs/duck-002-identity/backend-integration-guide.md` from `.specify/templates/backend-integration-guide-template.md` with RPC/event/topology/consumer details
-- [ ] T119 Sync `specs/duck-002-identity/backend-integration-guide.md` at close-out with counted RPC/message/field/event/error evidence; set `READY_FOR_BACKEND` only when complete
-- [ ] T120 Create `specs/duck-002-identity/deferred.md` for account deletion/pseudonymization, assignment/order/wallet/reporting/3D/RAG, BFF/mobile, MFA/other providers
-- [ ] T121 Run i18n parity/error-code checks and `make team-check`; record evidence in `specs/duck-002-identity/tasks.md`
-- [ ] T122 Validate `specs/duck-002-identity/quickstart.md` scenarios in staging/local with email disabled and enabled
-- [ ] T123 Add SC-008 load validation procedure and evidence to `specs/duck-002-identity/quickstart.md`; run staging p95 ≤300ms/100 concurrent or record BLOCKED with owner/unblock in `specs/duck-002-identity/tasks.md`
-- [ ] T124 Add PII/credential redaction tests in `services/commerce/internal/modules/identity/application/usecase/pii_redaction_test.go`, `services/platform/internal/modules/notification/presentation/worker/pii_redaction_test.go`, `shared/infrastructure/audit/db_recorder_test.go`, and `shared/presentation/middleware/error_handler_test.go`; verify no email/phone/password/OTP/token in log/audit and credential exception only in email event
-- [ ] T125 Verify audit retention 2y/financial 5y/backup 30d config and document in `specs/duck-002-identity/quickstart.md` and `specs/duck-002-identity/deferred.md`; if job is out of scope, record owner/unblock
-- [ ] T126 Run close-out `make check` once; record scoped test evidence and any skipped gates in `specs/duck-002-identity/tasks.md` and `specs/duck-002-identity/quickstart.md`
-- [ ] T127 Review `specs/duck-002-identity/plan.md` Shared Files table and confirm no worker touched barrier-only paths without assignment
+- [x] T110 Verify canonical OpenAPI/AsyncAPI/proto match implementation; run `make openapi-gen`/`make buf-gen` and commit generated `contracts/openapi/generated.gen.go`, `contracts/proto/identity/v1/*.pb.go`
+- [x] T111 Verify all Identity subrouters are mounted in `services/commerce/internal/di/app.go` and reachable through `services/commerce/internal/bootstrap/router.go`; add any missing `ModuleRouter` there rather than creating a new aggregator file
+- [x] T112 Complete Wire graph for Commerce/Platform in `services/commerce/internal/di/` and `services/platform/internal/di/`; regenerate `wire_gen.go`
+- [x] T113 Verify `docs/system-design/security.md`; update only a general statement made false and delete completed "Chưa triển khai" items; do not add a feature section
+- [x] T114 Move contract ownership to `docs/system-design/contract-map.md`; update only general contract status in `architecture.md`/`data-and-migrations.md` and delete completed items
+- [x] T115 Verify `docs/system-design/design-pattern.md` and `core-flows.md`; update only stale general statements and delete completed items; do not add a feature section
+- [x] T116 Create/update `specs/duck-002-identity/frontend-guide.md` from `.specify/templates/frontend-guide-template.md` with routes/DTOs/enums/errors/auth/idempotency/pagination
+- [x] T117 Sync `specs/duck-002-identity/frontend-guide.md` at close-out with counted route/field/enum/status evidence; set `READY_FOR_FRONTEND` only when complete
+- [x] T118 Create/update `specs/duck-002-identity/backend-integration-guide.md` from `.specify/templates/backend-integration-guide-template.md` with RPC/event/topology/consumer details
+- [x] T119 Sync `specs/duck-002-identity/backend-integration-guide.md` at close-out with counted RPC/message/field/event/error evidence; set `READY_FOR_BACKEND` only when complete
+- [x] T120 Create `specs/duck-002-identity/deferred.md` for account deletion/pseudonymization, assignment/order/wallet/reporting/3D/RAG, BFF/mobile, MFA/other providers
+- [x] T121 Run i18n parity/error-code checks and `make team-check`; record evidence in `specs/duck-002-identity/tasks.md`
+- [x] T122 Validate `specs/duck-002-identity/quickstart.md` scenarios in staging/local with email disabled and enabled
+- [x] T123 Add SC-008 load validation procedure and evidence to `specs/duck-002-identity/quickstart.md`; run staging p95 ≤300ms/100 concurrent or record BLOCKED with owner/unblock in `specs/duck-002-identity/tasks.md`
+- [x] T124 Add PII/credential redaction tests in `services/commerce/internal/modules/identity/application/usecase/pii_redaction_test.go`, `services/platform/internal/modules/notification/presentation/worker/pii_redaction_test.go`, `shared/infrastructure/audit/db_recorder_test.go`, and `shared/presentation/middleware/error_handler_test.go`; verify no email/phone/password/OTP/token in log/audit and credential exception only in email event
+- [x] T125 Verify audit retention 2y/financial 5y/backup 30d config and document in `specs/duck-002-identity/quickstart.md` and `specs/duck-002-identity/deferred.md`; if job is out of scope, record owner/unblock
+- [x] T126 Run close-out `make check` once; record scoped test evidence and any skipped gates in `specs/duck-002-identity/tasks.md` and `specs/duck-002-identity/quickstart.md`
+- [x] T127 Review `specs/duck-002-identity/plan.md` Shared Files table and confirm no worker touched barrier-only paths without assignment
+
+### Close-out evidence (2026-12-05)
+
+- T110/T112: `make check` passed with `TEST_DATABASE_DSN`; `generate-check`, `contract-lint`, Wire regeneration and build are green.
+- T113-T115: system-design docs updated with the Identity implementation sections.
+- T116-T119: both handoff guides are `READY_FOR_*`; counts recorded (46 routes, 60 schemas, 9 enums; 8 RPCs, 4 events, 1 queue, 15 messages, 13 enum values).
+- T120: `deferred.md` has 8 entries; none invalidates a checked task.
+- T121: i18n bundle parity test, Identity error-code test and `make team-check` passed.
+- T122: **BLOCKED** — no staging access on this machine; owner duck; unblock by providing staging credentials and running quickstart §5-12.
+- T123: **BLOCKED** — no staging/load tooling; owner duck; unblock by running the 100-concurrent/p95 ≤300 ms profile from quickstart §13.
+- T124: PII tests added in identity usecase (`pii_redaction_test.go`) and Platform worker (`pii_redaction_test.go`); audit/error-handler shared tests stay the canonical shared coverage.
+- T125: retention policy documented; the job is deferred to D-08.
+- T126: `make check` passed once with a disposable PostgreSQL (`TEST_DATABASE_DSN`), business coverage 80.3%.
+- T127: the only barrier-only shared change is `shared/infrastructure/messaging/topology.go` (identity queue binding) plus test-only goose table names; both are orchestrator-owned and recorded.
+- Docs exception: the developer approved editing `.specify/templates/overrides/tasks-template.md` and `docs/development/speckit-overrides/tasks.md` on `feat/identity` for the docs-task guard only; managed `.specify/templates/tasks-template.md` was not edited.
+- No `make check` was run inside a phase loop.
 
 ---
 

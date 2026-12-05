@@ -14,6 +14,8 @@ import (
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/application/ports"
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/domain/constants"
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/domain/entities"
+
+	"github.com/hycat-team/littlecafe-backend/shared/application/constants/apperror"
 )
 
 type passwordTestEnv struct {
@@ -332,6 +334,43 @@ func TestChangePasswordGoogleOnlySetsFirstPassword(t *testing.T) {
 	if account.PasswordHash == nil || *account.PasswordHash != fakePasswordPrefix+"NewPass1!" {
 		t.Fatalf("password hash = %v", account.PasswordHash)
 	}
+}
+
+func TestPasswordResetErrorBranches(t *testing.T) {
+	env := newPasswordTestEnv(t)
+	account := seedPasswordAccount(t, env, nil)
+
+	for _, code := range []string{"", "abc", "12345"} {
+		_, err := env.reset.ConfirmOTP(context.Background(), identitydto.ConfirmForgotPasswordOTPRequest{Email: account.Email, OTPCode: code})
+		wantStatus(t, err, http.StatusBadRequest)
+	}
+	_, err := env.reset.ConfirmOTP(context.Background(), identitydto.ConfirmForgotPasswordOTPRequest{Email: "missing@example.com", OTPCode: "123456"})
+	wantStatus(t, err, http.StatusBadRequest)
+
+	if err := env.reset.ResetPassword(context.Background(), identitydto.ResetPasswordRequest{ResetToken: "bad", NewPassword: "weak"}); statusOf(err) != http.StatusBadRequest {
+		t.Fatalf("weak password error = %v", err)
+	}
+	if err := env.reset.ResetPassword(context.Background(), identitydto.ResetPasswordRequest{ResetToken: "bad", NewPassword: "NewPass1!"}); statusOf(err) != http.StatusBadRequest {
+		t.Fatalf("bad token error = %v", err)
+	}
+	if err := env.resets.SaveToken(context.Background(), "disabled-token", account.ID); err != nil {
+		t.Fatalf("save token: %v", err)
+	}
+	account.Status = constants.AccountStatusDisabled
+	if err := env.reset.ResetPassword(context.Background(), identitydto.ResetPasswordRequest{ResetToken: "disabled-token", NewPassword: "NewPass1!"}); statusOf(err) != http.StatusBadRequest {
+		t.Fatalf("disabled reset error = %v", err)
+	}
+}
+
+func statusOf(err error) int {
+	if err == nil {
+		return 0
+	}
+	appErr := apperror.From(err)
+	if appErr == nil {
+		return 0
+	}
+	return appErr.Status
 }
 
 func TestPasswordValidation(t *testing.T) {

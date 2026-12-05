@@ -28,6 +28,7 @@ import (
 	identitygrpc "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/presentation/grpc"
 	"github.com/hycat-team/littlecafe-backend/shared/application/constants/jwttype"
 	"github.com/hycat-team/littlecafe-backend/shared/domain/constants/roleslug"
+	"github.com/hycat-team/littlecafe-backend/shared/infrastructure/audit"
 	shareddb "github.com/hycat-team/littlecafe-backend/shared/infrastructure/db"
 	"github.com/hycat-team/littlecafe-backend/shared/pkg/utils/jwtutils"
 )
@@ -141,6 +142,7 @@ func TestAdminAndGRPCIntegration(t *testing.T) {
 		Identities:      NewAccountIdentityRepository(gdb),
 		RefreshSessions: sessions,
 		Branches:        branches,
+		Audit:           audit.NewDBRecorder(gdb),
 	})
 	if err != nil {
 		t.Fatalf("NewAdminAccountUseCase: %v", err)

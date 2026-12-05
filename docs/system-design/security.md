@@ -13,7 +13,7 @@ Tài liệu này mô tả các cơ chế bảo mật đang có trong code và c�
 
 - Adapter: `services/commerce/internal/modules/identity/infrastructure/oauth/google_provider.go`, cấu hình `google.*` trong `configs/commerce.yaml`.
 - Redirect URI chuẩn: `https://api.littlecafe.kids/api/v1/identity/oauth/google/callback`; state TTL mặc định 10 phút.
-- Sau callback, backend đổi code lấy identity; redirect về frontend thuộc feature Identity và chưa chốt env key (hiện chỉ có `GOOGLE_OAUTH_CALLBACK_URL` là callback backend).
+- Sau callback, backend đổi code lấy identity; frontend redirect/state do BFF quản lý, backend chỉ exchange code và kiểm tra redirect URI allowlist.
 
 ### 1.3 Access token ES256
 
@@ -25,7 +25,7 @@ Tài liệu này mô tả các cơ chế bảo mật đang có trong code và c�
 ### 1.4 Refresh token
 
 - Sinh 32 byte ngẫu nhiên, encode Base64URL; **chỉ lưu SHA-256 digest** (`services/commerce/internal/modules/identity/infrastructure/security/tokenutils/refresh.go`).
-- Rotation, revoke và reuse detection là yêu cầu bắt buộc của feature Identity (constitution V); chưa có implementation trong bootstrap.
+- Rotation: mỗi lần refresh tạo digest mới và đánh dấu `rotated_at`; dùng lại token đã rotate sẽ thu hồi cả family; logout set `revoked_at` trên `identity.refresh_sessions`.
 - Thu hồi phiên dùng `shared/infrastructure/security/redis_token_blacklist_service.go` (Redis dùng chung): blacklist theo token, theo user, có prefix tuỳ biến; `CheckBlacklist` kiểm tra cả hai.
 
 ## 2. Service-to-service (gRPC)
@@ -62,9 +62,3 @@ Tài liệu này mô tả các cơ chế bảo mật đang có trong code và c�
 - CORS allowlist theo `FRONTEND_ORIGINS`, `Access-Control-Allow-Credentials: true`; production không dùng wildcard. Expose `Content-Language`, `X-Trace-ID`, `WWW-Authenticate`, `RateLimit-*`, `Retry-After`, `Deprecation`, `Sunset`, `Location`.
 - Mutation quan trọng yêu cầu `Idempotency-Key` (xem `littlecafe-docs/api/conventions.md` và `design-pattern.md` §17). Thiếu key → `400`; đang xử lý/payload khác → `409`; Redis lỗi → `503` fail closed.
 - Rate limit: shield theo IP dùng Redis token bucket (`RateLimitMiddleware`), quota nghiệp vụ và login/OTP dùng Redis fixed-window (`IRateLimiter`); cả hai fail-open khi Redis lỗi, Nginx `limit_req` là shield ở biên. Response trả `X-RateLimit-Limit/Remaining/Reset`; `429` trả `Retry-After` (giây).
-
-## 6. Chưa triển khai
-
-- Rotation/revoke/reuse detection cho refresh token (thuộc feature Identity).
-- Middleware xác thực/authorization thực tế cho route nghiệp vụ (chưa có route nghiệp vụ).
-- Test bảo mật: `shared` có test cho AES-GCM (`cryptoutils`) và verify JWT (`shared/pkg/utils/jwtutils/claims_test.go`); Identity có test cho Argon2id, refresh token và ES256 signer (`infrastructure/security/{passwordutils,tokenutils,token_service.go}`).

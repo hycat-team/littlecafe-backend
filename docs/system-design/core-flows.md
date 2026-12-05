@@ -15,7 +15,7 @@ Quy ước chung cho mỗi luồng:
 - **Trạng thái:** Confirmed.
 - **Service:** Commerce/Identity (account, auth, AccountRoleGrant, Branch, GuardianLink, RBAC).
 - **Luồng backend:** đăng ký/đăng nhập → Guardian liên kết Child (`GuardianLink`) → Admin/Manager grant role theo branch → kiểm tra role + branch + ownership + GuardianLink trước mọi dữ liệu trẻ em.
-- **Contract dự kiến:** OpenAPI `/api/v1/identity/**`; event account/role (khi được duyệt).
+- **Contract:** OpenAPI `/api/v1/identity/**`; events `identity.*` theo AsyncAPI.
 - **Mở:** không có OQ mới; role grant history/audit theo DEC-013.
 
 ## WF-002 Drink ordering
@@ -71,4 +71,4 @@ Quy ước chung cho mỗi luồng:
 
 ## Chưa triển khai
 
-Không workflow nào có endpoint/RPC/event/saga trong code hiện tại. Khi implement một luồng, thứ tự bắt buộc: requirement/workflow/ADR → contract → migration + entity → use case + test → event (nếu mutation liên service).
+- WF-002..008 chưa có endpoint/RPC/event/saga.

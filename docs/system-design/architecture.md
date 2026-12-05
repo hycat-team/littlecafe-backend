@@ -14,7 +14,7 @@ Backend là Go workspace (`go.work`, Go 1.26) gồm **6 module**: 4 service, `sh
 | Platform | `services/platform` | `littlecafe_platform` | 8104 | 9104 | Commerce, Experience, AI |
 
 - `Commerce` sở hữu module `identity`, `order`, `wallet`.
-- `Commerce/Identity` sở hữu `Branch` và `AccountRoleGrant`; Order/Wallet dùng `branchId` trong cùng DB; Experience/Platform lưu `branchId` + snapshot, không FK xuyên DB.
+- `Commerce/Identity` sở hữu account/auth/session, `Branch`, `AccountRoleGrant`, Child/GuardianLink và AccountInvite; Order/Wallet dùng `branchId` trong cùng DB; Experience/Platform lưu `branchId` + snapshot, không FK xuyên DB.
 - 4 role `GUARDIAN`/`STAFF`/`MANAGER`/`ADMIN`; multi-role, multi-branch active grant; `STAFF`/`MANAGER` bắt buộc `branchId` (DEC-013).
 - `Experience` sở hữu module `activity`, `content`.
 - `AI` sở hữu module `ai` (RAG/retrieval boundary; provider/model/vector store Undecided; pgvector chỉ là scaffolding).
@@ -64,7 +64,7 @@ Ngoài CI, layout `go.work` + `go.mod` per module khiến import chéo service t
 ## 4. Bootstrap và vòng đời
 
 - `internal/di/wire.go` khai báo `InitializeApp`; `wire_gen.go` được commit và CI kiểm tra drift (`make generate-check`).
-- `internal/di/app.go` giữ provider rỗng (`newModuleRouters`, `newModuleWorkers`, `newGRPCRegistrars`) cho tới khi có contract nghiệp vụ.
+- `internal/di/app.go` nối module router, worker và gRPC registrar khi module có contract; không giữ provider rỗng.
 - `bootstrap.NewRouter` dựng Gin engine, gắn `GlobalErrorHandler` và health probe `GET /api/v1/health`.
 - `bootstrap.NewGRPCServer` bật health check và reflection, mount registrar.
 - `bootstrap.App` chạy HTTP + gRPC song song, start worker group, graceful shutdown theo SIGINT/SIGTERM (10s). Cả 4 service đều chạy gRPC server.
@@ -109,18 +109,7 @@ Nginx sinh `X-Trace-ID` từ `$request_id` và forward cho mọi location; error
 
 ## 8. Contract map
 
-| Loại | Vị trí | Trạng thái |
-|---|---|---|
-| HTTP | `contracts/openapi/components.yaml` + `generated.gen.go` (oapi-codegen strict server) | ProblemDetails, SuccessResponse, CursorPage, AdminPage, IdempotencyKey, securitySchemes; khung `/api/v1`; chưa có endpoint nghiệp vụ |
-| Event | `contracts/asyncapi/asyncapi.yaml` | EventEnvelope + server; `channels`/`operations` rỗng |
-| gRPC | `contracts/proto/` | chỉ có README; chưa có proto file; package dự kiến `littlecafe.<service>.v1` |
-| Helper gRPC | `contracts/grpcx/` | có |
-
-Quy tắc:
-
-- Contract là machine-readable source; implementation và generated code phải khớp. `generated.gen.go` được commit; CI regenerate và yêu cầu Git diff sạch.
-- Không thêm route/RPC/event trước contract; không tạo contract suy đoán.
-- Mọi thay đổi contract phải truy vết về requirement/workflow/ADR đã duyệt trong `littlecafe-docs`.
+Contract ownership, paths và status: [`contract-map.md`](contract-map.md).
 
 ## 9. CI enforcement
 
@@ -134,5 +123,4 @@ Gate và CI command: [`../development/gates.md`](../development/gates.md) và `.
 
 ## 11. Chưa triển khai
 
-- Bootstrap chỉ có health/readiness: chưa có entity, endpoint, RPC hay event nghiệp vụ; các thư mục `domain/entities`, `application/usecase`, `presentation/handler|grpc|worker` đang rỗng.
-- Bảng "được phép gọi" chưa có call thực tế; bổ sung call phải đi kèm contract + test, sau khi workflow/quyền sở hữu dữ liệu được duyệt (constitution I và III).
+- Các module Order, Wallet, Activity, Content, AI, Reporting chưa có entity/endpoint/RPC/event nghiệp vụ.
