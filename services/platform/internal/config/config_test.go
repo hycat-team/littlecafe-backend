@@ -64,7 +64,7 @@ func TestLoadPlatformConfigMatchesYAML(t *testing.T) {
 	root := filepath.Clean(filepath.Join(filepath.Dir(file), "..", "..", "..", ".."))
 
 	for _, key := range []string{
-		"APP_MODE", "SERVER_ENV", "EMAIL_ENABLED", "BREVO_API_KEY",
+		"APP_MODE", "SERVER_ENV", "EMAIL_ENABLED", "BREVO_API_KEY", "EMAIL_SENDER_EMAIL",
 		"IDENTITY_GRPC_ADDRESS", "NOTIFICATION_WEB_BASE_URL",
 	} {
 		t.Setenv(key, "")
@@ -91,5 +91,8 @@ func TestLoadPlatformConfigMatchesYAML(t *testing.T) {
 	if cfg.Notification.WebBaseURL != "http://localhost:3000" ||
 		cfg.Notification.AcceptInvitePath != "/account-invites/accept" {
 		t.Fatalf("Notification invite link = %q/%q", cfg.Notification.WebBaseURL, cfg.Notification.AcceptInvitePath)
+	}
+	if cfg.Email.SenderName != "LittleCafe" || cfg.Email.SenderEmail != "no-reply@littlecafe.kids" {
+		t.Fatalf("Email sender = %q/%q", cfg.Email.SenderName, cfg.Email.SenderEmail)
 	}
 }

@@ -7,7 +7,7 @@ email:
     api_key: ${BREVO_API_KEY:-}
     endpoint: https://api.brevo.com/v3/smtp/email
     sender_name: LittleCafe
-    sender_email: no-reply@littlecafe.kids
+    sender_email: ${EMAIL_SENDER_EMAIL:-no-reply@littlecafe.kids}
     reply_to: ""
 
 notification:
