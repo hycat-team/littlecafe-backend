@@ -72,12 +72,13 @@ const (
 	InviteStatusPending  InviteStatus = "PENDING"
 	InviteStatusAccepted InviteStatus = "ACCEPTED"
 	InviteStatusRevoked  InviteStatus = "REVOKED"
+	InviteStatusExpired  InviteStatus = "EXPIRED"
 )
 
 // IsValid reports whether the status is one of the persisted invite statuses.
 func (s InviteStatus) IsValid() bool {
 	switch s {
-	case InviteStatusPending, InviteStatusAccepted, InviteStatusRevoked:
+	case InviteStatusPending, InviteStatusAccepted, InviteStatusRevoked, InviteStatusExpired:
 		return true
 	default:
 		return false

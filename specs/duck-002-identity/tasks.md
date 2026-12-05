@@ -210,17 +210,17 @@
 
 ### Tests for User Story 6
 
-- [ ] T081 [US6] Add account invite use case tests in `services/commerce/internal/modules/identity/application/usecase/account_invite_uc_test.go` covering role/branch validation, 72h, resend +72h, accept new/existing, and `identity.account_invite.created` outbox envelope
-- [ ] T082 [US6] Add account invite HTTP tests in `services/commerce/internal/modules/identity/presentation/handler/account_invite_handler_test.go`
+- [x] T081 [US6] Add account invite use case tests in `services/commerce/internal/modules/identity/application/usecase/account_invite_uc_test.go` covering role/branch validation, 72h, resend +72h, accept new/existing, and `identity.account_invite.created` outbox envelope
+- [x] T082 [US6] Add account invite HTTP tests in `services/commerce/internal/modules/identity/presentation/handler/account_invite_handler_test.go`
 
 ### Implementation for User Story 6
 
-- [ ] T083 [US6] Implement create/list/revoke/resend invite use cases in `services/commerce/internal/modules/identity/application/usecase/account_invite_uc.go` (role STAFF|MANAGER, branch active, 72h, resend +72h, audit create/revoke/resend) and write `identity.account_invite.created` outbox in the same transaction
-- [ ] T084 [US6] Implement accept invite use case in `services/commerce/internal/modules/identity/application/usecase/account_invite_accept_uc.go` (email match, inviter authority, account active, new account fields, no duplicate grant)
-- [ ] T085 [US6] Implement account invite handler in `services/commerce/internal/modules/identity/presentation/handler/account_invite_handler.go`
-- [ ] T086 [US6] Add account invite routes in `services/commerce/internal/modules/identity/presentation/router/account_invite_router.go`
-- [ ] T087 [US6] Add US6 messages/event audit in `services/commerce/internal/modules/identity/presentation/locales/vi.json`, `.../locales/en.json`, `.../application/usecase/audit_helper.go`
-- [ ] T088 [US6] Add account invite integration test in `services/commerce/internal/modules/identity/infrastructure/persistence/account_invite_integration_test.go`
+- [x] T083 [US6] Implement create/list/revoke/resend invite use cases in `services/commerce/internal/modules/identity/application/usecase/account_invite_uc.go` (role STAFF|MANAGER, branch active, 72h, resend +72h, audit create/revoke/resend) and write `identity.account_invite.created` outbox in the same transaction
+- [x] T084 [US6] Implement accept invite use case in `services/commerce/internal/modules/identity/application/usecase/account_invite_accept_uc.go` (email match, inviter authority, account active, new account fields, no duplicate grant)
+- [x] T085 [US6] Implement account invite handler in `services/commerce/internal/modules/identity/presentation/handler/account_invite_handler.go`
+- [x] T086 [US6] Add account invite routes in `services/commerce/internal/modules/identity/presentation/router/account_invite_router.go`
+- [x] T087 [US6] Add US6 messages/event audit in `services/commerce/internal/modules/identity/presentation/locales/vi.json`, `.../locales/en.json`, `.../application/usecase/audit_helper.go`
+- [x] T088 [US6] Add account invite integration test in `services/commerce/internal/modules/identity/infrastructure/persistence/account_invite_integration_test.go`
 
 **Checkpoint**: Account invite works with outbox event; email delivery covered by Platform phase.
 

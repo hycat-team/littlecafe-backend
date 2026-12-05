@@ -453,6 +453,134 @@ func (s *fakePasswordResetStore) TakeToken(_ context.Context, token string) (uui
 	return accountID, nil
 }
 
+// fakeAccountInviteRepository is an in-memory AccountInviteRepository.
+type fakeAccountInviteRepository struct {
+	byID map[uuid.UUID]*entities.AccountInvite
+}
+
+func newFakeAccountInviteRepository() *fakeAccountInviteRepository {
+	return &fakeAccountInviteRepository{byID: make(map[uuid.UUID]*entities.AccountInvite)}
+}
+
+func (r *fakeAccountInviteRepository) GetByID(_ context.Context, id uuid.UUID) (*entities.AccountInvite, error) {
+	invite, ok := r.byID[id]
+	if !ok {
+		return nil, errFakeNotFound
+	}
+	return invite, nil
+}
+
+func (r *fakeAccountInviteRepository) GetByTokenDigest(_ context.Context, digest string) (*entities.AccountInvite, error) {
+	for _, invite := range r.byID {
+		if invite.TokenDigest == digest {
+			return invite, nil
+		}
+	}
+	return nil, errFakeNotFound
+}
+
+func (r *fakeAccountInviteRepository) Create(_ context.Context, invite *entities.AccountInvite) error {
+	if invite.ID == uuid.Nil {
+		invite.ID = uuid.New()
+	}
+	r.byID[invite.ID] = invite
+	return nil
+}
+
+func (r *fakeAccountInviteRepository) Accept(_ context.Context, id uuid.UUID, acceptedBy uuid.UUID, acceptedAt time.Time) (bool, error) {
+	invite, ok := r.byID[id]
+	if !ok || invite.Status != constants.InviteStatusPending || !invite.ExpiresAt.After(acceptedAt) {
+		return false, nil
+	}
+	invite.Status = constants.InviteStatusAccepted
+	invite.AcceptedAt = &acceptedAt
+	invite.AcceptedBy = &acceptedBy
+	return true, nil
+}
+
+func (r *fakeAccountInviteRepository) Revoke(_ context.Context, id uuid.UUID, revokedAt time.Time) (bool, error) {
+	invite, ok := r.byID[id]
+	if !ok || invite.Status != constants.InviteStatusPending {
+		return false, nil
+	}
+	invite.Status = constants.InviteStatusRevoked
+	invite.RevokedAt = &revokedAt
+	return true, nil
+}
+
+func (r *fakeAccountInviteRepository) Resend(_ context.Context, id uuid.UUID, now, expiresAt time.Time) (bool, error) {
+	invite, ok := r.byID[id]
+	if !ok || invite.Status != constants.InviteStatusPending || !invite.ExpiresAt.After(now) {
+		return false, nil
+	}
+	invite.ExpiresAt = expiresAt
+	return true, nil
+}
+
+func (r *fakeAccountInviteRepository) List(_ context.Context, filter domainrepositories.AccountInviteFilter, _ domainrepositories.AdminPageRequest) (*domainrepositories.AdminPageResult[*entities.AccountInvite], error) {
+	items := make([]*entities.AccountInvite, 0)
+	for _, invite := range r.byID {
+		if filter.BranchID != nil && invite.BranchID != *filter.BranchID {
+			continue
+		}
+		if filter.Status != "" && invite.Status != filter.Status {
+			continue
+		}
+		if filter.Expired && !invite.IsExpired(time.Now().UTC()) {
+			continue
+		}
+		items = append(items, invite)
+	}
+	return &domainrepositories.AdminPageResult[*entities.AccountInvite]{Items: items, TotalItems: int64(len(items))}, nil
+}
+
+// fakeInviteTokenStore is an in-memory AccountInviteTokenStore.
+type fakeInviteTokenStore struct {
+	tokens map[uuid.UUID]string
+}
+
+func newFakeInviteTokenStore() *fakeInviteTokenStore {
+	return &fakeInviteTokenStore{tokens: make(map[uuid.UUID]string)}
+}
+
+func (s *fakeInviteTokenStore) Save(_ context.Context, inviteID uuid.UUID, token string, _ time.Duration) error {
+	s.tokens[inviteID] = token
+	return nil
+}
+
+func (s *fakeInviteTokenStore) Get(_ context.Context, inviteID uuid.UUID) (string, error) {
+	token, ok := s.tokens[inviteID]
+	if !ok {
+		return "", ports.ErrInviteTokenNotFound
+	}
+	return token, nil
+}
+
+func (s *fakeInviteTokenStore) Delete(_ context.Context, inviteID uuid.UUID) error {
+	delete(s.tokens, inviteID)
+	return nil
+}
+
+// fakeCooldownStore is an in-memory CooldownStore.
+type fakeCooldownStore struct {
+	clock *testClock
+	until map[string]time.Time
+}
+
+func newFakeCooldownStore(clock *testClock) *fakeCooldownStore {
+	return &fakeCooldownStore{clock: clock, until: make(map[string]time.Time)}
+}
+
+func (s *fakeCooldownStore) InCooldown(_ context.Context, key string) (bool, error) {
+	until, ok := s.until[key]
+	return ok && s.clock.Now().Before(until), nil
+}
+
+func (s *fakeCooldownStore) Start(_ context.Context, key string, ttl time.Duration) error {
+	s.until[key] = s.clock.Now().Add(ttl)
+	return nil
+}
+
 // fakeChildRepository is an in-memory ChildProfileRepository.
 type fakeChildRepository struct {
 	byID  map[uuid.UUID]*entities.ChildProfile

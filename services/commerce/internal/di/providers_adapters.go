@@ -37,6 +37,8 @@ type IdentityDeps struct {
 	Registrations   ports.RegistrationStore
 	PasswordResets  ports.PasswordResetStore
 	GuardianInvites ports.GuardianInviteStore
+	InviteTokens    ports.AccountInviteTokenStore
+	Cooldowns       ports.CooldownStore
 
 	Tokens       ports.TokenService
 	Hasher       ports.PasswordHasher
@@ -66,6 +68,8 @@ var identityAdapterSet = wire.NewSet(
 	newRegistrationStore,
 	newPasswordResetStore,
 	newGuardianInviteStore,
+	newInviteTokenStore,
+	newCooldownStore,
 	identitysecurity.NewPasswordHasher,
 	identitysecurity.NewOTPGenerator,
 	newGoogleOAuthProvider,
@@ -100,6 +104,14 @@ func newPasswordResetStore(cache sharedcaching.ICacheService, cfg *commerceconfi
 
 func newGuardianInviteStore(cache sharedcaching.ICacheService) ports.GuardianInviteStore {
 	return identitycaching.NewGuardianInviteRedisStore(cache)
+}
+
+func newInviteTokenStore(cache sharedcaching.ICacheService) ports.AccountInviteTokenStore {
+	return identitycaching.NewInviteTokenRedisStore(cache)
+}
+
+func newCooldownStore(cache sharedcaching.ICacheService) ports.CooldownStore {
+	return identitycaching.NewCooldownRedisStore(cache)
 }
 
 func newGoogleOAuthProvider(cfg *commerceconfig.Config) ports.OAuthProvider {

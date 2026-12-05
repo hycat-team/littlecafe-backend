@@ -16,6 +16,9 @@ type AccountInviteFilter struct {
 	Status   constants.InviteStatus
 	BranchID *uuid.UUID
 	Email    string
+	// Expired filters PENDING rows whose expires_at has passed. It replaces
+	// Status when true because EXPIRED is derived, not persisted.
+	Expired bool
 }
 
 // AccountInviteRepository persists Staff/Manager invitations. Expiry is derived

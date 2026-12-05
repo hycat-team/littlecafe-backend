@@ -49,6 +49,8 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 	registrationStore := newRegistrationStore(iCacheService, cfg)
 	passwordResetStore := newPasswordResetStore(iCacheService, cfg)
 	guardianInviteStore := newGuardianInviteStore(iCacheService)
+	accountInviteTokenStore := newInviteTokenStore(iCacheService)
+	cooldownStore := newCooldownStore(iCacheService)
 	privateKey, err := newSigningPrivateKey(cfg)
 	if err != nil {
 		return nil, err
@@ -78,6 +80,8 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 		Registrations:     registrationStore,
 		PasswordResets:    passwordResetStore,
 		GuardianInvites:   guardianInviteStore,
+		InviteTokens:      accountInviteTokenStore,
+		Cooldowns:         cooldownStore,
 		Tokens:            tokenService,
 		Hasher:            passwordHasher,
 		OTPGenerator:      otpGenerator,
@@ -153,7 +157,13 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 	}
 	childHandler := newChildHandler(childUseCase, guardianLinkUseCase)
 	childRouter := router.NewChildRouter(childHandler, authMiddleware)
-	v := newModuleRouters(authRouter, sessionRouter, passwordRouter, roleBranchRouter, childRouter)
+	accountInviteUseCase, err := newAccountInviteUseCase(cfg, identityDeps)
+	if err != nil {
+		return nil, err
+	}
+	accountInviteHandler := newAccountInviteHandler(accountInviteUseCase)
+	accountInviteRouter := router.NewAccountInviteRouter(accountInviteHandler, authMiddleware)
+	v := newModuleRouters(authRouter, sessionRouter, passwordRouter, roleBranchRouter, childRouter, accountInviteRouter)
 	engine := bootstrap.NewRouter(configConfig, log, v)
 	v2 := newGRPCRegistrars()
 	server, err := bootstrap.NewGRPCServer(v2)

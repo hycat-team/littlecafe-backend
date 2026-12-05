@@ -43,6 +43,8 @@ var identityHTTPProviderSet = wire.NewSet(
 	router.NewRoleBranchRouter,
 	newChildHandler,
 	router.NewChildRouter,
+	newAccountInviteHandler,
+	router.NewAccountInviteRouter,
 )
 
 func newAuthCookieWriter(cfg *commerceconfig.Config) *handler.AuthCookieWriter {
@@ -80,6 +82,10 @@ func newBranchHandler(branches *usecase.BranchUseCase) *handler.BranchHandler {
 
 func newChildHandler(children *usecase.ChildUseCase, links *usecase.GuardianLinkUseCase) *handler.ChildHandler {
 	return handler.NewChildHandler(children, links)
+}
+
+func newAccountInviteHandler(invites *usecase.AccountInviteUseCase) *handler.AccountInviteHandler {
+	return handler.NewAccountInviteHandler(invites)
 }
 
 func newSigningPublicKey(cfg *commerceconfig.Config) (*ecdsa.PublicKey, error) {

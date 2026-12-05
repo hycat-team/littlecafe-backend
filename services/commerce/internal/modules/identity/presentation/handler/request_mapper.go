@@ -122,6 +122,23 @@ func acceptGuardianInviteRequestFromOpenAPI(body openapi.AcceptGuardianInviteJSO
 	return identitydto.AcceptGuardianInviteRequest{Code: body.Code}
 }
 
+func createAccountInviteRequestFromOpenAPI(body openapi.CreateAccountInviteJSONRequestBody) identitydto.CreateAccountInviteRequest {
+	return identitydto.CreateAccountInviteRequest{
+		Email:    string(body.Email),
+		Role:     roleslug.RoleSlug(body.Role),
+		BranchID: uuid.UUID(body.BranchId),
+	}
+}
+
+func acceptAccountInviteRequestFromOpenAPI(body openapi.AcceptAccountInviteJSONRequestBody) identitydto.AcceptAccountInviteRequest {
+	return identitydto.AcceptAccountInviteRequest{
+		Token:       body.Token,
+		DisplayName: body.DisplayName,
+		Password:    body.Password,
+		Phone:       body.Phone,
+	}
+}
+
 func grantRoleRequestFromOpenAPI(body openapi.GrantRoleJSONRequestBody) identitydto.GrantRoleRequest {
 	var branchID *uuid.UUID
 	if body.BranchId != nil {

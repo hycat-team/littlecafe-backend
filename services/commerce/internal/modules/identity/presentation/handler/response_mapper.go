@@ -51,6 +51,38 @@ func toOpenAPITokenAccount(value identitydto.TokenAccount) openapi.TokenAccount 
 	}
 }
 
+func toOpenAPIAccountInvite(value identitydto.AccountInviteView) openapi.AccountInvite {
+	return openapi.AccountInvite{
+		Id:         openapi_types.UUID(value.ID),
+		Email:      openapi_types.Email(value.Email),
+		Role:       openapi.StaffRole(value.Role),
+		BranchId:   openapi_types.UUID(value.BranchID),
+		InvitedBy:  openapi_types.UUID(value.InvitedBy),
+		Status:     openapi.AccountInviteStatus(value.Status),
+		ExpiresAt:  value.ExpiresAt,
+		AcceptedAt: value.AcceptedAt,
+		CreatedAt:  value.CreatedAt,
+	}
+}
+
+func toOpenAPIAccountInvitePage(value identitydto.AccountInvitePage) openapi.AccountInvitePage {
+	items := make([]openapi.AccountInvite, 0, len(value.Items))
+	for _, item := range value.Items {
+		items = append(items, toOpenAPIAccountInvite(item))
+	}
+	return openapi.AccountInvitePage{Items: items, Page: value.Page, Limit: value.Limit, TotalItems: value.TotalItems}
+}
+
+func toOpenAPIAccountInviteAcceptance(value identitydto.AccountInviteAcceptance) openapi.AccountInviteAcceptance {
+	return openapi.AccountInviteAcceptance{
+		InviteId:       openapi_types.UUID(value.InviteID),
+		AccountId:      openapi_types.UUID(value.AccountID),
+		AccountCreated: value.AccountCreated,
+		Role:           openapi.StaffRole(value.Role),
+		BranchId:       openapi_types.UUID(value.BranchID),
+	}
+}
+
 func toOpenAPIChildSummary(value identitydto.ChildView) openapi.ChildSummary {
 	return openapi.ChildSummary{
 		Id:          openapi_types.UUID(value.ID),

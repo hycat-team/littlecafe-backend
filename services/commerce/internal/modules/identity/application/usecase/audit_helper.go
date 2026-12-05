@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -29,6 +30,10 @@ const (
 	auditActionChildCreated        = "identity.child.create"
 	auditActionGuardianLinkCreated = "identity.guardian_link.create"
 	auditActionGuardianLinkRevoked = "identity.guardian_link.revoke"
+	auditActionAccountInviteCreate = "identity.account_invite.create"
+	auditActionAccountInviteAccept = "identity.account_invite.accept"
+	auditActionAccountInviteRevoke = "identity.account_invite.revoke"
+	auditActionAccountInviteResend = "identity.account_invite.resend"
 )
 
 // auditHelper writes Identity audit entries. It is transaction-aware through
@@ -131,6 +136,29 @@ func (h *auditHelper) branchDisabled(ctx context.Context, actorID, branchID uuid
 
 func (h *auditHelper) branchEnabled(ctx context.Context, actorID, branchID uuid.UUID) error {
 	return h.record(ctx, actorID.String(), auditActionBranchEnabled, "branch", branchID, nil)
+}
+
+func (h *auditHelper) accountInviteCreated(ctx context.Context, actorID, inviteID uuid.UUID, role roleslug.RoleSlug, branchID uuid.UUID) error {
+	return h.record(ctx, actorID.String(), auditActionAccountInviteCreate, "account_invite", inviteID, map[string]any{
+		"role":     string(role),
+		"branchId": branchID.String(),
+	})
+}
+
+func (h *auditHelper) accountInviteAccepted(ctx context.Context, actorID, inviteID, accountID uuid.UUID) error {
+	return h.record(ctx, actorID.String(), auditActionAccountInviteAccept, "account_invite", inviteID, map[string]any{
+		"accountId": accountID.String(),
+	})
+}
+
+func (h *auditHelper) accountInviteRevoked(ctx context.Context, actorID, inviteID uuid.UUID) error {
+	return h.record(ctx, actorID.String(), auditActionAccountInviteRevoke, "account_invite", inviteID, nil)
+}
+
+func (h *auditHelper) accountInviteResent(ctx context.Context, actorID, inviteID uuid.UUID, expiresAt time.Time) error {
+	return h.record(ctx, actorID.String(), auditActionAccountInviteResend, "account_invite", inviteID, map[string]any{
+		"expiresAt": expiresAt,
+	})
 }
 
 func (h *auditHelper) childCreated(ctx context.Context, guardianID, childID, linkID uuid.UUID) error {
