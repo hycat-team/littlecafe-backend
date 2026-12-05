@@ -19,17 +19,17 @@ import (
 )
 
 type passwordTestEnv struct {
-	reset     *PasswordResetUseCase
-	change    *ChangePasswordUseCase
-	clock     *testClock
-	accounts  *fakeAccountRepository
-	sessions  *fakeRefreshSessionRepository
-	resets    *fakePasswordResetStore
-	otp       *fakeOTPStore
-	otpGen    *fakeOTPGenerator
-	outbox    *fakeOutboxRepository
-	authState *fakeAuthStateStore
-	uow       *fakeUnitOfWork
+	reset       *PasswordResetUseCase
+	change      *ChangePasswordUseCase
+	clock       *testClock
+	accounts    *fakeAccountRepository
+	sessions    *fakeRefreshSessionRepository
+	resets      *fakePasswordResetStore
+	otp         *fakeOTPStore
+	otpGen      *fakeOTPGenerator
+	outbox      *fakeOutboxRepository
+	invalidator *fakeAuthStateInvalidator
+	uow         *fakeUnitOfWork
 }
 
 func newPasswordTestEnv(t *testing.T, codes ...string) *passwordTestEnv {
@@ -44,22 +44,22 @@ func newPasswordTestEnv(t *testing.T, codes ...string) *passwordTestEnv {
 		MaxAttempts:    5,
 	}
 	env := &passwordTestEnv{
-		clock:     clock,
-		accounts:  newFakeAccountRepository(),
-		sessions:  newFakeRefreshSessionRepository(uow),
-		resets:    newFakePasswordResetStore(),
-		otp:       newFakeOTPStore(clock, policy),
-		otpGen:    newFakeOTPGenerator(codes...),
-		outbox:    newFakeOutboxRepository(uow),
-		authState: newFakeAuthStateStore(),
-		uow:       uow,
+		clock:       clock,
+		accounts:    newFakeAccountRepository(),
+		sessions:    newFakeRefreshSessionRepository(uow),
+		resets:      newFakePasswordResetStore(),
+		otp:         newFakeOTPStore(clock, policy),
+		otpGen:      newFakeOTPGenerator(codes...),
+		outbox:      newFakeOutboxRepository(uow),
+		invalidator: newFakeAuthStateInvalidator(),
+		uow:         uow,
 	}
 
 	writer, err := NewPasswordWriter(PasswordWriterDeps{
 		UnitOfWork:      uow,
 		Accounts:        env.accounts,
 		RefreshSessions: env.sessions,
-		AuthState:       env.authState,
+		Invalidator:     env.invalidator,
 		Now:             clock.Now,
 	})
 	if err != nil {
@@ -258,8 +258,8 @@ func TestResetPasswordConsumesTokenAndKeepsSessionsByDefault(t *testing.T) {
 	if first.RevokedAt != nil || second.RevokedAt != nil {
 		t.Fatal("logoutAllDevices=false must keep refresh sessions")
 	}
-	if len(env.authState.deleted) != 1 || env.authState.deleted[0] != account.ID {
-		t.Fatalf("auth state deletes = %v", env.authState.deleted)
+	if len(env.invalidator.ids) != 1 || env.invalidator.ids[0] != account.ID {
+		t.Fatalf("auth state deletes = %v", env.invalidator.ids)
 	}
 
 	err = env.reset.ResetPassword(context.Background(), identitydto.ResetPasswordRequest{

@@ -13,6 +13,7 @@ import (
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/presentation/locales"
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/presentation/router"
 	sharedauth "github.com/hycat-team/littlecafe-backend/shared/application/auth"
+	"github.com/hycat-team/littlecafe-backend/shared/pkg/logger"
 	"github.com/hycat-team/littlecafe-backend/shared/pkg/utils/jwtutils"
 	"github.com/hycat-team/littlecafe-backend/shared/presentation/middleware"
 )
@@ -48,6 +49,9 @@ var identityHTTPProviderSet = wire.NewSet(
 	router.NewAccountInviteRouter,
 	newAdminAccountHandler,
 	router.NewAdminAccountRouter,
+	newAuthStateProvider,
+	newInternalAuthStateHandler,
+	router.NewInternalRouter,
 	newIdentityGRPCServer,
 )
 
@@ -120,4 +124,12 @@ func newAuthStateChecker(deps *IdentityDeps) sharedauth.StateChecker {
 
 func newAuthMiddleware(cfg *commerceconfig.Config, publicKey *ecdsa.PublicKey, checker sharedauth.StateChecker) *middleware.AuthMiddleware {
 	return middleware.NewAuthMiddlewareWithStateChecker(publicKey, cfg.Jwt.Issuer, cfg.Jwt.Audience, checker)
+}
+
+func newAuthStateProvider(deps *IdentityDeps, log logger.Interface) *security.AuthStateProvider {
+	return security.NewAuthStateProvider(deps.AuthState, deps.Accounts, log)
+}
+
+func newInternalAuthStateHandler(provider *security.AuthStateProvider) *handler.InternalAuthStateHandler {
+	return handler.NewInternalAuthStateHandler(provider)
 }

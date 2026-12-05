@@ -5,7 +5,6 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
-	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -22,15 +21,6 @@ import (
 	"github.com/hycat-team/littlecafe-backend/shared/pkg/utils/contextutils"
 	"github.com/hycat-team/littlecafe-backend/shared/pkg/utils/jwtutils"
 )
-
-type fakeBlacklist struct {
-	revoked bool
-	err     error
-}
-
-func (f fakeBlacklist) IsTokenBlacklisted(context.Context, string) (bool, error) {
-	return f.revoked, f.err
-}
 
 type fakeStateChecker struct {
 	err error
@@ -225,34 +215,6 @@ func TestAuthMiddlewareHandleReadsAccessTokenCookie(t *testing.T) {
 	rec := serveAuthRequest(engine, "", &http.Cookie{Name: accessTokenCookieName, Value: token})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
-	}
-}
-
-func TestAuthMiddlewareHandleRejectsBlacklistedToken(t *testing.T) {
-	key := newAuthKey(t)
-	token := signAuthToken(t, key, newAuthClaims())
-	mw := NewAuthMiddleware(&key.PublicKey, "", "", fakeBlacklist{revoked: true})
-
-	engine := newAuthTestEngine(mw, false, func(c *gin.Context) {
-		c.Status(http.StatusOK)
-	})
-	rec := serveAuthRequest(engine, "Bearer "+token, nil)
-	if rec.Code != http.StatusUnauthorized {
-		t.Fatalf("status = %d, want 401", rec.Code)
-	}
-}
-
-func TestAuthMiddlewareHandleFailsClosedWhenBlacklistIsUnavailable(t *testing.T) {
-	key := newAuthKey(t)
-	token := signAuthToken(t, key, newAuthClaims())
-	mw := NewAuthMiddleware(&key.PublicKey, "", "", fakeBlacklist{err: errors.New("redis down")})
-
-	engine := newAuthTestEngine(mw, false, func(c *gin.Context) {
-		c.Status(http.StatusOK)
-	})
-	rec := serveAuthRequest(engine, "Bearer "+token, nil)
-	if rec.Code != http.StatusServiceUnavailable {
-		t.Fatalf("status = %d, want 503", rec.Code)
 	}
 }
 

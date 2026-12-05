@@ -32,14 +32,10 @@ type SessionUseCaseDeps struct {
 	Accounts        repositories.AccountRepository
 	RoleGrants      repositories.RoleGrantRepository
 	RefreshSessions repositories.RefreshSessionRepository
-	AuthState       ports.AuthStateStore
+	Invalidator     ports.AuthStateInvalidator
 	Tokens          ports.TokenService
-	Blacklist       ports.AccessTokenRevoker
 	Audit           appaudit.Recorder
-	// AccessTokenTTL bounds the blacklist entry to the remaining access-token
-	// lifetime. It mirrors identity.access_token_ttl_seconds.
-	AccessTokenTTL time.Duration
-	Now            func() time.Time
+	Now             func() time.Time
 }
 
 // SessionUseCase owns refresh rotation, reuse detection, logout and logout-all.
@@ -50,11 +46,9 @@ type SessionUseCase struct {
 	accounts        repositories.AccountRepository
 	roleGrants      repositories.RoleGrantRepository
 	refreshSessions repositories.RefreshSessionRepository
-	authState       ports.AuthStateStore
+	invalidator     ports.AuthStateInvalidator
 	tokens          ports.TokenService
-	blacklist       ports.AccessTokenRevoker
 	audit           *auditHelper
-	accessTokenTTL  time.Duration
 	now             func() time.Time
 }
 
@@ -73,8 +67,6 @@ func NewSessionUseCase(deps SessionUseCaseDeps) (*SessionUseCase, error) {
 		return nil, errors.New("identity: session use case requires a token service")
 	case deps.Audit == nil:
 		return nil, errors.New("identity: session use case requires an audit recorder")
-	case deps.AccessTokenTTL <= 0:
-		return nil, errors.New("identity: session use case requires a positive access token TTL")
 	}
 
 	now := deps.Now
@@ -87,11 +79,9 @@ func NewSessionUseCase(deps SessionUseCaseDeps) (*SessionUseCase, error) {
 		accounts:        deps.Accounts,
 		roleGrants:      deps.RoleGrants,
 		refreshSessions: deps.RefreshSessions,
-		authState:       deps.AuthState,
+		invalidator:     deps.Invalidator,
 		tokens:          deps.Tokens,
-		blacklist:       deps.Blacklist,
 		audit:           newAuditHelper(deps.Audit),
-		accessTokenTTL:  deps.AccessTokenTTL,
 		now:             now,
 	}, nil
 }
@@ -181,35 +171,37 @@ func (uc *SessionUseCase) Refresh(ctx context.Context, refreshToken string) (*id
 	return &response, nil
 }
 
-// Logout revokes the current refresh-session family and blacklists the access
-// token that authenticated the request. An unknown refresh token is treated as
-// already revoked so logout stays idempotent.
-func (uc *SessionUseCase) Logout(ctx context.Context, accountID uuid.UUID, accessToken, refreshToken string) error {
+// Logout revokes the current refresh-session family. The current access token
+// keeps its natural TTL, so callers must treat logout as refresh-session
+// revocation, not immediate access-token revocation. An unknown refresh token
+// is treated as already revoked so logout stays idempotent.
+func (uc *SessionUseCase) Logout(ctx context.Context, accountID uuid.UUID, refreshToken string) error {
 	now := uc.now()
 	token := strings.TrimSpace(refreshToken)
-	if token != "" {
-		digest := uc.tokens.DigestRefreshToken(token)
-		session, err := uc.refreshSessions.GetByTokenDigest(ctx, digest)
-		if err != nil && session != nil {
-			return apperror.Wrap(err)
-		}
-		if session != nil {
-			if session.AccountID != accountID {
-				return invalidRefreshToken()
-			}
-			if _, err := uc.refreshSessions.RevokeFamily(ctx, session.FamilyID, now); err != nil {
-				return apperror.Wrap(err)
-			}
-		}
+	if token == "" {
+		return nil
 	}
-
-	return uc.blacklistAccessToken(ctx, accessToken)
+	digest := uc.tokens.DigestRefreshToken(token)
+	session, err := uc.refreshSessions.GetByTokenDigest(ctx, digest)
+	if err != nil && session != nil {
+		return apperror.Wrap(err)
+	}
+	if session == nil {
+		return nil
+	}
+	if session.AccountID != accountID {
+		return invalidRefreshToken()
+	}
+	if _, err := uc.refreshSessions.RevokeFamily(ctx, session.FamilyID, now); err != nil {
+		return apperror.Wrap(err)
+	}
+	return nil
 }
 
 // LogoutAll revokes every refresh session, bumps the account token version so
-// every access token fails the auth-state check, deletes the cached auth state
-// and blacklists the current access token.
-func (uc *SessionUseCase) LogoutAll(ctx context.Context, accountID uuid.UUID, accessToken string) error {
+// every access token fails the auth-state check, and enqueues a transactional
+// cache invalidation for the outbox worker.
+func (uc *SessionUseCase) LogoutAll(ctx context.Context, accountID uuid.UUID) error {
 	now := uc.now()
 	var version int64
 	err := uc.uow.Execute(ctx, func(txCtx context.Context) error {
@@ -221,18 +213,22 @@ func (uc *SessionUseCase) LogoutAll(ctx context.Context, accountID uuid.UUID, ac
 		if _, revokeErr := uc.refreshSessions.RevokeAllByAccount(txCtx, accountID, now); revokeErr != nil {
 			return revokeErr
 		}
-		return uc.audit.logoutAll(txCtx, accountID, version)
+		if err := uc.audit.logoutAll(txCtx, accountID, version); err != nil {
+			return err
+		}
+		return uc.invalidateAuthState(txCtx, accountID)
 	})
 	if err != nil {
 		return apperror.Wrap(err)
 	}
+	return nil
+}
 
-	if uc.authState != nil {
-		if err := uc.authState.Delete(ctx, accountID); err != nil {
-			return apperror.NewServiceUnavailable(i18n.ErrorUpstreamUnavailable)
-		}
+func (uc *SessionUseCase) invalidateAuthState(ctx context.Context, accountID uuid.UUID) error {
+	if uc.invalidator == nil {
+		return nil
 	}
-	return uc.blacklistAccessToken(ctx, accessToken)
+	return uc.invalidator.Invalidate(ctx, accountID)
 }
 
 func (uc *SessionUseCase) revokeFamily(ctx context.Context, session *entities.RefreshSession, now time.Time) error {
@@ -246,17 +242,6 @@ func (uc *SessionUseCase) revokeFamily(ctx context.Context, session *entities.Re
 		return apperror.Wrap(err)
 	}
 	return invalidRefreshToken()
-}
-
-func (uc *SessionUseCase) blacklistAccessToken(ctx context.Context, accessToken string) error {
-	token := strings.TrimSpace(accessToken)
-	if uc.blacklist == nil || token == "" {
-		return nil
-	}
-	if err := uc.blacklist.BlacklistToken(ctx, token, uc.accessTokenTTL); err != nil {
-		return apperror.NewServiceUnavailable(i18n.ErrorUpstreamUnavailable)
-	}
-	return nil
 }
 
 // invalidRefreshToken is the single generic 401 for missing, unknown, expired,

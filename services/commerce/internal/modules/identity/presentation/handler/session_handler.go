@@ -19,8 +19,8 @@ import (
 // SessionUseCase is the refresh/logout slice consumed by the HTTP handler.
 type SessionUseCase interface {
 	Refresh(ctx context.Context, refreshToken string) (*identitydto.TokenResponse, error)
-	Logout(ctx context.Context, accountID uuid.UUID, accessToken, refreshToken string) error
-	LogoutAll(ctx context.Context, accountID uuid.UUID, accessToken string) error
+	Logout(ctx context.Context, accountID uuid.UUID, refreshToken string) error
+	LogoutAll(ctx context.Context, accountID uuid.UUID) error
 }
 
 // SessionHandler owns the US2 HTTP operations.
@@ -65,10 +65,6 @@ func (h *SessionHandler) Logout(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	accessToken, err := contextutils.GetAccessToken(c)
-	if err != nil {
-		return err
-	}
 
 	var body openapi.LogoutJSONRequestBody
 	if err := bindOptionalJSON(c, &body); err != nil {
@@ -82,7 +78,7 @@ func (h *SessionHandler) Logout(c *gin.Context) error {
 		token = h.cookies.RefreshToken(c)
 	}
 
-	if err := h.sessions.Logout(c.Request.Context(), accountID, accessToken, token); err != nil {
+	if err := h.sessions.Logout(c.Request.Context(), accountID, token); err != nil {
 		return err
 	}
 	h.cookies.Clear(c)
@@ -96,12 +92,8 @@ func (h *SessionHandler) LogoutAll(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	accessToken, err := contextutils.GetAccessToken(c)
-	if err != nil {
-		return err
-	}
 
-	if err := h.sessions.LogoutAll(c.Request.Context(), accountID, accessToken); err != nil {
+	if err := h.sessions.LogoutAll(c.Request.Context(), accountID); err != nil {
 		return err
 	}
 	h.cookies.Clear(c)

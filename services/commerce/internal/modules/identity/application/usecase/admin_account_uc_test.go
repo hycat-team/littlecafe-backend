@@ -17,29 +17,29 @@ import (
 )
 
 type adminAccountTestEnv struct {
-	useCase    *AdminAccountUseCase
-	accounts   *fakeAccountRepository
-	grants     *fakeRoleGrantRepository
-	identities *fakeAccountIdentityRepository
-	sessions   *fakeRefreshSessionRepository
-	branches   *fakeBranchRepository
-	authState  *fakeAuthStateStore
-	audit      *fakeAuditRecorder
-	uow        *fakeUnitOfWork
+	useCase     *AdminAccountUseCase
+	accounts    *fakeAccountRepository
+	grants      *fakeRoleGrantRepository
+	identities  *fakeAccountIdentityRepository
+	sessions    *fakeRefreshSessionRepository
+	branches    *fakeBranchRepository
+	invalidator *fakeAuthStateInvalidator
+	audit       *fakeAuditRecorder
+	uow         *fakeUnitOfWork
 }
 
 func newAdminAccountTestEnv(t *testing.T) *adminAccountTestEnv {
 	t.Helper()
 	uow := &fakeUnitOfWork{}
 	env := &adminAccountTestEnv{
-		accounts:   newFakeAccountRepository(),
-		grants:     newFakeRoleGrantRepository(),
-		identities: newFakeAccountIdentityRepository(),
-		sessions:   newFakeRefreshSessionRepository(uow),
-		branches:   newFakeBranchRepository(),
-		authState:  newFakeAuthStateStore(),
-		audit:      newFakeAuditRecorder(uow),
-		uow:        uow,
+		accounts:    newFakeAccountRepository(),
+		grants:      newFakeRoleGrantRepository(),
+		identities:  newFakeAccountIdentityRepository(),
+		sessions:    newFakeRefreshSessionRepository(uow),
+		branches:    newFakeBranchRepository(),
+		invalidator: newFakeAuthStateInvalidator(),
+		audit:       newFakeAuditRecorder(uow),
+		uow:         uow,
 	}
 	uc, err := NewAdminAccountUseCase(AdminAccountUseCaseDeps{
 		UnitOfWork:      uow,
@@ -48,7 +48,7 @@ func newAdminAccountTestEnv(t *testing.T) *adminAccountTestEnv {
 		Identities:      env.identities,
 		RefreshSessions: env.sessions,
 		Branches:        env.branches,
-		AuthState:       env.authState,
+		Invalidator:     env.invalidator,
 		Audit:           env.audit,
 	})
 	if err != nil {
@@ -114,8 +114,8 @@ func TestAdminDisableLastAdminGuard(t *testing.T) {
 	if view.Status != constants.AccountStatusDisabled || admin.TokenVersion != 1 {
 		t.Fatalf("disabled view/version = %+v/%d", view, admin.TokenVersion)
 	}
-	if len(env.authState.deleted) != 1 || env.authState.deleted[0] != admin.ID {
-		t.Fatalf("auth state deletes = %v", env.authState.deleted)
+	if len(env.invalidator.ids) != 1 || env.invalidator.ids[0] != admin.ID {
+		t.Fatalf("auth state deletes = %v", env.invalidator.ids)
 	}
 	if len(env.audit.entries) != 1 || env.audit.entries[0].Action != auditActionAccountDisabled {
 		t.Fatalf("audit = %+v", env.audit.entries)
@@ -207,7 +207,7 @@ func TestAdminEnableAndRevokeSessions(t *testing.T) {
 	if session.RevokedAt == nil {
 		t.Fatal("revoke sessions must revoke the refresh session")
 	}
-	if len(env.authState.deleted) != 2 {
-		t.Fatalf("auth state deletes = %d, want 2", len(env.authState.deleted))
+	if len(env.invalidator.ids) != 2 {
+		t.Fatalf("auth state deletes = %d, want 2", len(env.invalidator.ids))
 	}
 }

@@ -18,18 +18,18 @@ import (
 )
 
 type accountInviteTestEnv struct {
-	useCase   *AccountInviteUseCase
-	clock     *testClock
-	accounts  *fakeAccountRepository
-	grants    *fakeRoleGrantRepository
-	branches  *fakeBranchRepository
-	invites   *fakeAccountInviteRepository
-	tokens    *fakeInviteTokenStore
-	cooldowns *fakeCooldownStore
-	authState *fakeAuthStateStore
-	outbox    *fakeOutboxRepository
-	audit     *fakeAuditRecorder
-	uow       *fakeUnitOfWork
+	useCase     *AccountInviteUseCase
+	clock       *testClock
+	accounts    *fakeAccountRepository
+	grants      *fakeRoleGrantRepository
+	branches    *fakeBranchRepository
+	invites     *fakeAccountInviteRepository
+	tokens      *fakeInviteTokenStore
+	cooldowns   *fakeCooldownStore
+	invalidator *fakeAuthStateInvalidator
+	outbox      *fakeOutboxRepository
+	audit       *fakeAuditRecorder
+	uow         *fakeUnitOfWork
 }
 
 func newAccountInviteTestEnv(t *testing.T) *accountInviteTestEnv {
@@ -38,17 +38,17 @@ func newAccountInviteTestEnv(t *testing.T) *accountInviteTestEnv {
 	clock := newTestClock()
 	uow := &fakeUnitOfWork{}
 	env := &accountInviteTestEnv{
-		clock:     clock,
-		accounts:  newFakeAccountRepository(),
-		grants:    newFakeRoleGrantRepository(),
-		branches:  newFakeBranchRepository(),
-		invites:   newFakeAccountInviteRepository(),
-		tokens:    newFakeInviteTokenStore(),
-		cooldowns: newFakeCooldownStore(clock),
-		authState: newFakeAuthStateStore(),
-		outbox:    newFakeOutboxRepository(uow),
-		audit:     newFakeAuditRecorder(uow),
-		uow:       uow,
+		clock:       clock,
+		accounts:    newFakeAccountRepository(),
+		grants:      newFakeRoleGrantRepository(),
+		branches:    newFakeBranchRepository(),
+		invites:     newFakeAccountInviteRepository(),
+		tokens:      newFakeInviteTokenStore(),
+		cooldowns:   newFakeCooldownStore(clock),
+		invalidator: newFakeAuthStateInvalidator(),
+		outbox:      newFakeOutboxRepository(uow),
+		audit:       newFakeAuditRecorder(uow),
+		uow:         uow,
 	}
 	useCase, err := NewAccountInviteUseCase(AccountInviteUseCaseDeps{
 		UnitOfWork:     uow,
@@ -58,7 +58,7 @@ func newAccountInviteTestEnv(t *testing.T) *accountInviteTestEnv {
 		Invites:        env.invites,
 		InviteTokens:   env.tokens,
 		Cooldowns:      env.cooldowns,
-		AuthState:      env.authState,
+		Invalidator:    env.invalidator,
 		Passwords:      fakePasswordHasher{},
 		Outbox:         env.outbox,
 		Audit:          env.audit,

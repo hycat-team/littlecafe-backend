@@ -1293,21 +1293,21 @@ func (s *fakeAuthStateStore) Delete(_ context.Context, accountID uuid.UUID) erro
 	return nil
 }
 
-// fakeTokenBlacklist records access-token revocations and their TTL.
-type fakeTokenBlacklist struct {
-	tokens map[string]time.Duration
-	err    error
+// fakeAuthStateInvalidator records outbox invalidations.
+type fakeAuthStateInvalidator struct {
+	ids []uuid.UUID
+	err error
 }
 
-func newFakeTokenBlacklist() *fakeTokenBlacklist {
-	return &fakeTokenBlacklist{tokens: make(map[string]time.Duration)}
+func newFakeAuthStateInvalidator() *fakeAuthStateInvalidator {
+	return &fakeAuthStateInvalidator{ids: make([]uuid.UUID, 0)}
 }
 
-func (b *fakeTokenBlacklist) BlacklistToken(_ context.Context, token string, expiry time.Duration) error {
-	if b.err != nil {
-		return b.err
+func (i *fakeAuthStateInvalidator) Invalidate(_ context.Context, accountID uuid.UUID) error {
+	if i.err != nil {
+		return i.err
 	}
-	b.tokens[token] = expiry
+	i.ids = append(i.ids, accountID)
 	return nil
 }
 

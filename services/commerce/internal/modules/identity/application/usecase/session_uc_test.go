@@ -19,16 +19,15 @@ import (
 )
 
 type sessionTestEnv struct {
-	useCase   *SessionUseCase
-	clock     *testClock
-	accounts  *fakeAccountRepository
-	grants    *fakeRoleGrantRepository
-	sessions  *fakeRefreshSessionRepository
-	authState *fakeAuthStateStore
-	blacklist *fakeTokenBlacklist
-	tokens    *fakeTokenService
-	audit     *fakeAuditRecorder
-	uow       *fakeUnitOfWork
+	useCase     *SessionUseCase
+	clock       *testClock
+	accounts    *fakeAccountRepository
+	grants      *fakeRoleGrantRepository
+	sessions    *fakeRefreshSessionRepository
+	invalidator *fakeAuthStateInvalidator
+	tokens      *fakeTokenService
+	audit       *fakeAuditRecorder
+	uow         *fakeUnitOfWork
 }
 
 func newSessionTestEnv(t *testing.T) *sessionTestEnv {
@@ -37,15 +36,14 @@ func newSessionTestEnv(t *testing.T) *sessionTestEnv {
 	clock := newTestClock()
 	uow := &fakeUnitOfWork{}
 	env := &sessionTestEnv{
-		clock:     clock,
-		accounts:  newFakeAccountRepository(),
-		grants:    newFakeRoleGrantRepository(),
-		sessions:  newFakeRefreshSessionRepository(uow),
-		authState: newFakeAuthStateStore(),
-		blacklist: newFakeTokenBlacklist(),
-		tokens:    newFakeTokenService(),
-		audit:     newFakeAuditRecorder(uow),
-		uow:       uow,
+		clock:       clock,
+		accounts:    newFakeAccountRepository(),
+		grants:      newFakeRoleGrantRepository(),
+		sessions:    newFakeRefreshSessionRepository(uow),
+		invalidator: newFakeAuthStateInvalidator(),
+		tokens:      newFakeTokenService(),
+		audit:       newFakeAuditRecorder(uow),
+		uow:         uow,
 	}
 
 	useCase, err := NewSessionUseCase(SessionUseCaseDeps{
@@ -53,11 +51,9 @@ func newSessionTestEnv(t *testing.T) *sessionTestEnv {
 		Accounts:        env.accounts,
 		RoleGrants:      env.grants,
 		RefreshSessions: env.sessions,
-		AuthState:       env.authState,
+		Invalidator:     env.invalidator,
 		Tokens:          env.tokens,
-		Blacklist:       env.blacklist,
 		Audit:           env.audit,
-		AccessTokenTTL:  15 * time.Minute,
 		Now:             clock.Now,
 	})
 	if err != nil {
@@ -273,7 +269,7 @@ func TestSessionRefreshRejectsDisabledAccountAndMissingGrant(t *testing.T) {
 	})
 }
 
-func TestSessionLogoutRevokesCurrentFamilyAndBlacklistsAccessToken(t *testing.T) {
+func TestSessionLogoutRevokesCurrentFamily(t *testing.T) {
 	env := newSessionTestEnv(t)
 	account := seedSessionAccount(t, env)
 	familyA, _ := uuid.NewV7()
@@ -281,7 +277,7 @@ func TestSessionLogoutRevokesCurrentFamilyAndBlacklistsAccessToken(t *testing.T)
 	current := seedRefreshSession(t, env, account.ID, familyA, "refresh-a", env.clock.Now().Add(24*time.Hour))
 	otherFamily := seedRefreshSession(t, env, account.ID, familyB, "refresh-b", env.clock.Now().Add(24*time.Hour))
 
-	if err := env.useCase.Logout(context.Background(), account.ID, "access-a", "refresh-a"); err != nil {
+	if err := env.useCase.Logout(context.Background(), account.ID, "refresh-a"); err != nil {
 		t.Fatalf("Logout: %v", err)
 	}
 	if current.RevokedAt == nil {
@@ -290,20 +286,17 @@ func TestSessionLogoutRevokesCurrentFamilyAndBlacklistsAccessToken(t *testing.T)
 	if otherFamily.RevokedAt != nil {
 		t.Fatal("logout current must not revoke another family")
 	}
-	if got := env.blacklist.tokens["access-a"]; got != 15*time.Minute {
-		t.Fatalf("blacklist TTL = %v, want 15m", got)
-	}
 }
 
-func TestSessionLogoutWithoutRefreshTokenStillRevokesAccessToken(t *testing.T) {
+func TestSessionLogoutWithoutRefreshTokenIsNoop(t *testing.T) {
 	env := newSessionTestEnv(t)
 	account := seedSessionAccount(t, env)
 
-	if err := env.useCase.Logout(context.Background(), account.ID, "access-a", ""); err != nil {
+	if err := env.useCase.Logout(context.Background(), account.ID, ""); err != nil {
 		t.Fatalf("Logout: %v", err)
 	}
-	if got := env.blacklist.tokens["access-a"]; got != 15*time.Minute {
-		t.Fatalf("blacklist TTL = %v, want 15m", got)
+	if len(env.invalidator.ids) != 0 {
+		t.Fatalf("logout without refresh token must not invalidate, got %v", env.invalidator.ids)
 	}
 }
 
@@ -318,7 +311,7 @@ func TestSessionLogoutRejectsAnotherAccountsRefreshToken(t *testing.T) {
 	familyID, _ := uuid.NewV7()
 	session := seedRefreshSession(t, env, other.ID, familyID, "refresh-other", env.clock.Now().Add(24*time.Hour))
 
-	err = env.useCase.Logout(context.Background(), account.ID, "access-a", "refresh-other")
+	err = env.useCase.Logout(context.Background(), account.ID, "refresh-other")
 	wantStatus(t, err, http.StatusUnauthorized)
 	if session.RevokedAt != nil {
 		t.Fatal("logout must not revoke another account's family")
@@ -333,11 +326,8 @@ func TestSessionLogoutAllRevokesAllBumpsVersionAndClearsCache(t *testing.T) {
 	familyB, _ := uuid.NewV7()
 	first := seedRefreshSession(t, env, account.ID, familyA, "refresh-a", env.clock.Now().Add(24*time.Hour))
 	second := seedRefreshSession(t, env, account.ID, familyB, "refresh-b", env.clock.Now().Add(24*time.Hour))
-	if err := env.authState.Set(context.Background(), account.ID, ports.AuthState{Version: 4, Status: constants.AccountStatusActive}); err != nil {
-		t.Fatalf("seed auth state: %v", err)
-	}
 
-	if err := env.useCase.LogoutAll(context.Background(), account.ID, "access-a"); err != nil {
+	if err := env.useCase.LogoutAll(context.Background(), account.ID); err != nil {
 		t.Fatalf("LogoutAll: %v", err)
 	}
 	if account.TokenVersion != 5 {
@@ -346,17 +336,14 @@ func TestSessionLogoutAllRevokesAllBumpsVersionAndClearsCache(t *testing.T) {
 	if first.RevokedAt == nil || second.RevokedAt == nil {
 		t.Fatal("logout-all must revoke every session")
 	}
-	if len(env.authState.deleted) != 1 || env.authState.deleted[0] != account.ID {
-		t.Fatalf("auth state deletes = %v", env.authState.deleted)
+	if len(env.invalidator.ids) != 1 || env.invalidator.ids[0] != account.ID {
+		t.Fatalf("auth state deletes = %v", env.invalidator.ids)
 	}
 	if len(env.audit.entries) != 1 || env.audit.entries[0].Action != auditActionSessionLogoutAll {
 		t.Fatalf("logout-all audit = %+v", env.audit.entries)
 	}
 	if !env.audit.inTx[0] {
 		t.Fatal("logout-all audit must be written inside the unit of work")
-	}
-	if got := env.blacklist.tokens["access-a"]; got != 15*time.Minute {
-		t.Fatalf("blacklist TTL = %v, want 15m", got)
 	}
 }
 
@@ -379,19 +366,12 @@ func TestSessionErrorBranches(t *testing.T) {
 			t.Fatal("refresh token failure must be returned")
 		}
 	})
-	t.Run("logout blacklist failure", func(t *testing.T) {
+	t.Run("logout-all invalidation failure rolls back", func(t *testing.T) {
 		env := newSessionTestEnv(t)
 		account := seedSessionAccount(t, env)
-		env.blacklist.err = errors.New("redis down")
-		err := env.useCase.Logout(context.Background(), account.ID, "access-a", "")
-		wantStatus(t, err, http.StatusServiceUnavailable)
-	})
-	t.Run("logout-all cache failure", func(t *testing.T) {
-		env := newSessionTestEnv(t)
-		account := seedSessionAccount(t, env)
-		env.authState.delErr = errors.New("redis down")
-		err := env.useCase.LogoutAll(context.Background(), account.ID, "access-a")
-		wantStatus(t, err, http.StatusServiceUnavailable)
+		env.invalidator.err = errors.New("outbox down")
+		err := env.useCase.LogoutAll(context.Background(), account.ID)
+		wantStatus(t, err, http.StatusInternalServerError)
 	})
 }
 

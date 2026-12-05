@@ -12,7 +12,6 @@ import (
 	sharedauth "github.com/hycat-team/littlecafe-backend/shared/application/auth"
 	"github.com/hycat-team/littlecafe-backend/shared/application/constants/apperror"
 	"github.com/hycat-team/littlecafe-backend/shared/application/constants/jwttype"
-	"github.com/hycat-team/littlecafe-backend/shared/pkg/i18n"
 	"github.com/hycat-team/littlecafe-backend/shared/pkg/utils/contextutils"
 	"github.com/hycat-team/littlecafe-backend/shared/pkg/utils/jwtutils"
 )
@@ -24,12 +23,6 @@ const (
 	authChallengeInvalidToken = `Bearer error="invalid_token"`
 )
 
-// TokenBlacklistChecker is the narrow revocation port the auth middleware
-// needs. shared/infrastructure/security.RedisTokenBlacklistService satisfies it.
-type TokenBlacklistChecker interface {
-	IsTokenBlacklisted(ctx context.Context, token string) (bool, error)
-}
-
 // AuthMiddleware validates ES256 access tokens and stores the verified identity
 // on the Gin context. Token-version and account-status checks are delegated to
 // an optional auth.StateChecker so the middleware stays transport-agnostic.
@@ -37,13 +30,12 @@ type AuthMiddleware struct {
 	publicKey    *ecdsa.PublicKey
 	issuer       string
 	audience     string
-	blacklist    TokenBlacklistChecker
 	stateChecker sharedauth.StateChecker
 }
 
 // NewAuthMiddleware builds the middleware. Empty issuer/audience values use the
-// shared defaults; the optional blacklist checker adds session revocation.
-func NewAuthMiddleware(publicKey *ecdsa.PublicKey, issuer, audience string, blacklist ...TokenBlacklistChecker) *AuthMiddleware {
+// shared defaults.
+func NewAuthMiddleware(publicKey *ecdsa.PublicKey, issuer, audience string) *AuthMiddleware {
 	middleware := &AuthMiddleware{
 		publicKey: publicKey,
 		issuer:    strings.TrimSpace(issuer),
@@ -55,16 +47,13 @@ func NewAuthMiddleware(publicKey *ecdsa.PublicKey, issuer, audience string, blac
 	if middleware.audience == "" {
 		middleware.audience = jwtutils.DefaultAudience
 	}
-	if len(blacklist) > 0 {
-		middleware.blacklist = blacklist[0]
-	}
 	return middleware
 }
 
 // NewAuthMiddlewareWithStateChecker builds the middleware with an auth-state
 // checker for token version and account status validation.
-func NewAuthMiddlewareWithStateChecker(publicKey *ecdsa.PublicKey, issuer, audience string, checker sharedauth.StateChecker, blacklist ...TokenBlacklistChecker) *AuthMiddleware {
-	middleware := NewAuthMiddleware(publicKey, issuer, audience, blacklist...)
+func NewAuthMiddlewareWithStateChecker(publicKey *ecdsa.PublicKey, issuer, audience string, checker sharedauth.StateChecker) *AuthMiddleware {
+	middleware := NewAuthMiddleware(publicKey, issuer, audience)
 	middleware.stateChecker = checker
 	return middleware
 }
@@ -139,16 +128,6 @@ func (m *AuthMiddleware) authenticate(ctx context.Context, token string) (*jwtut
 	)
 	if err != nil {
 		return nil, err
-	}
-
-	if m.blacklist != nil {
-		revoked, err := m.blacklist.IsTokenBlacklisted(ctx, token)
-		if err != nil {
-			return nil, apperror.NewServiceUnavailable(i18n.ErrorUpstreamUnavailable)
-		}
-		if revoked {
-			return nil, apperror.ErrInvalidAccessToken()
-		}
 	}
 
 	if m.stateChecker != nil {

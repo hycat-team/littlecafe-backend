@@ -20,20 +20,20 @@ import (
 
 type fakeSessionUseCase struct {
 	refreshFn   func(context.Context, string) (*identitydto.TokenResponse, error)
-	logoutFn    func(context.Context, uuid.UUID, string, string) error
-	logoutAllFn func(context.Context, uuid.UUID, string) error
+	logoutFn    func(context.Context, uuid.UUID, string) error
+	logoutAllFn func(context.Context, uuid.UUID) error
 }
 
 func (f fakeSessionUseCase) Refresh(ctx context.Context, refreshToken string) (*identitydto.TokenResponse, error) {
 	return f.refreshFn(ctx, refreshToken)
 }
 
-func (f fakeSessionUseCase) Logout(ctx context.Context, accountID uuid.UUID, accessToken, refreshToken string) error {
-	return f.logoutFn(ctx, accountID, accessToken, refreshToken)
+func (f fakeSessionUseCase) Logout(ctx context.Context, accountID uuid.UUID, refreshToken string) error {
+	return f.logoutFn(ctx, accountID, refreshToken)
 }
 
-func (f fakeSessionUseCase) LogoutAll(ctx context.Context, accountID uuid.UUID, accessToken string) error {
-	return f.logoutAllFn(ctx, accountID, accessToken)
+func (f fakeSessionUseCase) LogoutAll(ctx context.Context, accountID uuid.UUID) error {
+	return f.logoutAllFn(ctx, accountID)
 }
 
 func sessionTokenResponse() *identitydto.TokenResponse {
@@ -57,7 +57,6 @@ func newSessionTestEngine(useCase SessionUseCase) *gin.Engine {
 	engine.Use(testErrorHandler)
 	engine.Use(func(c *gin.Context) {
 		c.Set(contextutils.CtxUserId, uuid.MustParse("018f0000-0000-7000-8000-000000000001"))
-		c.Set(contextutils.CtxAccessToken, "current-access")
 	})
 	cookies := NewAuthCookieWriter(commerceconfig.IdentityCookie{
 		AccessName:  "access_token",
@@ -152,10 +151,10 @@ func TestSessionHandlerRefreshRejectsBlankToken(t *testing.T) {
 
 func TestSessionHandlerLogoutRevokesAndClearsCookies(t *testing.T) {
 	var gotAccount uuid.UUID
-	var gotAccess, gotRefresh string
+	var gotRefresh string
 	engine := newSessionTestEngine(fakeSessionUseCase{
-		logoutFn: func(_ context.Context, accountID uuid.UUID, accessToken, refreshToken string) error {
-			gotAccount, gotAccess, gotRefresh = accountID, accessToken, refreshToken
+		logoutFn: func(_ context.Context, accountID uuid.UUID, refreshToken string) error {
+			gotAccount, gotRefresh = accountID, refreshToken
 			return nil
 		},
 	})
@@ -171,9 +170,6 @@ func TestSessionHandlerLogoutRevokesAndClearsCookies(t *testing.T) {
 	if gotAccount != uuid.MustParse("018f0000-0000-7000-8000-000000000001") {
 		t.Fatalf("account = %s", gotAccount)
 	}
-	if gotAccess != "current-access" {
-		t.Fatalf("access token = %q", gotAccess)
-	}
 	if gotRefresh != "body-refresh" {
 		t.Fatalf("refresh token = %q", gotRefresh)
 	}
@@ -184,10 +180,10 @@ func TestSessionHandlerLogoutRevokesAndClearsCookies(t *testing.T) {
 func TestSessionHandlerLogoutAllRevokesAndClearsCookies(t *testing.T) {
 	var called bool
 	engine := newSessionTestEngine(fakeSessionUseCase{
-		logoutAllFn: func(_ context.Context, accountID uuid.UUID, accessToken string) error {
+		logoutAllFn: func(_ context.Context, accountID uuid.UUID) error {
 			called = true
-			if accountID != uuid.MustParse("018f0000-0000-7000-8000-000000000001") || accessToken != "current-access" {
-				t.Fatalf("logout-all args = %s/%q", accountID, accessToken)
+			if accountID != uuid.MustParse("018f0000-0000-7000-8000-000000000001") {
+				t.Fatalf("logout-all account = %s", accountID)
 			}
 			return nil
 		},

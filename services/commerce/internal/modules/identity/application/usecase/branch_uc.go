@@ -22,24 +22,24 @@ import (
 
 // BranchUseCaseDeps is the explicit dependency set of branch administration.
 type BranchUseCaseDeps struct {
-	UnitOfWork sharedrepos.IUnitOfWork
-	Branches   repositories.BranchRepository
-	RoleGrants repositories.RoleGrantRepository
-	Accounts   repositories.AccountRepository
-	AuthState  ports.AuthStateStore
-	Audit      appaudit.Recorder
-	Now        func() time.Time
+	UnitOfWork  sharedrepos.IUnitOfWork
+	Branches    repositories.BranchRepository
+	RoleGrants  repositories.RoleGrantRepository
+	Accounts    repositories.AccountRepository
+	Invalidator ports.AuthStateInvalidator
+	Audit       appaudit.Recorder
+	Now         func() time.Time
 }
 
 // BranchUseCase implements branch list/read/create/update/disable/enable.
 type BranchUseCase struct {
-	uow        sharedrepos.IUnitOfWork
-	branches   repositories.BranchRepository
-	roleGrants repositories.RoleGrantRepository
-	accounts   repositories.AccountRepository
-	authState  ports.AuthStateStore
-	audit      *auditHelper
-	now        func() time.Time
+	uow         sharedrepos.IUnitOfWork
+	branches    repositories.BranchRepository
+	roleGrants  repositories.RoleGrantRepository
+	accounts    repositories.AccountRepository
+	invalidator ports.AuthStateInvalidator
+	audit       *auditHelper
+	now         func() time.Time
 }
 
 // NewBranchUseCase validates the dependency set.
@@ -61,13 +61,13 @@ func NewBranchUseCase(deps BranchUseCaseDeps) (*BranchUseCase, error) {
 		now = func() time.Time { return time.Now().UTC() }
 	}
 	return &BranchUseCase{
-		uow:        deps.UnitOfWork,
-		branches:   deps.Branches,
-		roleGrants: deps.RoleGrants,
-		accounts:   deps.Accounts,
-		authState:  deps.AuthState,
-		audit:      newAuditHelper(deps.Audit),
-		now:        now,
+		uow:         deps.UnitOfWork,
+		branches:    deps.Branches,
+		roleGrants:  deps.RoleGrants,
+		accounts:    deps.Accounts,
+		invalidator: deps.Invalidator,
+		audit:       newAuditHelper(deps.Audit),
+		now:         now,
 	}, nil
 }
 
@@ -223,16 +223,14 @@ func (uc *BranchUseCase) Disable(ctx context.Context, actorID, branchID uuid.UUI
 			if _, bumpErr := uc.accounts.IncrementTokenVersion(txCtx, accountID); bumpErr != nil {
 				return bumpErr
 			}
+			if err := uc.invalidateAuthState(txCtx, accountID); err != nil {
+				return err
+			}
 		}
 		return uc.audit.branchDisabled(txCtx, actorID, branchID, reason)
 	})
 	if err != nil {
 		return nil, apperror.Wrap(err)
-	}
-	for _, accountID := range accountIDs {
-		if err := uc.invalidateAuthState(ctx, accountID); err != nil {
-			return nil, err
-		}
 	}
 	branch.Status = constants.BranchStatusDisabled
 	branch.DisabledAt = &now
@@ -273,13 +271,10 @@ func (uc *BranchUseCase) Enable(ctx context.Context, actorID, branchID uuid.UUID
 }
 
 func (uc *BranchUseCase) invalidateAuthState(ctx context.Context, accountID uuid.UUID) error {
-	if uc.authState == nil {
+	if uc.invalidator == nil {
 		return nil
 	}
-	if err := uc.authState.Delete(ctx, accountID); err != nil {
-		return apperror.NewServiceUnavailable(i18n.ErrorUpstreamUnavailable)
-	}
-	return nil
+	return uc.invalidator.Invalidate(ctx, accountID)
 }
 
 func branchView(branch *entities.Branch) identitydto.BranchView {

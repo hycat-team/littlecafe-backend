@@ -29,7 +29,7 @@ type AdminAccountUseCaseDeps struct {
 	Identities      repositories.AccountIdentityRepository
 	RefreshSessions repositories.RefreshSessionRepository
 	Branches        repositories.BranchRepository
-	AuthState       ports.AuthStateStore
+	Invalidator     ports.AuthStateInvalidator
 	Audit           appaudit.Recorder
 	Now             func() time.Time
 }
@@ -42,7 +42,7 @@ type AdminAccountUseCase struct {
 	identities      repositories.AccountIdentityRepository
 	refreshSessions repositories.RefreshSessionRepository
 	branches        repositories.BranchRepository
-	authState       ports.AuthStateStore
+	invalidator     ports.AuthStateInvalidator
 	audit           *auditHelper
 	now             func() time.Time
 }
@@ -76,7 +76,7 @@ func NewAdminAccountUseCase(deps AdminAccountUseCaseDeps) (*AdminAccountUseCase,
 		identities:      deps.Identities,
 		refreshSessions: deps.RefreshSessions,
 		branches:        deps.Branches,
-		authState:       deps.AuthState,
+		invalidator:     deps.Invalidator,
 		audit:           newAuditHelper(deps.Audit),
 		now:             now,
 	}, nil
@@ -177,13 +177,13 @@ func (uc *AdminAccountUseCase) Disable(ctx context.Context, actorID, accountID u
 		if _, revokeErr := uc.refreshSessions.RevokeAllByAccount(txCtx, accountID, now); revokeErr != nil {
 			return revokeErr
 		}
-		return uc.audit.accountDisabled(txCtx, actorID, accountID)
+		if err := uc.audit.accountDisabled(txCtx, actorID, accountID); err != nil {
+			return err
+		}
+		return uc.invalidateAuthState(txCtx, accountID)
 	})
 	if err != nil {
 		return nil, apperror.Wrap(err)
-	}
-	if err := uc.invalidateAuthState(ctx, accountID); err != nil {
-		return nil, err
 	}
 	return uc.Get(ctx, accountID)
 }
@@ -205,13 +205,13 @@ func (uc *AdminAccountUseCase) Enable(ctx context.Context, actorID, accountID uu
 		if _, setErr := uc.accounts.SetStatus(txCtx, accountID, constants.AccountStatusActive); setErr != nil {
 			return setErr
 		}
-		return uc.audit.accountEnabled(txCtx, actorID, accountID)
+		if err := uc.audit.accountEnabled(txCtx, actorID, accountID); err != nil {
+			return err
+		}
+		return uc.invalidateAuthState(txCtx, accountID)
 	})
 	if err != nil {
 		return nil, apperror.Wrap(err)
-	}
-	if err := uc.invalidateAuthState(ctx, accountID); err != nil {
-		return nil, err
 	}
 	return uc.Get(ctx, accountID)
 }
@@ -233,12 +233,15 @@ func (uc *AdminAccountUseCase) RevokeSessions(ctx context.Context, actorID, acco
 		if _, revokeErr := uc.refreshSessions.RevokeAllByAccount(txCtx, accountID, now); revokeErr != nil {
 			return revokeErr
 		}
-		return uc.audit.accountSessionsRevoked(txCtx, actorID, accountID)
+		if err := uc.audit.accountSessionsRevoked(txCtx, actorID, accountID); err != nil {
+			return err
+		}
+		return uc.invalidateAuthState(txCtx, accountID)
 	})
 	if err != nil {
 		return apperror.Wrap(err)
 	}
-	return uc.invalidateAuthState(ctx, accountID)
+	return nil
 }
 
 func (uc *AdminAccountUseCase) lastAdminGuard(ctx context.Context, accountID uuid.UUID) (bool, error) {
@@ -260,13 +263,10 @@ func (uc *AdminAccountUseCase) lastAdminGuard(ctx context.Context, accountID uui
 }
 
 func (uc *AdminAccountUseCase) invalidateAuthState(ctx context.Context, accountID uuid.UUID) error {
-	if uc.authState == nil {
+	if uc.invalidator == nil {
 		return nil
 	}
-	if err := uc.authState.Delete(ctx, accountID); err != nil {
-		return apperror.NewServiceUnavailable(i18n.ErrorUpstreamUnavailable)
-	}
-	return nil
+	return uc.invalidator.Invalidate(ctx, accountID)
 }
 
 func (uc *AdminAccountUseCase) grantViews(ctx context.Context, grants []*entities.RoleGrant, email string) []identitydto.RoleGrantView {

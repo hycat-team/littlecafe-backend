@@ -23,22 +23,22 @@ import (
 
 // RoleGrantUseCaseDeps is the explicit dependency set of direct role grants.
 type RoleGrantUseCaseDeps struct {
-	UnitOfWork sharedrepos.IUnitOfWork
-	Accounts   repositories.AccountRepository
-	RoleGrants repositories.RoleGrantRepository
-	Branches   repositories.BranchRepository
-	AuthState  ports.AuthStateStore
-	Audit      appaudit.Recorder
+	UnitOfWork  sharedrepos.IUnitOfWork
+	Accounts    repositories.AccountRepository
+	RoleGrants  repositories.RoleGrantRepository
+	Branches    repositories.BranchRepository
+	Invalidator ports.AuthStateInvalidator
+	Audit       appaudit.Recorder
 }
 
 // RoleGrantUseCase implements direct grant, revoke and history listing.
 type RoleGrantUseCase struct {
-	uow        sharedrepos.IUnitOfWork
-	accounts   repositories.AccountRepository
-	roleGrants repositories.RoleGrantRepository
-	branches   repositories.BranchRepository
-	authState  ports.AuthStateStore
-	audit      *auditHelper
+	uow         sharedrepos.IUnitOfWork
+	accounts    repositories.AccountRepository
+	roleGrants  repositories.RoleGrantRepository
+	branches    repositories.BranchRepository
+	invalidator ports.AuthStateInvalidator
+	audit       *auditHelper
 }
 
 // NewRoleGrantUseCase validates the dependency set.
@@ -56,12 +56,12 @@ func NewRoleGrantUseCase(deps RoleGrantUseCaseDeps) (*RoleGrantUseCase, error) {
 		return nil, errors.New("identity: role grant use case requires an audit recorder")
 	}
 	return &RoleGrantUseCase{
-		uow:        deps.UnitOfWork,
-		accounts:   deps.Accounts,
-		roleGrants: deps.RoleGrants,
-		branches:   deps.Branches,
-		authState:  deps.AuthState,
-		audit:      newAuditHelper(deps.Audit),
+		uow:         deps.UnitOfWork,
+		accounts:    deps.Accounts,
+		roleGrants:  deps.RoleGrants,
+		branches:    deps.Branches,
+		invalidator: deps.Invalidator,
+		audit:       newAuditHelper(deps.Audit),
 	}, nil
 }
 
@@ -115,13 +115,13 @@ func (uc *RoleGrantUseCase) Grant(ctx context.Context, actor Actor, req identity
 		if _, bumpErr := uc.accounts.IncrementTokenVersion(txCtx, target.ID); bumpErr != nil {
 			return bumpErr
 		}
-		return uc.audit.roleGranted(txCtx, actor.AccountID, target.ID, grant.ID, role, req.BranchID)
+		if err := uc.audit.roleGranted(txCtx, actor.AccountID, target.ID, grant.ID, role, req.BranchID); err != nil {
+			return err
+		}
+		return uc.invalidateAuthState(txCtx, target.ID)
 	})
 	if err != nil {
 		return nil, apperror.Wrap(err)
-	}
-	if err := uc.invalidateAuthState(ctx, target.ID); err != nil {
-		return nil, err
 	}
 
 	view := roleGrantView(grant, target.Email, branchName(branch))
@@ -172,13 +172,13 @@ func (uc *RoleGrantUseCase) Revoke(ctx context.Context, actor Actor, grantID uui
 		if _, bumpErr := uc.accounts.IncrementTokenVersion(txCtx, target.ID); bumpErr != nil {
 			return bumpErr
 		}
-		return uc.audit.roleRevoked(txCtx, actor.AccountID, target.ID, grant.ID, grant.RoleSlug, grant.BranchID, reason)
+		if err := uc.audit.roleRevoked(txCtx, actor.AccountID, target.ID, grant.ID, grant.RoleSlug, grant.BranchID, reason); err != nil {
+			return err
+		}
+		return uc.invalidateAuthState(txCtx, target.ID)
 	})
 	if err != nil {
 		return nil, apperror.Wrap(err)
-	}
-	if err := uc.invalidateAuthState(ctx, target.ID); err != nil {
-		return nil, err
 	}
 
 	branch, _ := uc.branchFor(ctx, grant.BranchID)
@@ -320,13 +320,10 @@ func (uc *RoleGrantUseCase) branchFor(ctx context.Context, branchID *uuid.UUID) 
 }
 
 func (uc *RoleGrantUseCase) invalidateAuthState(ctx context.Context, accountID uuid.UUID) error {
-	if uc.authState == nil {
+	if uc.invalidator == nil {
 		return nil
 	}
-	if err := uc.authState.Delete(ctx, accountID); err != nil {
-		return apperror.NewServiceUnavailable(i18n.ErrorUpstreamUnavailable)
-	}
-	return nil
+	return uc.invalidator.Invalidate(ctx, accountID)
 }
 
 func (uc *RoleGrantUseCase) views(ctx context.Context, grants []*entities.RoleGrant) ([]identitydto.RoleGrantView, error) {

@@ -86,11 +86,9 @@ func newSessionUseCase(cfg *commerceconfig.Config, deps *IdentityDeps) (*usecase
 		Accounts:        deps.Accounts,
 		RoleGrants:      deps.RoleGrants,
 		RefreshSessions: deps.RefreshSessions,
-		AuthState:       deps.AuthState,
+		Invalidator:     deps.Invalidator,
 		Tokens:          deps.Tokens,
-		Blacklist:       deps.Blacklist,
 		Audit:           deps.Audit,
-		AccessTokenTTL:  time.Duration(cfg.Identity.AccessTokenTTLSeconds) * time.Second,
 	})
 }
 
@@ -99,7 +97,7 @@ func newPasswordWriter(deps *IdentityDeps) (*usecase.PasswordWriter, error) {
 		UnitOfWork:      deps.UnitOfWork,
 		Accounts:        deps.Accounts,
 		RefreshSessions: deps.RefreshSessions,
-		AuthState:       deps.AuthState,
+		Invalidator:     deps.Invalidator,
 	})
 }
 
@@ -129,23 +127,23 @@ func newChangePasswordUseCase(deps *IdentityDeps, writer *usecase.PasswordWriter
 
 func newRoleGrantUseCase(deps *IdentityDeps) (*usecase.RoleGrantUseCase, error) {
 	return usecase.NewRoleGrantUseCase(usecase.RoleGrantUseCaseDeps{
-		UnitOfWork: deps.UnitOfWork,
-		Accounts:   deps.Accounts,
-		RoleGrants: deps.RoleGrants,
-		Branches:   deps.Branches,
-		AuthState:  deps.AuthState,
-		Audit:      deps.Audit,
+		UnitOfWork:  deps.UnitOfWork,
+		Accounts:    deps.Accounts,
+		RoleGrants:  deps.RoleGrants,
+		Branches:    deps.Branches,
+		Invalidator: deps.Invalidator,
+		Audit:       deps.Audit,
 	})
 }
 
 func newBranchUseCase(deps *IdentityDeps) (*usecase.BranchUseCase, error) {
 	return usecase.NewBranchUseCase(usecase.BranchUseCaseDeps{
-		UnitOfWork: deps.UnitOfWork,
-		Branches:   deps.Branches,
-		RoleGrants: deps.RoleGrants,
-		Accounts:   deps.Accounts,
-		AuthState:  deps.AuthState,
-		Audit:      deps.Audit,
+		UnitOfWork:  deps.UnitOfWork,
+		Branches:    deps.Branches,
+		RoleGrants:  deps.RoleGrants,
+		Accounts:    deps.Accounts,
+		Invalidator: deps.Invalidator,
+		Audit:       deps.Audit,
 	})
 }
 
@@ -179,7 +177,7 @@ func newAccountInviteUseCase(cfg *commerceconfig.Config, deps *IdentityDeps) (*u
 		Invites:        deps.AccountInvites,
 		InviteTokens:   deps.InviteTokens,
 		Cooldowns:      deps.Cooldowns,
-		AuthState:      deps.AuthState,
+		Invalidator:    deps.Invalidator,
 		Passwords:      deps.Hasher,
 		Outbox:         deps.Outbox,
 		Audit:          deps.Audit,
@@ -197,7 +195,7 @@ func newAdminAccountUseCase(deps *IdentityDeps) (*usecase.AdminAccountUseCase, e
 		Identities:      deps.AccountIdentities,
 		RefreshSessions: deps.RefreshSessions,
 		Branches:        deps.Branches,
-		AuthState:       deps.AuthState,
+		Invalidator:     deps.Invalidator,
 		Audit:           deps.Audit,
 	})
 }

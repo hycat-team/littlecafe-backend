@@ -16,14 +16,14 @@ import (
 )
 
 type roleBranchTestEnv struct {
-	roles      *RoleGrantUseCase
-	branches   *BranchUseCase
-	accounts   *fakeAccountRepository
-	grants     *fakeRoleGrantRepository
-	branchRepo *fakeBranchRepository
-	authState  *fakeAuthStateStore
-	audit      *fakeAuditRecorder
-	uow        *fakeUnitOfWork
+	roles       *RoleGrantUseCase
+	branches    *BranchUseCase
+	accounts    *fakeAccountRepository
+	grants      *fakeRoleGrantRepository
+	branchRepo  *fakeBranchRepository
+	invalidator *fakeAuthStateInvalidator
+	audit       *fakeAuditRecorder
+	uow         *fakeUnitOfWork
 }
 
 func newRoleBranchTestEnv(t *testing.T) *roleBranchTestEnv {
@@ -31,31 +31,31 @@ func newRoleBranchTestEnv(t *testing.T) *roleBranchTestEnv {
 
 	uow := &fakeUnitOfWork{}
 	env := &roleBranchTestEnv{
-		accounts:   newFakeAccountRepository(),
-		grants:     newFakeRoleGrantRepository(),
-		branchRepo: newFakeBranchRepository(),
-		authState:  newFakeAuthStateStore(),
-		audit:      newFakeAuditRecorder(uow),
-		uow:        uow,
+		accounts:    newFakeAccountRepository(),
+		grants:      newFakeRoleGrantRepository(),
+		branchRepo:  newFakeBranchRepository(),
+		invalidator: newFakeAuthStateInvalidator(),
+		audit:       newFakeAuditRecorder(uow),
+		uow:         uow,
 	}
 	roles, err := NewRoleGrantUseCase(RoleGrantUseCaseDeps{
-		UnitOfWork: uow,
-		Accounts:   env.accounts,
-		RoleGrants: env.grants,
-		Branches:   env.branchRepo,
-		AuthState:  env.authState,
-		Audit:      env.audit,
+		UnitOfWork:  uow,
+		Accounts:    env.accounts,
+		RoleGrants:  env.grants,
+		Branches:    env.branchRepo,
+		Invalidator: env.invalidator,
+		Audit:       env.audit,
 	})
 	if err != nil {
 		t.Fatalf("NewRoleGrantUseCase: %v", err)
 	}
 	branches, err := NewBranchUseCase(BranchUseCaseDeps{
-		UnitOfWork: uow,
-		Branches:   env.branchRepo,
-		RoleGrants: env.grants,
-		Accounts:   env.accounts,
-		AuthState:  env.authState,
-		Audit:      env.audit,
+		UnitOfWork:  uow,
+		Branches:    env.branchRepo,
+		RoleGrants:  env.grants,
+		Accounts:    env.accounts,
+		Invalidator: env.invalidator,
+		Audit:       env.audit,
 	})
 	if err != nil {
 		t.Fatalf("NewBranchUseCase: %v", err)
@@ -117,8 +117,8 @@ func TestGrantRoleAdminCreatesGrantAndBumpsVersion(t *testing.T) {
 	if len(env.audit.entries) != 1 || env.audit.entries[0].Action != auditActionRoleGranted {
 		t.Fatalf("audit = %+v", env.audit.entries)
 	}
-	if len(env.authState.deleted) != 1 || env.authState.deleted[0] != target.ID {
-		t.Fatalf("auth state deletes = %v", env.authState.deleted)
+	if len(env.invalidator.ids) != 1 || env.invalidator.ids[0] != target.ID {
+		t.Fatalf("auth state deletes = %v", env.invalidator.ids)
 	}
 
 	_, err = env.roles.Grant(context.Background(), Actor{AccountID: admin.ID, Roles: []roleslug.RoleSlug{roleslug.Admin}}, identitydto.GrantRoleRequest{
@@ -280,8 +280,8 @@ func TestBranchCreateUpdateDisableEnable(t *testing.T) {
 	if target.TokenVersion != 1 {
 		t.Fatalf("target token version = %d, want 1", target.TokenVersion)
 	}
-	if len(env.authState.deleted) != 1 || env.authState.deleted[0] != target.ID {
-		t.Fatalf("auth state deletes = %v", env.authState.deleted)
+	if len(env.invalidator.ids) != 1 || env.invalidator.ids[0] != target.ID {
+		t.Fatalf("auth state deletes = %v", env.invalidator.ids)
 	}
 
 	enabled, err := env.branches.Enable(context.Background(), actorID, branch.ID)

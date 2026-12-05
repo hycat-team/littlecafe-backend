@@ -62,9 +62,9 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 	passwordHasher := security.NewPasswordHasher()
 	otpGenerator := security.NewOTPGenerator()
 	oAuthProvider := newGoogleOAuthProvider(cfg)
-	iTokenBlacklistService := newTokenBlacklistService(iCacheService)
-	iUnitOfWork := db.NewGormUnitOfWork(gormDB)
 	outboxRepository := messaging.NewOutboxRepository(gormDB)
+	authStateInvalidator := newAuthStateInvalidator(outboxRepository)
+	iUnitOfWork := db.NewGormUnitOfWork(gormDB)
 	dbRecorder := audit.NewDBRecorder(gormDB)
 	identityDeps := &IdentityDeps{
 		Accounts:          accountRepository,
@@ -86,7 +86,7 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 		Hasher:            passwordHasher,
 		OTPGenerator:      otpGenerator,
 		OAuth:             oAuthProvider,
-		Blacklist:         iTokenBlacklistService,
+		Invalidator:       authStateInvalidator,
 		UnitOfWork:        iUnitOfWork,
 		Outbox:            outboxRepository,
 		Audit:             dbRecorder,
@@ -169,7 +169,10 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 	}
 	adminAccountHandler := newAdminAccountHandler(adminAccountUseCase)
 	adminAccountRouter := router.NewAdminAccountRouter(adminAccountHandler, authMiddleware)
-	v := newModuleRouters(authRouter, sessionRouter, passwordRouter, roleBranchRouter, childRouter, accountInviteRouter, adminAccountRouter)
+	authStateProvider := newAuthStateProvider(identityDeps, log)
+	internalAuthStateHandler := newInternalAuthStateHandler(authStateProvider)
+	internalRouter := router.NewInternalRouter(internalAuthStateHandler)
+	v := newModuleRouters(authRouter, sessionRouter, passwordRouter, roleBranchRouter, childRouter, accountInviteRouter, adminAccountRouter, internalRouter)
 	engine := bootstrap.NewRouter(configConfig, log, v)
 	server, err := newIdentityGRPCServer(cfg, identityDeps, publicKey)
 	if err != nil {
@@ -185,7 +188,8 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 		return nil, err
 	}
 	outboxGaugeProbe := messaging.NewOutboxGaugeProbe(configConfig, log)
-	outboxHandlerRegistry := newOutboxHandlerRegistry()
+	outboxHandler := newAuthStateInvalidationHandler(authStateStore)
+	outboxHandlerRegistry := newOutboxHandlerRegistry(outboxHandler)
 	outboxUseCase := usecase.NewOutboxUseCase(outboxRepository, rabbitMQClient, outboxGaugeProbe, configConfig, log, outboxHandlerRegistry)
 	outboxListener, err := db.NewOutboxListener(configConfig, log)
 	if err != nil {

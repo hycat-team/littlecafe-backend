@@ -12,7 +12,6 @@ google:
 identity:
     access_token_ttl_seconds: 900
     refresh_token_ttl_seconds: 2592000
-    auth_state_cache_ttl_seconds: 3600
     otp:
         length: 6
         ttl_seconds: 900

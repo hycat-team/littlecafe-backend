@@ -10,14 +10,14 @@ import (
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/application/ports"
 	domainrepositories "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/domain/repositories"
 	identitycaching "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/infrastructure/caching"
+	identitymessaging "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/infrastructure/messaging"
 	identityoauth "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/infrastructure/oauth"
 	identitypersistence "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/infrastructure/persistence"
 	identitysecurity "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/infrastructure/security"
 	appaudit "github.com/hycat-team/littlecafe-backend/shared/application/audit"
-	sharedsecurity "github.com/hycat-team/littlecafe-backend/shared/application/interface/security"
+	sharedusecase "github.com/hycat-team/littlecafe-backend/shared/application/usecase"
 	sharedrepos "github.com/hycat-team/littlecafe-backend/shared/domain/repositories"
 	sharedcaching "github.com/hycat-team/littlecafe-backend/shared/infrastructure/caching"
-	sharedsecurityinfra "github.com/hycat-team/littlecafe-backend/shared/infrastructure/security"
 )
 
 // IdentityDeps groups the Identity module's persistence, cache, security and
@@ -44,7 +44,7 @@ type IdentityDeps struct {
 	Hasher       ports.PasswordHasher
 	OTPGenerator ports.OTPGenerator
 	OAuth        ports.OAuthProvider
-	Blacklist    sharedsecurity.ITokenBlacklistService
+	Invalidator  ports.AuthStateInvalidator
 
 	UnitOfWork sharedrepos.IUnitOfWork
 	Outbox     sharedrepos.OutboxRepository
@@ -75,16 +75,21 @@ var identityAdapterSet = wire.NewSet(
 	newGoogleOAuthProvider,
 	newSigningPrivateKey,
 	newTokenService,
-	newTokenBlacklistService,
+	newAuthStateInvalidator,
+	newAuthStateInvalidationHandler,
 	wire.Struct(new(IdentityDeps), "*"),
 )
 
-func newTokenBlacklistService(cache sharedcaching.ICacheService) sharedsecurity.ITokenBlacklistService {
-	return sharedsecurityinfra.NewRedisTokenBlacklistService(cache)
+func newAuthStateInvalidator(outbox sharedrepos.OutboxRepository) ports.AuthStateInvalidator {
+	return identitymessaging.NewAuthStateInvalidator(outbox)
+}
+
+func newAuthStateInvalidationHandler(authState ports.AuthStateStore) sharedusecase.OutboxHandler {
+	return identitymessaging.NewAuthStateInvalidationHandler(authState)
 }
 
 func newAuthStateStore(cache sharedcaching.ICacheService, cfg *commerceconfig.Config) ports.AuthStateStore {
-	ttl := time.Duration(cfg.Identity.AuthStateCacheTTLSeconds) * time.Second
+	ttl := time.Duration(cfg.Identity.RefreshTokenTTLSeconds) * time.Second
 	return identitycaching.NewAuthStateRedis(cache, ttl)
 }
 

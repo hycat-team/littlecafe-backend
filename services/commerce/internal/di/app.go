@@ -14,15 +14,15 @@ import (
 // the shared infrastructure providers.
 func newSharedConfig(cfg *commerceconfig.Config) *sharedconfig.Config { return &cfg.Config }
 
-// newOutboxHandlerRegistry has no local handlers yet; Commit 2 registers the
-// auth-state invalidation handler here.
-func newOutboxHandlerRegistry() *sharedusecase.OutboxHandlerRegistry {
-	return sharedusecase.NewOutboxHandlerRegistry()
+// newOutboxHandlerRegistry registers local outbox commands. Identity uses it
+// to DEL the auth-state cache after a token-version/status mutation.
+func newOutboxHandlerRegistry(handler sharedusecase.OutboxHandler) *sharedusecase.OutboxHandlerRegistry {
+	return sharedusecase.NewOutboxHandlerRegistry(handler)
 }
 
 // newModuleRouters mounts the reviewed Identity routes on the API group.
-func newModuleRouters(identity *router.AuthRouter, session *router.SessionRouter, password *router.PasswordRouter, roleBranch *router.RoleBranchRouter, child *router.ChildRouter, accountInvite *router.AccountInviteRouter, adminAccount *router.AdminAccountRouter) []bootstrap.ModuleRouter {
-	return []bootstrap.ModuleRouter{identity, session, password, roleBranch, child, accountInvite, adminAccount}
+func newModuleRouters(identity *router.AuthRouter, session *router.SessionRouter, password *router.PasswordRouter, roleBranch *router.RoleBranchRouter, child *router.ChildRouter, accountInvite *router.AccountInviteRouter, adminAccount *router.AdminAccountRouter, internal *router.InternalRouter) []bootstrap.ModuleRouter {
+	return []bootstrap.ModuleRouter{identity, session, password, roleBranch, child, accountInvite, adminAccount, internal}
 }
 
 // newModuleWorkers starts the shared audit retention worker.

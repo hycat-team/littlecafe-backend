@@ -12,7 +12,6 @@ import (
 
 	"github.com/hycat-team/littlecafe-backend/shared/application/constants/apperror"
 	sharedrepos "github.com/hycat-team/littlecafe-backend/shared/domain/repositories"
-	"github.com/hycat-team/littlecafe-backend/shared/pkg/i18n"
 )
 
 // PasswordWriterDeps is the shared write path for reset and change password.
@@ -20,7 +19,7 @@ type PasswordWriterDeps struct {
 	UnitOfWork      sharedrepos.IUnitOfWork
 	Accounts        repositories.AccountRepository
 	RefreshSessions repositories.RefreshSessionRepository
-	AuthState       ports.AuthStateStore
+	Invalidator     ports.AuthStateInvalidator
 	Now             func() time.Time
 }
 
@@ -31,7 +30,7 @@ type PasswordWriter struct {
 	uow             sharedrepos.IUnitOfWork
 	accounts        repositories.AccountRepository
 	refreshSessions repositories.RefreshSessionRepository
-	authState       ports.AuthStateStore
+	invalidator     ports.AuthStateInvalidator
 	now             func() time.Time
 }
 
@@ -53,7 +52,7 @@ func NewPasswordWriter(deps PasswordWriterDeps) (*PasswordWriter, error) {
 		uow:             deps.UnitOfWork,
 		accounts:        deps.Accounts,
 		refreshSessions: deps.RefreshSessions,
-		authState:       deps.AuthState,
+		invalidator:     deps.Invalidator,
 		now:             now,
 	}, nil
 }
@@ -68,6 +67,11 @@ func (w *PasswordWriter) SetPassword(ctx context.Context, accountID uuid.UUID, p
 		if _, updateErr := w.accounts.UpdatePassword(txCtx, accountID, passwordHash, logoutAllDevices); updateErr != nil {
 			return updateErr
 		}
+		if w.invalidator != nil {
+			if err := w.invalidator.Invalidate(txCtx, accountID); err != nil {
+				return err
+			}
+		}
 		if !logoutAllDevices {
 			return nil
 		}
@@ -78,12 +82,6 @@ func (w *PasswordWriter) SetPassword(ctx context.Context, accountID uuid.UUID, p
 	})
 	if err != nil {
 		return apperror.Wrap(err)
-	}
-
-	if w.authState != nil {
-		if err := w.authState.Delete(ctx, accountID); err != nil {
-			return apperror.NewServiceUnavailable(i18n.ErrorUpstreamUnavailable)
-		}
 	}
 	return nil
 }

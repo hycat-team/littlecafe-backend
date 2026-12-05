@@ -51,7 +51,7 @@ type AccountInviteUseCaseDeps struct {
 	Invites        repositories.AccountInviteRepository
 	InviteTokens   ports.AccountInviteTokenStore
 	Cooldowns      ports.CooldownStore
-	AuthState      ports.AuthStateStore
+	Invalidator    ports.AuthStateInvalidator
 	Passwords      ports.PasswordHasher
 	Outbox         sharedrepos.OutboxRepository
 	Audit          appaudit.Recorder
@@ -70,7 +70,7 @@ type AccountInviteUseCase struct {
 	invites        repositories.AccountInviteRepository
 	inviteTokens   ports.AccountInviteTokenStore
 	cooldowns      ports.CooldownStore
-	authState      ports.AuthStateStore
+	invalidator    ports.AuthStateInvalidator
 	passwords      ports.PasswordHasher
 	outbox         sharedrepos.OutboxRepository
 	audit          *auditHelper
@@ -122,7 +122,7 @@ func NewAccountInviteUseCase(deps AccountInviteUseCaseDeps) (*AccountInviteUseCa
 		invites:        deps.Invites,
 		inviteTokens:   deps.InviteTokens,
 		cooldowns:      deps.Cooldowns,
-		authState:      deps.AuthState,
+		invalidator:    deps.Invalidator,
 		passwords:      deps.Passwords,
 		outbox:         deps.Outbox,
 		audit:          newAuditHelper(deps.Audit),
@@ -391,15 +391,13 @@ func (uc *AccountInviteUseCase) Accept(ctx context.Context, actorID uuid.UUID, r
 		if !accepted {
 			return identityerrors.NewInviteInvalid()
 		}
-		return uc.audit.accountInviteAccepted(txCtx, account.ID, invite.ID, account.ID)
+		if err := uc.audit.accountInviteAccepted(txCtx, account.ID, invite.ID, account.ID); err != nil {
+			return err
+		}
+		return uc.invalidateAuthState(txCtx, account.ID)
 	})
 	if err != nil {
 		return nil, apperror.Wrap(err)
-	}
-	if uc.authState != nil {
-		if err := uc.authState.Delete(ctx, account.ID); err != nil {
-			return nil, apperror.NewServiceUnavailable(i18n.ErrorUpstreamUnavailable)
-		}
 	}
 	_ = uc.inviteTokens.Delete(ctx, invite.ID)
 	return &identitydto.AccountInviteAcceptance{
@@ -409,6 +407,13 @@ func (uc *AccountInviteUseCase) Accept(ctx context.Context, actorID uuid.UUID, r
 		Role:           invite.RoleSlug,
 		BranchID:       invite.BranchID,
 	}, nil
+}
+
+func (uc *AccountInviteUseCase) invalidateAuthState(ctx context.Context, accountID uuid.UUID) error {
+	if uc.invalidator == nil {
+		return nil
+	}
+	return uc.invalidator.Invalidate(ctx, accountID)
 }
 
 func (uc *AccountInviteUseCase) createInvitedAccount(ctx context.Context, invite *entities.AccountInvite, req identitydto.AcceptAccountInviteRequest) (*entities.Account, error) {
