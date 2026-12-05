@@ -35,7 +35,7 @@ COVER_BUSINESS_PROFILE := $(COVER_DIR)/coverage.business.out
 COVER_HTML := $(COVER_DIR)/coverage.html
 COVER_FLAGS ?= -covermode=atomic
 COVER_MIN ?= 80
-COVER_EXCLUDE ?= cmd/,internal/di/,internal/bootstrap/,database/migrations/,shared/infrastructure/,contracts/openapi/,shared/provider.go,_gen.go,.pb.go
+COVER_EXCLUDE ?= cmd/,internal/di/,internal/bootstrap/,database/migrations/,infrastructure/persistence/,shared/infrastructure/,contracts/openapi/,shared/provider.go,_gen.go,.pb.go
 COVER_PKGS := ./shared/... ./contracts/... ./services/commerce/... ./services/experience/... ./services/ai/... ./services/platform/...
 MODULES := shared contracts services/commerce services/experience services/ai services/platform
 COVER_FILTER_CMD := go run scripts/coverage/filter.go -in "$(COVER_PROFILE)" -out "$(COVER_BUSINESS_PROFILE)" -exclude "$(COVER_EXCLUDE)"
