@@ -1116,6 +1116,14 @@ func (r *fakeOutboxRepository) CountPending(_ context.Context) (int64, error) {
 	return int64(len(r.records)), nil
 }
 
+func (r *fakeOutboxRepository) CountFailed(_ context.Context) (int64, error) {
+	return 0, nil
+}
+
+func (r *fakeOutboxRepository) OldestPendingAge(_ context.Context) (time.Duration, error) {
+	return 0, nil
+}
+
 func (r *fakeOutboxRepository) SendNotification(_ context.Context) error { return nil }
 
 // fakePasswordHasher keeps tests fast. The marker makes it obvious that the

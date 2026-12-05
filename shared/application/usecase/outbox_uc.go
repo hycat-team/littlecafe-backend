@@ -3,6 +3,9 @@ package usecase
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"runtime/debug"
+	"strings"
 	"sync"
 	"time"
 
@@ -20,6 +23,7 @@ type OutboxUseCase struct {
 	gaugeProbe event.IOutboxGaugeProbe
 	cfg        *config.Config
 	logger     logger.Interface
+	handlers   *OutboxHandlerRegistry
 }
 
 func NewOutboxUseCase(
@@ -28,25 +32,61 @@ func NewOutboxUseCase(
 	gaugeProbe event.IOutboxGaugeProbe,
 	cfg *config.Config,
 	l logger.Interface,
+	handlers *OutboxHandlerRegistry,
 ) *OutboxUseCase {
+	if handlers == nil {
+		handlers = NewOutboxHandlerRegistry()
+	}
 	return &OutboxUseCase{
 		outboxRepo: outboxRepo,
 		publisher:  publisher,
 		gaugeProbe: gaugeProbe,
 		cfg:        cfg,
 		logger:     l,
+		handlers:   handlers,
 	}
 }
 
-// RefreshGauges cập nhật gauge outbox_pending từ DB; queue_depth/dlq_depth
-// được probe infra-side. Lỗi chỉ log warn — metrics không được phép giết worker.
+// RefreshGauges cập nhật gauge outbox_pending/outbox_failed/pending age từ DB;
+// queue_depth/dlq_depth được probe infra-side. Lỗi chỉ log - metrics không được
+// phép giết worker.
 func (uc *OutboxUseCase) RefreshGauges(ctx context.Context) {
 	pending, err := uc.outboxRepo.CountPending(ctx)
 	if err != nil {
 		uc.logger.Warn("[OutboxUseCase] Failed to count pending outbox records", zap.Error(err))
 		return
 	}
-	uc.gaugeProbe.ProbeGauges(ctx, pending)
+
+	failed, err := uc.outboxRepo.CountFailed(ctx)
+	if err != nil {
+		uc.logger.Warn("[OutboxUseCase] Failed to count failed outbox records", zap.Error(err))
+		failed = 0
+	}
+
+	pendingAge, err := uc.outboxRepo.OldestPendingAge(ctx)
+	if err != nil {
+		uc.logger.Warn("[OutboxUseCase] Failed to read oldest pending outbox age", zap.Error(err))
+		pendingAge = 0
+	}
+	ageSeconds := int64(pendingAge / time.Second)
+	if ageSeconds < 0 {
+		ageSeconds = 0
+	}
+
+	uc.gaugeProbe.ProbeGauges(ctx, pending, failed, ageSeconds)
+
+	if failed > 0 {
+		uc.logger.Error("[OutboxUseCase] Outbox records exhausted retry or need attention",
+			zap.Int64("failed", failed),
+			zap.Int64("pending", pending),
+		)
+	}
+	if ageSeconds >= 60 {
+		uc.logger.Warn("[OutboxUseCase] Outbox pending age is above threshold",
+			zap.Int64("pending_age_seconds", ageSeconds),
+			zap.Int64("pending", pending),
+		)
+	}
 }
 
 func (uc *OutboxUseCase) PublishBatch(ctx context.Context, batchSize int, retryMax int, retryAfter time.Duration) (int, error) {
@@ -61,7 +101,6 @@ func (uc *OutboxUseCase) PublishBatch(ctx context.Context, batchSize int, retryM
 
 	// Parallel publish with bounded concurrency
 	type result struct {
-		id         string
 		published  bool
 		publishErr error
 	}
@@ -72,9 +111,25 @@ func (uc *OutboxUseCase) PublishBatch(ctx context.Context, batchSize int, retryM
 	for i, record := range records {
 		wg.Add(1)
 		sem <- struct{}{}
-		go func() {
+		go func(index int, record shared_repos.OutboxRecord) {
 			defer wg.Done()
 			defer func() { <-sem }()
+
+			if handler := uc.handlers.Handler(record.Topic); handler != nil {
+				if err := uc.handleLocal(ctx, handler, record); err != nil {
+					results[index] = result{publishErr: err}
+					return
+				}
+				results[index] = result{published: true}
+				return
+			}
+
+			// An internal command must never fall through to RabbitMQ.
+			if strings.HasPrefix(record.Topic, InternalTopicPrefix) {
+				results[index] = result{publishErr: fmt.Errorf("no local outbox handler for internal topic %q", record.Topic)}
+				return
+			}
+
 			headers := map[string]any{}
 			if len(record.Headers) > 0 && string(record.Headers) != "{}" {
 				var h map[string]any
@@ -88,11 +143,11 @@ func (uc *OutboxUseCase) PublishBatch(ctx context.Context, batchSize int, retryM
 				}
 			}
 			if err := uc.publisher.PublishDirect(ctx, record.Topic, record.Payload, headers); err != nil {
-				results[i] = result{id: record.ID.String(), publishErr: err}
+				results[index] = result{publishErr: err}
 				return
 			}
-			results[i] = result{id: record.ID.String(), published: true}
-		}()
+			results[index] = result{published: true}
+		}(i, record)
 	}
 	wg.Wait()
 
@@ -100,7 +155,7 @@ func (uc *OutboxUseCase) PublishBatch(ctx context.Context, batchSize int, retryM
 	for i, record := range records {
 		r := results[i]
 		if r.publishErr != nil {
-			uc.logger.Error("[OutboxUseCase] Failed to publish outbox record",
+			uc.logger.Error("[OutboxUseCase] Failed to process outbox record",
 				zap.String("recordId", record.ID.String()),
 				zap.String("topic", record.Topic),
 				zap.Error(r.publishErr),
@@ -125,6 +180,24 @@ func (uc *OutboxUseCase) PublishBatch(ctx context.Context, batchSize int, retryM
 	}
 
 	return publishedCount, nil
+}
+
+// handleLocal isolates panics from a local outbox handler. The panic becomes a
+// retryable record error, so the worker process survives and the record is
+// retried by the normal outbox policy.
+func (uc *OutboxUseCase) handleLocal(ctx context.Context, handler OutboxHandler, record shared_repos.OutboxRecord) (err error) {
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			err = fmt.Errorf("outbox local handler panic: %v", recovered)
+			uc.logger.Error("[OutboxUseCase] Local outbox handler panicked",
+				zap.String("recordId", record.ID.String()),
+				zap.String("topic", record.Topic),
+				zap.String("panic", fmt.Sprint(recovered)),
+				zap.ByteString("stack", debug.Stack()),
+			)
+		}
+	}()
+	return handler.Handle(ctx, record)
 }
 
 func (uc *OutboxUseCase) CleanupPublished(ctx context.Context, retentionDays int) (int64, error) {

@@ -5,6 +5,7 @@ import (
 	commerceconfig "github.com/hycat-team/littlecafe-backend/services/commerce/internal/config"
 	identitygrpc "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/presentation/grpc"
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/presentation/router"
+	sharedusecase "github.com/hycat-team/littlecafe-backend/shared/application/usecase"
 	sharedconfig "github.com/hycat-team/littlecafe-backend/shared/config"
 	sharedworker "github.com/hycat-team/littlecafe-backend/shared/presentation/worker"
 )
@@ -12,6 +13,12 @@ import (
 // newSharedConfig projects the Identity config onto the shared sections used by
 // the shared infrastructure providers.
 func newSharedConfig(cfg *commerceconfig.Config) *sharedconfig.Config { return &cfg.Config }
+
+// newOutboxHandlerRegistry has no local handlers yet; Commit 2 registers the
+// auth-state invalidation handler here.
+func newOutboxHandlerRegistry() *sharedusecase.OutboxHandlerRegistry {
+	return sharedusecase.NewOutboxHandlerRegistry()
+}
 
 // newModuleRouters mounts the reviewed Identity routes on the API group.
 func newModuleRouters(identity *router.AuthRouter, session *router.SessionRouter, password *router.PasswordRouter, roleBranch *router.RoleBranchRouter, child *router.ChildRouter, accountInvite *router.AccountInviteRouter, adminAccount *router.AdminAccountRouter) []bootstrap.ModuleRouter {

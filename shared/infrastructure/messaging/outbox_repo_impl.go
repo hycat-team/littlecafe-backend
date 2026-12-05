@@ -2,6 +2,7 @@ package messaging
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"time"
 
@@ -90,8 +91,36 @@ func (r *OutboxRepositoryImpl) CountPending(ctx context.Context) (int64, error) 
 	return count, err
 }
 
+func (r *OutboxRepositoryImpl) CountFailed(ctx context.Context) (int64, error) {
+	var count int64
+	err := r.baseDB.WithContext(ctx).Model(&OutboxRecord{}).
+		Where("status = ?", OutboxStatusFailed).
+		Count(&count).Error
+	return count, err
+}
+
+func (r *OutboxRepositoryImpl) OldestPendingAge(ctx context.Context) (time.Duration, error) {
+	var oldest sql.NullTime
+	if err := r.baseDB.WithContext(ctx).Model(&OutboxRecord{}).
+		Where("status = ?", OutboxStatusPending).
+		Select("MIN(created_at)").
+		Scan(&oldest).Error; err != nil {
+		return 0, err
+	}
+	if !oldest.Valid {
+		return 0, nil
+	}
+	age := time.Since(oldest.Time)
+	if age < 0 {
+		return 0, nil
+	}
+	return age, nil
+}
+
 func (r *OutboxRepositoryImpl) SendNotification(ctx context.Context) error {
-	return r.baseDB.WithContext(ctx).
+	// Use the transaction bound to ctx when Create runs inside a unit of work.
+	// pg_notify is transactional, so the worker is only woken after commit.
+	return r.getDB(ctx).
 		Exec("SELECT pg_notify('outbox_channel', '')").Error
 }
 

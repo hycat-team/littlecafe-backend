@@ -1,6 +1,14 @@
 package di
 
-import "github.com/hycat-team/littlecafe-backend/services/ai/internal/bootstrap"
+import (
+	"github.com/hycat-team/littlecafe-backend/services/ai/internal/bootstrap"
+	sharedusecase "github.com/hycat-team/littlecafe-backend/shared/application/usecase"
+)
+
+// newOutboxHandlerRegistry has no local outbox handlers in this service.
+func newOutboxHandlerRegistry() *sharedusecase.OutboxHandlerRegistry {
+	return sharedusecase.NewOutboxHandlerRegistry()
+}
 
 // newModuleRouters starts empty until a reviewed business contract is implemented.
 func newModuleRouters() []bootstrap.ModuleRouter { return nil }

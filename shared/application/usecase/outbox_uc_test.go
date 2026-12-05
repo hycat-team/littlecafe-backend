@@ -20,6 +20,10 @@ type fakeOutboxRepo struct {
 	claimErr     error
 	countPending int64
 	countErr     error
+	countFailed  int64
+	failedErr    error
+	pendingAge   time.Duration
+	ageErr       error
 	deleted      int64
 	deleteErr    error
 
@@ -47,6 +51,12 @@ func (f *fakeOutboxRepo) DeletePublishedBefore(context.Context, time.Time) (int6
 func (f *fakeOutboxRepo) CountPending(context.Context) (int64, error) {
 	return f.countPending, f.countErr
 }
+func (f *fakeOutboxRepo) CountFailed(context.Context) (int64, error) {
+	return f.countFailed, f.failedErr
+}
+func (f *fakeOutboxRepo) OldestPendingAge(context.Context) (time.Duration, error) {
+	return f.pendingAge, f.ageErr
+}
 func (f *fakeOutboxRepo) SendNotification(context.Context) error { return nil }
 
 type fakePublisher struct {
@@ -71,13 +81,17 @@ func (f *fakePublisher) snapshot() (int, []map[string]any) {
 }
 
 type fakeGauge struct {
-	calls   int
-	pending int64
+	calls     int
+	pending   int64
+	failed    int64
+	ageSecond int64
 }
 
-func (f *fakeGauge) ProbeGauges(_ context.Context, pending int64) {
+func (f *fakeGauge) ProbeGauges(_ context.Context, pending, failed, pendingAgeSeconds int64) {
 	f.calls++
 	f.pending = pending
+	f.failed = failed
+	f.ageSecond = pendingAgeSeconds
 }
 
 type captureLogger struct {
@@ -93,7 +107,7 @@ func (c *captureLogger) Error(string, ...zap.Field) { c.errors++ }
 func (c *captureLogger) Fatal(string, ...zap.Field) {}
 
 func newUseCase(repo *fakeOutboxRepo, pub *fakePublisher, gauge *fakeGauge, log *captureLogger) *OutboxUseCase {
-	return NewOutboxUseCase(repo, pub, gauge, &config.Config{}, log)
+	return NewOutboxUseCase(repo, pub, gauge, &config.Config{}, log, NewOutboxHandlerRegistry())
 }
 
 func TestRefreshGauges(t *testing.T) {
@@ -110,6 +124,17 @@ func TestRefreshGauges(t *testing.T) {
 	newUseCase(repo, &fakePublisher{}, gauge, &captureLogger{}).RefreshGauges(context.Background())
 	if gauge.calls != 1 || gauge.pending != 7 {
 		t.Fatalf("gauge = %+v", gauge)
+	}
+
+	repo = &fakeOutboxRepo{countPending: 7, countFailed: 2, pendingAge: 90 * time.Second}
+	gauge = &fakeGauge{}
+	log = &captureLogger{}
+	newUseCase(repo, &fakePublisher{}, gauge, log).RefreshGauges(context.Background())
+	if gauge.calls != 1 || gauge.pending != 7 || gauge.failed != 2 || gauge.ageSecond != 90 {
+		t.Fatalf("gauge = %+v", gauge)
+	}
+	if log.errors == 0 || log.warns == 0 {
+		t.Fatalf("failed/age thresholds must log, errors=%d warns=%d", log.errors, log.warns)
 	}
 }
 
@@ -211,6 +236,84 @@ func TestCleanupPublished(t *testing.T) {
 	log = &captureLogger{}
 	if deleted, err := newUseCase(repo, &fakePublisher{}, &fakeGauge{}, log).CleanupPublished(context.Background(), 7); err != nil || deleted != 0 || log.infos != 0 {
 		t.Fatalf("empty cleanup = %d, %v, infos = %d", deleted, err, log.infos)
+	}
+}
+
+type fakeOutboxHandler struct {
+	topic    string
+	calls    int
+	err      error
+	panicked bool
+}
+
+func (h *fakeOutboxHandler) Topic() string { return h.topic }
+
+func (h *fakeOutboxHandler) Handle(context.Context, sharedrepos.OutboxRecord) error {
+	h.calls++
+	if h.panicked {
+		panic("handler boom")
+	}
+	return h.err
+}
+
+func TestPublishBatchHandlesLocalOutboxRecords(t *testing.T) {
+	id := uuid.New()
+	handler := &fakeOutboxHandler{topic: InternalTopicPrefix + "test.invalidate"}
+	repo := &fakeOutboxRepo{claimRecords: []sharedrepos.OutboxRecord{
+		{ID: id, Topic: handler.topic, Payload: []byte(`{"accountId":"x"}`)},
+	}}
+	pub := &fakePublisher{}
+	uc := NewOutboxUseCase(repo, pub, &fakeGauge{}, &config.Config{}, &captureLogger{}, NewOutboxHandlerRegistry(handler))
+
+	count, err := uc.PublishBatch(context.Background(), 10, 3, time.Minute)
+	if err != nil || count != 1 {
+		t.Fatalf("count = %d, err = %v", count, err)
+	}
+	if handler.calls != 1 || len(repo.markPublishedIDs) != 1 {
+		t.Fatalf("handler calls = %d, marked = %v", handler.calls, repo.markPublishedIDs)
+	}
+	if published, _ := pub.snapshot(); published != 0 {
+		t.Fatalf("local handler must not publish to RabbitMQ, got %d", published)
+	}
+}
+
+func TestPublishBatchRejectsInternalTopicWithoutHandler(t *testing.T) {
+	id := uuid.New()
+	repo := &fakeOutboxRepo{claimRecords: []sharedrepos.OutboxRecord{
+		{ID: id, Topic: InternalTopicPrefix + "missing.handler", Payload: []byte("{}")},
+	}}
+	pub := &fakePublisher{}
+	count, err := newUseCase(repo, pub, &fakeGauge{}, &captureLogger{}).
+		PublishBatch(context.Background(), 10, 3, time.Minute)
+	if err != nil || count != 0 {
+		t.Fatalf("count = %d, err = %v", count, err)
+	}
+	if len(repo.markFailedIDs) != 1 {
+		t.Fatalf("failed records = %v", repo.markFailedIDs)
+	}
+	if published, _ := pub.snapshot(); published != 0 {
+		t.Fatalf("internal topic must not be published, got %d", published)
+	}
+}
+
+func TestPublishBatchRecoversHandlerPanic(t *testing.T) {
+	id := uuid.New()
+	handler := &fakeOutboxHandler{topic: InternalTopicPrefix + "panic", panicked: true}
+	repo := &fakeOutboxRepo{claimRecords: []sharedrepos.OutboxRecord{
+		{ID: id, Topic: handler.topic, Payload: []byte("{}")},
+	}}
+	log := &captureLogger{}
+	uc := NewOutboxUseCase(repo, &fakePublisher{}, &fakeGauge{}, &config.Config{}, log, NewOutboxHandlerRegistry(handler))
+
+	count, err := uc.PublishBatch(context.Background(), 10, 3, time.Minute)
+	if err != nil || count != 0 {
+		t.Fatalf("count = %d, err = %v", count, err)
+	}
+	if len(repo.markFailedIDs) != 1 {
+		t.Fatalf("panicking handler must mark record failed, got %v", repo.markFailedIDs)
+	}
+	if log.errors == 0 {
+		t.Fatal("panic must be logged")
 	}
 }
 
