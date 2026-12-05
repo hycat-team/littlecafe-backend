@@ -16,8 +16,7 @@
 
 ## 2. CI (`.github/workflows/ci.yml`)
 
-Chạy khi PR vào `main`/`develop` và push `develop` (bỏ qua `docs/**` và `*.md`);
-`main` không có push CI — promotion bằng fast-forward từ `develop`.
+Chạy khi PR vào `main`/`develop` và push `develop` (bỏ qua `docs/**` và `*.md`); `main` không có push CI — promotion bằng fast-forward từ `develop`.
 
 | Job | Chạy trên | Nội dung |
 |---|---|---|
@@ -28,14 +27,10 @@ Chạy khi PR vào `main`/`develop` và push `develop` (bỏ qua `docs/**` và `
 
 Workflow phụ:
 
-- `contracts.yml`: chỉ chạy khi `contracts/**`, `buf.yaml`, `buf.gen.yaml`,
-  `.redocly.yaml` hoặc `Makefile` đổi — buf/OpenAPI/AsyncAPI lint và drift
-  generated.
-- `docker.yml`: chỉ chạy khi `services/*/Dockerfile`, `go.work`, `.dockerignore`
-  hoặc chính workflow đổi — build image `linux/amd64` (không push).
+- `contracts.yml`: chỉ chạy khi `contracts/**`, `buf.yaml`, `buf.gen.yaml`, `.redocly.yaml` hoặc `Makefile` đổi — buf/OpenAPI/AsyncAPI lint và drift generated.
+- `docker.yml`: chỉ chạy khi `services/*/Dockerfile`, `go.work`, `.dockerignore` hoặc chính workflow đổi — build image `linux/amd64` (không push).
 
-Image staging/production do CD build và push (`cd-staging.yml`, `cd.yml`);
-PR CI không build lại image.
+Image staging/production do CD build và push (`cd-staging.yml`, `cd.yml`); PR CI không build lại image.
 
 ## 3. CD (`.github/workflows/cd.yml`)
 

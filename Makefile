@@ -230,6 +230,7 @@ test-cover-html: test-cover
 team-check:
 	@echo Checking Spec Kit feature layout...
 	@$(PWSH) -NoProfile -File scripts/speckit/team-feature.ps1 check -Strict
+	@$(PWSH) -NoProfile -File scripts/speckit/check-template-markers.ps1
 
 team-list:
 	@$(PWSH) -NoProfile -File scripts/speckit/team-feature.ps1 list

@@ -1,5 +1,7 @@
 # Tasks: Identity — Account, AuthN, RBAC, Branch và Guardian-Child
 
+**Feature**: `specs/duck-002-identity`
+
 **Input**: Design documents from `specs/duck-002-identity/`
 
 **Prerequisites**: `plan.md`, `spec.md`, `research.md`, `data-model.md`, `contracts/`, `quickstart.md`
@@ -275,6 +277,20 @@
 ## Phase 11: Integration, Handoff and Polish
 
 **Purpose**: Cross-story wiring, docs, guides, quickstart and close-out gates.
+
+### Frontend handoff decision
+
+- Required: yes. HTTP endpoints and client-facing DTOs changed.
+- Owner: T116/T117 below; status stays `IN_PROGRESS` until counted sync and evidence are complete.
+
+### Backend integration handoff decision
+
+- Required: yes. gRPC read contract and Identity notification events changed.
+- Owner: T118/T119 below; status stays `IN_PROGRESS` until counted sync and evidence are complete.
+
+### Out-of-scope findings
+
+- Owner: T120 (`deferred.md`) for account deletion/pseudonymization, assignment/order/wallet/reporting/3D/RAG, BFF/mobile, MFA/other providers.
 
 - [ ] T110 Verify canonical OpenAPI/AsyncAPI/proto match implementation; run `make openapi-gen`/`make buf-gen` and commit generated `contracts/openapi/generated.gen.go`, `contracts/proto/identity/v1/*.pb.go`
 - [ ] T111 Register all Identity subrouters in `services/commerce/internal/modules/identity/presentation/router/router.go` and `services/commerce/internal/bootstrap/router.go`

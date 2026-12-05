@@ -1,9 +1,6 @@
 # Môi trường phát triển và triển khai
 
-Canonical cho: phân loại config/env/secret, bảng môi trường, provider và pitfall.
-Cài đặt local: [`bootstrap.md`](bootstrap.md). Quy trình SOPS: [`sops-keys.md`](sops-keys.md).
-Deploy/rollback: [`../operations/deployment.md`](../operations/deployment.md). Policy:
-`littlecafe-docs/deployment/environments.md`.
+Canonical cho: phân loại config/env/secret, bảng môi trường, provider và pitfall. Cài đặt local: [`bootstrap.md`](bootstrap.md). Quy trình SOPS: [`sops-keys.md`](sops-keys.md). Deploy/rollback: [`../operations/deployment.md`](../operations/deployment.md). Policy: `littlecafe-docs/deployment/environments.md`.
 
 ## 1. Bảng môi trường
 
@@ -45,14 +42,10 @@ Thêm hoặc đổi một setting:
 
 ### Cấu trúc file env
 
-- Thứ tự section canonical: Runtime → Config paths → Postgres bootstrap → Database →
-  Redis → RabbitMQ → JWT → Identity → Google → Email → Notification → Payment →
-  Cloudinary.
-- `deployments/env/<env>.env.example` là template thứ tự chuẩn; `.env.enc` phải
-  có cùng thứ tự key. `make env-check` fail khi thiếu, thừa, trùng hoặc sai thứ tự.
+- Thứ tự section canonical: Runtime → Config paths → Postgres bootstrap → Database → Redis → RabbitMQ → JWT → Identity → Google → Email → Notification → Payment → Cloudinary.
+- `deployments/env/<env>.env.example` là template thứ tự chuẩn; `.env.enc` phải có cùng thứ tự key. `make env-check` fail khi thiếu, thừa, trùng hoặc sai thứ tự.
 - Không append key mới vào cuối. Key thuộc section nào phải nằm trong section đó.
-- Không đưa TTL, timeout, limit hoặc policy giống nhau ở mọi môi trường vào env;
-  các giá trị đó thuộc `configs/`.
+- Không đưa TTL, timeout, limit hoặc policy giống nhau ở mọi môi trường vào env; các giá trị đó thuộc `configs/`.
 
 Lệnh env:
 

@@ -1,14 +1,10 @@
 # Kiến trúc Backend LittleCafe
 
-Nguồn chuẩn về kiến trúc triển khai của backend. Quy tắc bắt buộc nằm trong
-`.specify/memory/constitution.md`; tài liệu này mô tả cấu trúc thực tế của code,
-ranh giới service và contract.
+Nguồn chuẩn về kiến trúc triển khai của backend. Quy tắc bắt buộc nằm trong `.specify/memory/constitution.md`; tài liệu này mô tả cấu trúc thực tế của code, ranh giới service và contract.
 
 ## 1. Workspace và topology
 
-Backend là Go workspace (`go.work`, Go 1.26) gồm **6 module**: 4 service,
-`shared` và `contracts`. Module path chung:
-`github.com/hycat-team/littlecafe-backend`.
+Backend là Go workspace (`go.work`, Go 1.26) gồm **6 module**: 4 service, `shared` và `contracts`. Module path chung: `github.com/hycat-team/littlecafe-backend`.
 
 | Service | Module | Database | HTTP (local) | gRPC (local) | Được phép gọi (gRPC) |
 |---|---|---|---|---|---|
@@ -24,11 +20,9 @@ Backend là Go workspace (`go.work`, Go 1.26) gồm **6 module**: 4 service,
 - `AI` sở hữu module `ai` (RAG/retrieval boundary; provider/model/vector store Undecided; pgvector chỉ là scaffolding).
 - `Platform` sở hữu module `notification`, `reporting`.
 - Route `/api/v1/content/**` trỏ về Experience.
-- Nginx local dùng port 8080; production dùng
-  `https://api.littlecafe.kids/api/v1`.
+- Nginx local dùng port 8080; production dùng `https://api.littlecafe.kids/api/v1`.
 - Mỗi service có Dockerfile riêng và deploy độc lập qua GHCR.
-- Danh sách "được phép gọi" là dự kiến theo workflow đã duyệt; từng call phải
-  xuất hiện trong contract trước khi implement.
+- Danh sách "được phép gọi" là dự kiến theo workflow đã duyệt; từng call phải xuất hiện trong contract trước khi implement.
 
 ## 2. Layout module chuẩn
 
@@ -46,14 +40,7 @@ services/<service>/
   api/swagger/                   # output swagger (khi có)
 ```
 
-`shared` chỉ chứa building block dùng chung, không thuộc service nào: `config`,
-`infrastructure` (db, messaging, caching, security, media, resilience,
-httptransport, audit), `application` (dto, event, sse, usecase, interface,
-constants), `presentation` (middleware, worker, response, sse), `domain`
-(entities, repositories, valueobject, constants), `observability`, `pkg`.
-Adapter của từng service nằm tại service sở hữu: Google OAuth ở Commerce,
-Brevo ở Platform, payment provider ở Commerce, password/refresh-token crypto ở
-Commerce, vector entity ở AI.
+`shared` chỉ chứa building block dùng chung, không thuộc service nào: `config`, `infrastructure` (db, messaging, caching, security, media, resilience, httptransport, audit), `application` (dto, event, sse, usecase, interface, constants), `presentation` (middleware, worker, response, sse), `domain` (entities, repositories, valueobject, constants), `observability`, `pkg`. Adapter của từng service nằm tại service sở hữu: Google OAuth ở Commerce, Brevo ở Platform, payment provider ở Commerce, password/refresh-token crypto ở Commerce, vector entity ở AI.
 
 ## 3. Phụ thuộc layer
 
@@ -70,46 +57,31 @@ Trong mỗi module: `presentation → application → domain ← infrastructure`
 2. `shared` và `contracts` không import service.
 3. `domain` không import `application`, `infrastructure`, `presentation`.
 4. `application` không import `infrastructure`, `presentation`.
-5. Module trong cùng service không import `infrastructure`/`presentation` của
-   module khác.
+5. Module trong cùng service không import `infrastructure`/`presentation` của module khác.
 
-Ngoài CI, layout `go.work` + `go.mod` per module khiến import chéo service trở
-thành lỗi build.
+Ngoài CI, layout `go.work` + `go.mod` per module khiến import chéo service trở thành lỗi build.
 
 ## 4. Bootstrap và vòng đời
 
-- `internal/di/wire.go` khai báo `InitializeApp`; `wire_gen.go` được commit và
-  CI kiểm tra drift (`make generate-check`).
-- `internal/di/app.go` giữ provider rỗng (`newModuleRouters`,
-  `newModuleWorkers`, `newGRPCRegistrars`) cho tới khi có contract nghiệp vụ.
-- `bootstrap.NewRouter` dựng Gin engine, gắn `GlobalErrorHandler` và health probe
-  `GET /api/v1/health`.
+- `internal/di/wire.go` khai báo `InitializeApp`; `wire_gen.go` được commit và CI kiểm tra drift (`make generate-check`).
+- `internal/di/app.go` giữ provider rỗng (`newModuleRouters`, `newModuleWorkers`, `newGRPCRegistrars`) cho tới khi có contract nghiệp vụ.
+- `bootstrap.NewRouter` dựng Gin engine, gắn `GlobalErrorHandler` và health probe `GET /api/v1/health`.
 - `bootstrap.NewGRPCServer` bật health check và reflection, mount registrar.
-- `bootstrap.App` chạy HTTP + gRPC song song, start worker group, graceful
-  shutdown theo SIGINT/SIGTERM (10s). Cả 4 service đều chạy gRPC server.
+- `bootstrap.App` chạy HTTP + gRPC song song, start worker group, graceful shutdown theo SIGINT/SIGTERM (10s). Cả 4 service đều chạy gRPC server.
 - `APP_MODE` chọn `http | worker | all`; mặc định `all`.
 
 ## 5. Cấu hình và hạ tầng
 
-- `configs/base.yaml` là template chung; mỗi service merge thêm
-  `configs/<service>.yaml`. Hằng số nằm literal trong config; chỉ secret và giá
-  trị đặc thù môi trường mới dùng `${VAR}` qua Viper. `shared/config/validation.go`
-  kiểm tra bắt buộc (port, database, `jwt.algorithm=ES256`, outbox batch size...).
-- **PostgreSQL** (`pgvector/pgvector:pg17`): một instance, 4 database + 4 role
-  tách biệt. `database/init/00-init.sql` chỉ tạo extension (`pgcrypto`, `vector`
-  cho AI) khi volume khởi tạo lần đầu; không tạo bảng.
-- **Redis**: cache, rate limit, cooldown, token blacklist, SSE Pub/Sub; không là
-  nguồn dữ liệu authoritative.
-- **RabbitMQ**: event bất đồng bộ theo outbox
-  ([`event-driven-design.md`](event-driven-design.md)).
-- **Cloudinary**: media 2D. **Brevo**: email giao dịch. **payOS**: collection/
-  payout. **Google OAuth/OIDC**: đăng nhập.
+- `configs/base.yaml` là template chung; mỗi service merge thêm `configs/<service>.yaml`. Hằng số nằm literal trong config; chỉ secret và giá trị đặc thù môi trường mới dùng `${VAR}` qua Viper. `shared/config/validation.go` kiểm tra bắt buộc (port, database, `jwt.algorithm=ES256`, outbox batch size...).
+- **PostgreSQL** (`pgvector/pgvector:pg17`): một instance, 4 database + 4 role tách biệt. `database/init/00-init.sql` chỉ tạo extension (`pgcrypto`, `vector` cho AI) khi volume khởi tạo lần đầu; không tạo bảng.
+- **Redis**: cache, rate limit, cooldown, token blacklist, SSE Pub/Sub; không là nguồn dữ liệu authoritative.
+- **RabbitMQ**: event bất đồng bộ theo outbox ([`event-driven-design.md`](event-driven-design.md)).
+- **Cloudinary**: media 2D. **Brevo**: email giao dịch. **payOS**: collection/ payout. **Google OAuth/OIDC**: đăng nhập.
 - AI provider/model/vector store/retrieval policy: **Undecided** (DEC-011, OQ-012); xem [`ai-service.md`](ai-service.md). pgvector extension chỉ là scaffolding, không phải cam kết; không tạo adapter/contract AI.
 
 ## 6. Routing
 
-Nginx (`deployments/nginx/local.conf`, `prod.conf`, `staging.conf`) route theo
-prefix:
+Nginx (`deployments/nginx/local.conf`, `prod.conf`, `staging.conf`) route theo prefix:
 
 | Path | Service |
 |---|---|
@@ -122,33 +94,18 @@ prefix:
 | `/api/v1/notification/**` | platform |
 | `/api/v1/reporting/**` | platform |
 
-Nginx sinh `X-Trace-ID` từ `$request_id` và forward cho mọi location; error
-handler đọc header này để điền `traceId` trong Problem Details.
+Nginx sinh `X-Trace-ID` từ `$request_id` và forward cho mọi location; error handler đọc header này để điền `traceId` trong Problem Details.
 
 ## 7. Ranh giới và giao tiếp liên service
 
 - **Frontend → Nginx → service**: chỉ HTTP/HTTPS qua Nginx.
-- **Đồng bộ service → service**: gRPC mTLS trong `contracts/`; helper ở
-  `contracts/grpcx` (dial, metadata, mTLS, error bridge). Không đọc bảng của
-  service khác, kể cả cùng PostgreSQL instance. Không dùng HTTP nội bộ.
-- **Bất đồng bộ**: RabbitMQ event + transactional outbox; consumer dùng
-  inbox/dedup. Không gọi trực tiếp use case/service implementation của service
-  khác.
-- **Saga**: Commerce sở hữu saga order–wallet (local transaction); Experience sở
-  hữu saga booking/competition và gọi Commerce qua gRPC. Platform tham gia
-  choreography qua event. AI chỉ đọc, không mutation.
-- **Error bridge**: `contracts/grpcx/errors.go` giữ status, message client-facing
-  và `code` qua `google.rpc.ErrorInfo.Reason`; locale lan qua metadata
-  `x-littlecafe-locale` và `ErrorInfo.Metadata` (`messageKey`, `locale`); field
-  errors dự trữ ở `google.rpc.BadRequest.FieldViolations` (details additive).
-- **User identity**: khi hành động thay người dùng, JWT đi qua metadata
-  `x-littlecafe-jwt` (`contracts/grpcx/metadata.go`). HTTP ưu tiên Bearer, fallback
-  cookie `access_token`; refresh token dùng cookie `refresh_token`.
-- **Branch/RBAC**: JWT chứa `roles` array với `branchId` cho role branch-scoped;
-  service kiểm tra role + branch + ownership/GuardianLink/assignment; cross-branch
-  trả `403`. Grant/revoke role giữ lịch sử trong `account_role_grants`.
-- **Idempotency**: Redis store dùng chung, scope user+method+path, TTL 24h;
-  middleware fail closed (`503`) khi Redis lỗi.
+- **Đồng bộ service → service**: gRPC mTLS trong `contracts/`; helper ở `contracts/grpcx` (dial, metadata, mTLS, error bridge). Không đọc bảng của service khác, kể cả cùng PostgreSQL instance. Không dùng HTTP nội bộ.
+- **Bất đồng bộ**: RabbitMQ event + transactional outbox; consumer dùng inbox/dedup. Không gọi trực tiếp use case/service implementation của service khác.
+- **Saga**: Commerce sở hữu saga order–wallet (local transaction); Experience sở hữu saga booking/competition và gọi Commerce qua gRPC. Platform tham gia choreography qua event. AI chỉ đọc, không mutation.
+- **Error bridge**: `contracts/grpcx/errors.go` giữ status, message client-facing và `code` qua `google.rpc.ErrorInfo.Reason`; locale lan qua metadata `x-littlecafe-locale` và `ErrorInfo.Metadata` (`messageKey`, `locale`); field errors dự trữ ở `google.rpc.BadRequest.FieldViolations` (details additive).
+- **User identity**: khi hành động thay người dùng, JWT đi qua metadata `x-littlecafe-jwt` (`contracts/grpcx/metadata.go`). HTTP ưu tiên Bearer, fallback cookie `access_token`; refresh token dùng cookie `refresh_token`.
+- **Branch/RBAC**: JWT chứa `roles` array với `branchId` cho role branch-scoped; service kiểm tra role + branch + ownership/GuardianLink/assignment; cross-branch trả `403`. Grant/revoke role giữ lịch sử trong `account_role_grants`.
+- **Idempotency**: Redis store dùng chung, scope user+method+path, TTL 24h; middleware fail closed (`503`) khi Redis lỗi.
 
 ## 8. Contract map
 
@@ -161,31 +118,21 @@ handler đọc header này để điền `traceId` trong Problem Details.
 
 Quy tắc:
 
-- Contract là machine-readable source; implementation và generated code phải
-  khớp. `generated.gen.go` được commit; CI regenerate và yêu cầu Git diff sạch.
+- Contract là machine-readable source; implementation và generated code phải khớp. `generated.gen.go` được commit; CI regenerate và yêu cầu Git diff sạch.
 - Không thêm route/RPC/event trước contract; không tạo contract suy đoán.
-- Mọi thay đổi contract phải truy vết về requirement/workflow/ADR đã duyệt
-  trong `littlecafe-docs`.
+- Mọi thay đổi contract phải truy vết về requirement/workflow/ADR đã duyệt trong `littlecafe-docs`.
 
 ## 9. CI enforcement
 
-Gate và CI command: [`../development/gates.md`](../development/gates.md) và
-`.github/workflows/ci.yml`. Boundary/import check chạy trong job `vet` bằng
-`deployments/scripts/check-boundaries.sh`. Contract lint chạy `make contract-lint`
-(buf + Redocly + AsyncAPI + error-code registry) và job `contracts` kiểm tra
-generated drift.
+Gate và CI command: [`../development/gates.md`](../development/gates.md) và `.github/workflows/ci.yml`. Boundary/import check chạy trong job `vet` bằng `deployments/scripts/check-boundaries.sh`. Contract lint chạy `make contract-lint` (buf + Redocly + AsyncAPI + error-code registry) và job `contracts` kiểm tra generated drift.
 
 ## 10. Health và discovery
 
 - HTTP: `GET /api/v1/health` (Nginx route về commerce).
 - gRPC: health service chuẩn + reflection bật cho cả 4 service.
-- Không service nào phụ thuộc trực tiếp endpoint HTTP của service khác ngoài
-  contract gRPC.
+- Không service nào phụ thuộc trực tiếp endpoint HTTP của service khác ngoài contract gRPC.
 
 ## 11. Chưa triển khai
 
-- Bootstrap chỉ có health/readiness: chưa có entity, endpoint, RPC hay event
-  nghiệp vụ; các thư mục `domain/entities`, `application/usecase`,
-  `presentation/handler|grpc|worker` đang rỗng.
-- Bảng "được phép gọi" chưa có call thực tế; bổ sung call phải đi kèm contract +
-  test, sau khi workflow/quyền sở hữu dữ liệu được duyệt (constitution I và III).
+- Bootstrap chỉ có health/readiness: chưa có entity, endpoint, RPC hay event nghiệp vụ; các thư mục `domain/entities`, `application/usecase`, `presentation/handler|grpc|worker` đang rỗng.
+- Bảng "được phép gọi" chưa có call thực tế; bổ sung call phải đi kèm contract + test, sau khi workflow/quyền sở hữu dữ liệu được duyệt (constitution I và III).

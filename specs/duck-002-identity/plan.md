@@ -1,6 +1,6 @@
 # Implementation Plan: Identity — Account, AuthN, RBAC, Branch và Guardian-Child
 
-**Branch**: `feat/identity` | **Date**: 2026-12-04 | **Spec**: [spec.md](./spec.md)
+**Branch**: `feat/identity` | **Feature**: `specs/duck-002-identity` | **Date**: 2026-12-04 | **Spec**: [spec.md](./spec.md)
 
 **Input**: Feature specification from `specs/duck-002-identity/spec.md`
 

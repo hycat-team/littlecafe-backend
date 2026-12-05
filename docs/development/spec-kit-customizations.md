@@ -1,12 +1,10 @@
 # Spec Kit Customizations
 
-Các chỗ lệch có chủ đích so với bản phát hành Spec Kit. Khi upgrade, đối chiếu
-tài liệu này trước khi dùng `--force`.
+Các chỗ lệch có chủ đích so với bản phát hành Spec Kit. Khi upgrade, đối chiếu tài liệu này trước khi dùng `--force`.
 
 ## 1. Managed files
 
-Tất cả file managed trong `.specify/integrations/*.manifest.json` phải khớp
-upstream:
+Tất cả file managed trong `.specify/integrations/*.manifest.json` phải khớp upstream:
 
 - các managed skill trong `.agents/skills/**` (Codex integration)
 - `.specify/templates/*-template.md`
@@ -19,8 +17,7 @@ Modified managed files: 0
 Missing managed files: 0
 ```
 
-Không sửa tay managed skill/template. Nếu cần đổi hành vi, dùng một trong hai
-cơ chế dưới đây.
+Không sửa tay managed skill/template. Nếu cần đổi hành vi, dùng một trong hai cơ chế dưới đây.
 
 ## 2. Cơ chế override
 
@@ -29,15 +26,13 @@ Spec Kit chính thức hỗ trợ:
 1. **Template override**: `.specify/templates/overrides/`.
 2. **Command/skill override**: preset (`specify preset add/update`).
 
-LittleCafe không dùng preset và giữ `.agents/skills/**` pristine. Team-specific
-behavior nằm trong một **policy overlay** của repo:
+LittleCafe không dùng preset và giữ `.agents/skills/**` pristine. Team-specific behavior nằm trong một **policy overlay** của repo:
 
 ```text
 docs/development/speckit-overrides/
 ```
 
-Đây không phải cơ chế chính thức của Spec Kit; enforcement dựa vào constitution
-và `AGENTS.md`.
+Đây không phải cơ chế chính thức của Spec Kit; enforcement dựa vào constitution và `AGENTS.md`.
 
 ### 2.1 Template overrides
 
@@ -66,8 +61,7 @@ Quy tắc:
 - Chỉ chứa `Add before step X`, `Replace step X`, `Add after step X`.
 - Không copy lại toàn bộ skill.
 - Managed skill vẫn là nguồn chính cho các bước không bị override.
-- Agent đọc `README.md` + `feature-binding.md` + delta tương ứng trước khi chạy
-  managed skill.
+- Agent đọc `README.md` + `feature-binding.md` + delta tương ứng trước khi chạy managed skill.
 
 ## 3. File repo tự thêm
 
@@ -86,12 +80,10 @@ Quy tắc:
 
 ## 4. Đánh số và template
 
-- `init-options.json` vẫn ghi `"feature_numbering": "sequential"`, nhưng
-  `speckit-specify` không dùng: số do `team-feature.ps1` cấp theo owner.
+- `init-options.json` vẫn ghi `"feature_numbering": "sequential"`, nhưng `speckit-specify` không dùng: số do `team-feature.ps1` cấp theo owner.
 - Không dùng `create-new-feature.ps1`.
 - Không có `specs/registry.md`; `meta.json` là nguồn sự thật.
-- Override template dùng `Resolve-TemplateContent`, ưu tiên
-  `.specify/templates/overrides/`.
+- Override template dùng `Resolve-TemplateContent`, ưu tiên `.specify/templates/overrides/`.
 - Template mới repo-owned đặt trong `.specify/templates/`.
 
 ## 5. Upgrade
@@ -103,7 +95,6 @@ Quy tắc:
    - không chép tay vào `.agents/skills/**`;
    - cập nhật delta tương ứng trong `docs/development/speckit-overrides/`;
    - ghi lại thay đổi trong tài liệu này.
-5. Chạy `pwsh scripts/speckit/team-feature.ps1 check -Strict`,
-   `make team-check`, `make check`.
+5. Chạy `pwsh scripts/speckit/team-feature.ps1 check -Strict`, `make team-check`, `make check`.
 
 Không chạy upgrade trên nhánh feature; dùng nhánh `chore/*`.

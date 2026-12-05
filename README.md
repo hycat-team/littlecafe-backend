@@ -1,17 +1,12 @@
 # LittleCafe Backend
 
-Contract-first backend for LittleCafe, a kids cafe platform. Built as a Go
-multi-module workspace (`go.work`) with **four independently deployable
-services**, Clean Architecture, and compiler-enforced service boundaries.
-Module path: `github.com/hycat-team/littlecafe-backend`.
+Contract-first backend for LittleCafe, a kids cafe platform. Built as a Go multi-module workspace (`go.work`) with **four independently deployable services**, Clean Architecture, and compiler-enforced service boundaries. Module path: `github.com/hycat-team/littlecafe-backend`.
 
 ## Workspace
 
 - Four services: Commerce, Experience, AI, Platform.
-- `Commerce` owns Identity, Order, and Wallet modules; `Experience` owns
-  Activity and Content; `Platform` owns Notification and Reporting.
-- `shared/` holds common infrastructure; `contracts/` is the machine-readable
-  source for OpenAPI, AsyncAPI/JSON Schema, and protobuf.
+- `Commerce` owns Identity, Order, and Wallet modules; `Experience` owns Activity and Content; `Platform` owns Notification and Reporting.
+- `shared/` holds common infrastructure; `contracts/` is the machine-readable source for OpenAPI, AsyncAPI/JSON Schema, and protobuf.
 - One PostgreSQL instance with four databases and four separate roles.
 
 | Service | HTTP (local) | gRPC (local) |
@@ -21,9 +16,7 @@ Module path: `github.com/hycat-team/littlecafe-backend`.
 | AI | 8103 | 9103 |
 | Platform | 8104 | 9104 |
 
-Nginx local listens on 8080. Production API:
-`https://api.littlecafe.kids:8444/api/v1`; staging:
-`https://staging-api.littlecafe.kids:8443/api/v1`.
+Nginx local listens on 8080. Production API: `https://api.littlecafe.kids:8444/api/v1`; staging: `https://staging-api.littlecafe.kids:8443/api/v1`.
 
 ## Tech Stack
 
@@ -56,11 +49,7 @@ make docker-infra-up
 make generate && make test && make build-all
 ```
 
-Checklist đầy đủ (JWT, full stack, mTLS, quyền đọc env):
-**[docs/development/bootstrap.md](docs/development/bootstrap.md)**.
-Chi tiết config/port: [docs/development/environments.md](docs/development/environments.md).
-Chạy `make help` để xem nhóm target, `make help-all` để xem toàn bộ, hoặc
-`make help-env` cho một nhóm.
+Checklist đầy đủ (JWT, full stack, mTLS, quyền đọc env): **[docs/development/bootstrap.md](docs/development/bootstrap.md)**. Chi tiết config/port: [docs/development/environments.md](docs/development/environments.md). Chạy `make help` để xem nhóm target, `make help-all` để xem toàn bộ, hoặc `make help-env` cho một nhóm.
 
 ## Docs
 
@@ -77,12 +66,8 @@ Chạy `make help` để xem nhóm target, `make help-all` để xem toàn bộ,
 
 ## Notes
 
-- Contracts live in `contracts/`; generated code is committed and CI verifies
-  drift.
+- Contracts live in `contracts/`; generated code is committed and CI verifies drift.
 - Errors use RFC 9457 Problem Details with `code`, `traceId`, and field errors.
-- Client-facing messages are localized via `Accept-Language: vi|en` (default
-  `vi`).
+- Client-facing messages are localized via `Accept-Language: vi|en` (default `vi`).
 - There are no sample business APIs; bootstrap only exposes health/readiness.
-- AI provider/model/vector store decisions are not fully settled; read
-  [docs/system-design/ai-service.md](docs/system-design/ai-service.md) before
-  implementing AI-related work.
+- AI provider/model/vector store decisions are not fully settled; read [docs/system-design/ai-service.md](docs/system-design/ai-service.md) before implementing AI-related work.
