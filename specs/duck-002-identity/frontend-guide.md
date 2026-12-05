@@ -150,4 +150,3 @@ Fields follow camelCase and nullable/omitempty exactly as generated. The contrac
 - [x] Every enum value compared in both directions (count: 9)
 - [x] Every route compared after normalizing path params (count: 46)
 - [x] Every claimed HTTP status checked against handler behavior (count: 46 routes; shared 200/201/202/204/400/401/403/404/409/410/429)
-
