@@ -453,6 +453,181 @@ func (s *fakePasswordResetStore) TakeToken(_ context.Context, token string) (uui
 	return accountID, nil
 }
 
+// fakeChildRepository is an in-memory ChildProfileRepository.
+type fakeChildRepository struct {
+	byID  map[uuid.UUID]*entities.ChildProfile
+	links *fakeGuardianLinkRepository
+}
+
+func newFakeChildRepository() *fakeChildRepository {
+	return &fakeChildRepository{byID: make(map[uuid.UUID]*entities.ChildProfile)}
+}
+
+func (r *fakeChildRepository) GetByID(_ context.Context, id uuid.UUID) (*entities.ChildProfile, error) {
+	child, ok := r.byID[id]
+	if !ok {
+		return nil, errFakeNotFound
+	}
+	return child, nil
+}
+
+func (r *fakeChildRepository) Create(_ context.Context, child *entities.ChildProfile) error {
+	if child.ID == uuid.Nil {
+		child.ID = uuid.New()
+	}
+	r.byID[child.ID] = child
+	return nil
+}
+
+func (r *fakeChildRepository) UpdateDetails(_ context.Context, id uuid.UUID, nickname string, dateOfBirth time.Time, gender constants.Gender) error {
+	child, ok := r.byID[id]
+	if !ok {
+		return errFakeNotFound
+	}
+	child.Nickname = nickname
+	child.DateOfBirth = dateOfBirth
+	child.Gender = gender
+	return nil
+}
+
+func (r *fakeChildRepository) ListByGuardian(_ context.Context, guardianID uuid.UUID, _ domainrepositories.CursorPageRequest) (*domainrepositories.CursorPageResult[*entities.ChildProfile], error) {
+	items := make([]*entities.ChildProfile, 0)
+	seen := make(map[uuid.UUID]struct{})
+	if r.links != nil {
+		for _, link := range r.links.links {
+			if link.GuardianID != guardianID || link.RevokedAt != nil {
+				continue
+			}
+			if _, ok := seen[link.ChildID]; ok {
+				continue
+			}
+			if child, ok := r.byID[link.ChildID]; ok {
+				seen[link.ChildID] = struct{}{}
+				items = append(items, child)
+			}
+		}
+	}
+	return &domainrepositories.CursorPageResult[*entities.ChildProfile]{Items: items}, nil
+}
+
+// fakeGuardianLinkRepository is an in-memory GuardianLinkRepository.
+type fakeGuardianLinkRepository struct {
+	links []*entities.GuardianLink
+}
+
+func newFakeGuardianLinkRepository() *fakeGuardianLinkRepository {
+	return &fakeGuardianLinkRepository{}
+}
+
+func (r *fakeGuardianLinkRepository) GetByID(_ context.Context, id uuid.UUID) (*entities.GuardianLink, error) {
+	for _, link := range r.links {
+		if link.ID == id {
+			return link, nil
+		}
+	}
+	return nil, errFakeNotFound
+}
+
+func (r *fakeGuardianLinkRepository) GetActiveByGuardianAndChild(_ context.Context, guardianID, childID uuid.UUID) (*entities.GuardianLink, error) {
+	for _, link := range r.links {
+		if link.GuardianID == guardianID && link.ChildID == childID && link.IsActive() {
+			return link, nil
+		}
+	}
+	return nil, errFakeNotFound
+}
+
+func (r *fakeGuardianLinkRepository) ExistsActive(_ context.Context, guardianID, childID uuid.UUID) (bool, error) {
+	for _, link := range r.links {
+		if link.GuardianID == guardianID && link.ChildID == childID && link.IsActive() {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+func (r *fakeGuardianLinkRepository) ListByChild(_ context.Context, childID uuid.UUID) ([]*entities.GuardianLink, error) {
+	items := make([]*entities.GuardianLink, 0)
+	for _, link := range r.links {
+		if link.ChildID == childID {
+			items = append(items, link)
+		}
+	}
+	return items, nil
+}
+
+func (r *fakeGuardianLinkRepository) ListActiveByChild(_ context.Context, childID uuid.UUID) ([]*entities.GuardianLink, error) {
+	items := make([]*entities.GuardianLink, 0)
+	for _, link := range r.links {
+		if link.ChildID == childID && link.IsActive() {
+			items = append(items, link)
+		}
+	}
+	return items, nil
+}
+
+func (r *fakeGuardianLinkRepository) Create(_ context.Context, link *entities.GuardianLink) error {
+	if link.ID == uuid.Nil {
+		link.ID = uuid.New()
+	}
+	for _, existing := range r.links {
+		if existing.GuardianID == link.GuardianID && existing.ChildID == link.ChildID && existing.IsActive() {
+			return errFakeDuplicate
+		}
+	}
+	r.links = append(r.links, link)
+	return nil
+}
+
+func (r *fakeGuardianLinkRepository) Revoke(_ context.Context, id uuid.UUID, revokedAt time.Time) (bool, error) {
+	for _, link := range r.links {
+		if link.ID == id && link.IsActive() {
+			link.RevokedAt = &revokedAt
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+// fakeGuardianInviteStore is an in-memory GuardianInviteStore with a clock.
+type fakeGuardianInviteStore struct {
+	clock     *testClock
+	codes     map[string]ports.GuardianInviteData
+	cooldowns map[uuid.UUID]time.Time
+}
+
+func newFakeGuardianInviteStore(clock *testClock) *fakeGuardianInviteStore {
+	return &fakeGuardianInviteStore{
+		clock:     clock,
+		codes:     make(map[string]ports.GuardianInviteData),
+		cooldowns: make(map[uuid.UUID]time.Time),
+	}
+}
+
+func (s *fakeGuardianInviteStore) Save(_ context.Context, code string, data ports.GuardianInviteData, _ time.Duration) error {
+	s.codes[code] = data
+	return nil
+}
+
+func (s *fakeGuardianInviteStore) Take(_ context.Context, code string) (*ports.GuardianInviteData, error) {
+	data, ok := s.codes[code]
+	if !ok {
+		return nil, ports.ErrGuardianInviteNotFound
+	}
+	delete(s.codes, code)
+	return &data, nil
+}
+
+func (s *fakeGuardianInviteStore) InCooldown(_ context.Context, childID uuid.UUID) (bool, error) {
+	until, ok := s.cooldowns[childID]
+	return ok && s.clock.Now().Before(until), nil
+}
+
+func (s *fakeGuardianInviteStore) StartCooldown(_ context.Context, childID uuid.UUID, ttl time.Duration) error {
+	s.cooldowns[childID] = s.clock.Now().Add(ttl)
+	return nil
+}
+
 // fakeBranchRepository is an in-memory BranchRepository. The me tests only
 // need GetByID to resolve branch display names; the remaining methods keep the
 // domain interface satisfied.

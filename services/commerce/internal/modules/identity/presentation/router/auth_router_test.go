@@ -24,6 +24,8 @@ func TestIdentityRoutesMatchOpenAPI(t *testing.T) {
 	password.Register(engine.Group("/api/v1"))
 	roleBranch := NewRoleBranchRouter(handler.NewRoleHandler(nil), handler.NewBranchHandler(nil), auth)
 	roleBranch.Register(engine.Group("/api/v1"))
+	child := NewChildRouter(handler.NewChildHandler(nil, nil), auth)
+	child.Register(engine.Group("/api/v1"))
 
 	got := make(map[string]struct{})
 	for _, route := range engine.Routes() {

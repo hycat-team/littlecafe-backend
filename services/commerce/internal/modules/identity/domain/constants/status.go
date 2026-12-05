@@ -56,6 +56,14 @@ func (s ChildStatus) IsValid() bool {
 	}
 }
 
+// GuardianLinkStatus is the derived API status of a GuardianLink.
+type GuardianLinkStatus string
+
+const (
+	GuardianLinkStatusActive  GuardianLinkStatus = "ACTIVE"
+	GuardianLinkStatusRevoked GuardianLinkStatus = "REVOKED"
+)
+
 // InviteStatus is the persisted status of an account invite. An expired invite
 // remains PENDING in the database; the API derives EXPIRED from expires_at.
 type InviteStatus string

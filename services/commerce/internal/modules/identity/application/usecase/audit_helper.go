@@ -26,6 +26,9 @@ const (
 	auditActionBranchUpdated       = "identity.branch.update"
 	auditActionBranchDisabled      = "identity.branch.disable"
 	auditActionBranchEnabled       = "identity.branch.enable"
+	auditActionChildCreated        = "identity.child.create"
+	auditActionGuardianLinkCreated = "identity.guardian_link.create"
+	auditActionGuardianLinkRevoked = "identity.guardian_link.revoke"
 )
 
 // auditHelper writes Identity audit entries. It is transaction-aware through
@@ -128,6 +131,26 @@ func (h *auditHelper) branchDisabled(ctx context.Context, actorID, branchID uuid
 
 func (h *auditHelper) branchEnabled(ctx context.Context, actorID, branchID uuid.UUID) error {
 	return h.record(ctx, actorID.String(), auditActionBranchEnabled, "branch", branchID, nil)
+}
+
+func (h *auditHelper) childCreated(ctx context.Context, guardianID, childID, linkID uuid.UUID) error {
+	return h.record(ctx, guardianID.String(), auditActionChildCreated, "child", childID, map[string]any{
+		"guardianId": guardianID.String(),
+		"linkId":     linkID.String(),
+	})
+}
+
+func (h *auditHelper) guardianLinkCreated(ctx context.Context, guardianID, childID, linkID uuid.UUID) error {
+	return h.record(ctx, guardianID.String(), auditActionGuardianLinkCreated, "guardian_link", linkID, map[string]any{
+		"guardianId": guardianID.String(),
+		"childId":    childID.String(),
+	})
+}
+
+func (h *auditHelper) guardianLinkRevoked(ctx context.Context, actorID, childID, linkID uuid.UUID) error {
+	return h.record(ctx, actorID.String(), auditActionGuardianLinkRevoked, "guardian_link", linkID, map[string]any{
+		"childId": childID.String(),
+	})
 }
 
 // refreshReuse records reuse of a rotated refresh token. The family id is the

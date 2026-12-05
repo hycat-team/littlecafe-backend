@@ -185,18 +185,18 @@
 
 ### Tests for User Story 5
 
-- [ ] T072 [US5] Add child/guardian use case tests in `services/commerce/internal/modules/identity/application/usecase/child_uc_test.go`
-- [ ] T073 [US5] Add child/guardian HTTP tests in `services/commerce/internal/modules/identity/presentation/handler/child_handler_test.go`
+- [x] T072 [US5] Add child/guardian use case tests in `services/commerce/internal/modules/identity/application/usecase/child_uc_test.go`
+- [x] T073 [US5] Add child/guardian HTTP tests in `services/commerce/internal/modules/identity/presentation/handler/child_handler_test.go`
 
 ### Implementation for User Story 5
 
-- [ ] T074 [US5] Implement child create/read/update/list use cases in `services/commerce/internal/modules/identity/application/usecase/child_uc.go` (gender enum, DOB not future, phone required; Guardian-only read, NO admin read endpoint)
-- [ ] T075 [US5] Implement Guardian invite create/accept and link revoke in `services/commerce/internal/modules/identity/application/usecase/guardian_link_uc.go` (Redis TTL 48h, partial unique active, audit create/revoke)
-- [ ] T076 [US5] Implement child handler in `services/commerce/internal/modules/identity/presentation/handler/child_handler.go`
-- [ ] T077 [US5] Implement Guardian invite/link handler in `services/commerce/internal/modules/identity/presentation/handler/guardian_handler.go`
-- [ ] T078 [US5] Add child/guardian routes in `services/commerce/internal/modules/identity/presentation/router/child_router.go`
-- [ ] T079 [US5] Add US5 messages/audit in `services/commerce/internal/modules/identity/presentation/locales/vi.json`, `.../locales/en.json`, `.../application/usecase/audit_helper.go`
-- [ ] T080 [US5] Add child/guardian integration test in `services/commerce/internal/modules/identity/infrastructure/persistence/child_integration_test.go` (UAT-001 evidence; Admin cannot read child, can revoke link by ID)
+- [x] T074 [US5] Implement child create/read/update/list use cases in `services/commerce/internal/modules/identity/application/usecase/child_uc.go` (gender enum, DOB not future, phone required; Guardian-only read, NO admin read endpoint)
+- [x] T075 [US5] Implement Guardian invite create/accept and link revoke in `services/commerce/internal/modules/identity/application/usecase/guardian_link_uc.go` (Redis TTL 48h, partial unique active, audit create/revoke)
+- [x] T076 [US5] Implement child handler in `services/commerce/internal/modules/identity/presentation/handler/child_handler.go`
+- [x] T077 [US5] Implement Guardian invite/link handler in `services/commerce/internal/modules/identity/presentation/handler/guardian_handler.go`
+- [x] T078 [US5] Add child/guardian routes in `services/commerce/internal/modules/identity/presentation/router/child_router.go`
+- [x] T079 [US5] Add US5 messages/audit in `services/commerce/internal/modules/identity/presentation/locales/vi.json`, `.../locales/en.json`, `.../application/usecase/audit_helper.go`
+- [x] T080 [US5] Add child/guardian integration test in `services/commerce/internal/modules/identity/infrastructure/persistence/child_integration_test.go` (UAT-001 evidence; Admin cannot read child, can revoke link by ID)
 
 **Checkpoint**: UAT-001 child ownership passes independently.
 

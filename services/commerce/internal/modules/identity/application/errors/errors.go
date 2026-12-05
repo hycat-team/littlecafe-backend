@@ -47,6 +47,7 @@ const (
 	keyGuardianPhoneRequired        = "identity.error.guardian_phone_required"
 	keyResetTokenInvalid            = "identity.error.reset_token_invalid"
 	keyCurrentPasswordInvalid       = "identity.error.current_password_invalid"
+	keyChildDateOfBirthFuture       = "identity.error.child_dob_future"
 )
 
 // NewEmailAlreadyRegistered returns IDENTITY_0001 (409).
@@ -124,6 +125,11 @@ func NewResetTokenInvalid() *apperror.Error {
 // this status; the detail reuses the localized OTP-invalid message.
 func NewRegistrationExpired() *apperror.Error {
 	return businessError(http.StatusGone, i18n.ErrorTitleNotFound, keyOTPInvalid, "")
+}
+
+// NewChildDateOfBirthFuture returns a 400 when dateOfBirth is in the future.
+func NewChildDateOfBirthFuture() *apperror.Error {
+	return businessError(http.StatusBadRequest, i18n.ErrorTitleBadRequest, keyChildDateOfBirthFuture, "")
 }
 
 // NewCurrentPasswordInvalid returns a 400 when the supplied current password is

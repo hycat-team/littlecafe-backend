@@ -12,8 +12,8 @@ import (
 func newSharedConfig(cfg *commerceconfig.Config) *sharedconfig.Config { return &cfg.Config }
 
 // newModuleRouters mounts the reviewed Identity routes on the API group.
-func newModuleRouters(identity *router.AuthRouter, session *router.SessionRouter, password *router.PasswordRouter, roleBranch *router.RoleBranchRouter) []bootstrap.ModuleRouter {
-	return []bootstrap.ModuleRouter{identity, session, password, roleBranch}
+func newModuleRouters(identity *router.AuthRouter, session *router.SessionRouter, password *router.PasswordRouter, roleBranch *router.RoleBranchRouter, child *router.ChildRouter) []bootstrap.ModuleRouter {
+	return []bootstrap.ModuleRouter{identity, session, password, roleBranch, child}
 }
 
 // newModuleWorkers starts empty until an AsyncAPI event contract is approved.

@@ -51,6 +51,65 @@ func toOpenAPITokenAccount(value identitydto.TokenAccount) openapi.TokenAccount 
 	}
 }
 
+func toOpenAPIChildSummary(value identitydto.ChildView) openapi.ChildSummary {
+	return openapi.ChildSummary{
+		Id:          openapi_types.UUID(value.ID),
+		Nickname:    value.Nickname,
+		DateOfBirth: openapi_types.Date{Time: value.DateOfBirth},
+		Gender:      openapi.Gender(value.Gender),
+		Status:      openapi.ChildStatus(value.Status),
+		CreatedAt:   value.CreatedAt,
+	}
+}
+
+func toOpenAPIChildDetail(value identitydto.ChildView) openapi.ChildDetail {
+	links := make([]openapi.GuardianLinkSummary, 0, len(value.GuardianLinks))
+	for _, link := range value.GuardianLinks {
+		links = append(links, openapi.GuardianLinkSummary{
+			LinkId:     openapi_types.UUID(link.LinkID),
+			GuardianId: openapi_types.UUID(link.GuardianID),
+			Status:     openapi.GuardianLinkStatus(link.Status),
+			CreatedAt:  link.CreatedAt,
+			RevokedAt:  link.RevokedAt,
+		})
+	}
+	return openapi.ChildDetail{
+		Id:            openapi_types.UUID(value.ID),
+		Nickname:      value.Nickname,
+		DateOfBirth:   openapi_types.Date{Time: value.DateOfBirth},
+		Gender:        openapi.Gender(value.Gender),
+		Status:        openapi.ChildStatus(value.Status),
+		CreatedAt:     value.CreatedAt,
+		GuardianLinks: links,
+	}
+}
+
+func toOpenAPIChildPage(value identitydto.ChildPage) openapi.ChildPage {
+	items := make([]openapi.ChildSummary, 0, len(value.Items))
+	for _, item := range value.Items {
+		items = append(items, toOpenAPIChildSummary(item))
+	}
+	var nextCursor *string
+	if value.NextCursor != "" {
+		cursor := value.NextCursor
+		nextCursor = &cursor
+	}
+	return openapi.ChildPage{Items: items, NextCursor: nextCursor, HasMore: value.HasMore}
+}
+
+func toOpenAPIGuardianLink(value identitydto.GuardianLinkView) openapi.GuardianLink {
+	return openapi.GuardianLink{
+		Id:         openapi_types.UUID(value.LinkID),
+		ChildId:    openapi_types.UUID(value.ChildID),
+		GuardianId: openapi_types.UUID(value.GuardianID),
+		CreatedAt:  value.CreatedAt,
+	}
+}
+
+func toOpenAPIGuardianInvite(value identitydto.GuardianInviteView) openapi.GuardianInvite {
+	return openapi.GuardianInvite{Code: value.Code, ExpiresAt: value.ExpiresAt}
+}
+
 func toOpenAPIRoleGrant(value identitydto.RoleGrantView) openapi.RoleGrant {
 	var branchID *openapi_types.UUID
 	if value.BranchID != nil {

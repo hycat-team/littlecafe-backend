@@ -1,11 +1,14 @@
 package handler
 
 import (
+	"time"
+
 	"github.com/google/uuid"
 
 	"github.com/hycat-team/littlecafe-backend/contracts/openapi"
 
 	identitydto "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/application/dto"
+	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/domain/constants"
 	"github.com/hycat-team/littlecafe-backend/shared/domain/constants/roleslug"
 )
 
@@ -87,6 +90,36 @@ func changePasswordRequestFromOpenAPI(body openapi.ChangePasswordJSONRequestBody
 		NewPassword:      body.NewPassword,
 		LogoutAllDevices: body.LogoutAllDevices != nil && *body.LogoutAllDevices,
 	}
+}
+
+func createChildRequestFromOpenAPI(body openapi.CreateChildJSONRequestBody) identitydto.CreateChildRequest {
+	return identitydto.CreateChildRequest{
+		Nickname:    body.Nickname,
+		DateOfBirth: body.DateOfBirth.Time,
+		Gender:      constants.Gender(body.Gender),
+	}
+}
+
+func updateChildRequestFromOpenAPI(body openapi.UpdateChildJSONRequestBody) identitydto.UpdateChildRequest {
+	var dob *time.Time
+	if body.DateOfBirth != nil {
+		value := body.DateOfBirth.Time
+		dob = &value
+	}
+	var gender *constants.Gender
+	if body.Gender != nil {
+		value := constants.Gender(*body.Gender)
+		gender = &value
+	}
+	return identitydto.UpdateChildRequest{
+		Nickname:    body.Nickname,
+		DateOfBirth: dob,
+		Gender:      gender,
+	}
+}
+
+func acceptGuardianInviteRequestFromOpenAPI(body openapi.AcceptGuardianInviteJSONRequestBody) identitydto.AcceptGuardianInviteRequest {
+	return identitydto.AcceptGuardianInviteRequest{Code: body.Code}
 }
 
 func grantRoleRequestFromOpenAPI(body openapi.GrantRoleJSONRequestBody) identitydto.GrantRoleRequest {
