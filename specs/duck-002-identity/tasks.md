@@ -111,15 +111,15 @@
 
 ### Tests for User Story 2
 
-- [ ] T046 [US2] Add session use case tests in `services/commerce/internal/modules/identity/application/usecase/session_uc_test.go`
-- [ ] T047 [US2] Add session HTTP tests in `services/commerce/internal/modules/identity/presentation/handler/session_handler_test.go`
+- [ ] T046 [US2] Add session use case tests in `services/commerce/internal/modules/identity/application/usecase/session_uc_test.go` covering rotation, reuse-family revoke, logout current vs all, access-token blacklist, token-version bump, disabled account, and no idle timeout
+- [ ] T047 [US2] Add session HTTP tests in `services/commerce/internal/modules/identity/presentation/handler/session_handler_test.go` covering refresh from body and `refresh_token` cookie, invalid/reused token 401, logout 204, logout-all 204, and cleared cookies
 
 ### Implementation for User Story 2
 
-- [ ] T048 [US2] Implement refresh/logout/logout-all use cases in `services/commerce/internal/modules/identity/application/usecase/session_uc.go` with 30-day refresh, rotation, family revoke, access blacklist, and audit for refresh reuse/logout-all
+- [ ] T048 [US2] Implement refresh/logout/logout-all use cases in `services/commerce/internal/modules/identity/application/usecase/session_uc.go` with 30-day refresh rotation, reuse detection that revokes the family, current-family revoke plus access-token blacklist on logout, token-version bump plus revoke-all on logout-all, and audit for refresh reuse/logout-all
 - [ ] T049 [US2] Implement session handler in `services/commerce/internal/modules/identity/presentation/handler/session_handler.go`
-- [ ] T050 [US2] Add session routes in `services/commerce/internal/modules/identity/presentation/router/session_router.go`
-- [ ] T051 [US2] Wire auth-state cache into auth middleware/usecases in `services/commerce/internal/modules/identity/presentation/middleware/auth_state.go` and `.../application/usecase/token_version_uc.go`
+- [ ] T050 [US2] Add session routes in `services/commerce/internal/modules/identity/presentation/router/session_router.go` and mount the router in `services/commerce/internal/di/app.go`
+- [ ] T051 [US2] Reuse the existing auth-state checker and auth middleware (`services/commerce/internal/modules/identity/infrastructure/security/auth_state_checker.go`, `shared/presentation/middleware/auth.go`); in `session_uc.go` bump `accounts.token_version` and delete `identity:auth_state:<id>` after logout-all, and wire the shared token blacklist into the session use case through `services/commerce/internal/di/providers_adapters.go`
 - [ ] T052 [US2] Add US2 messages/errors in `services/commerce/internal/modules/identity/presentation/locales/vi.json` and `.../locales/en.json`
 - [ ] T053 [US2] Add session integration test in `services/commerce/internal/modules/identity/infrastructure/persistence/session_integration_test.go` for rotation/reuse/revoke
 
@@ -244,7 +244,7 @@
 - [ ] T093 [US7] Add admin account routes in `services/commerce/internal/modules/identity/presentation/router/admin_account_router.go`
 - [ ] T094 [US7] Add module read contracts for Order/Wallet in `services/commerce/internal/modules/identity/presentation/contract/account_reader.go` and `.../branch_reader.go`
 - [ ] T095 [US7] Implement Identity gRPC server in `services/commerce/internal/modules/identity/presentation/grpc/server.go`; `GetChildProfile` MUST validate `x-littlecafe-jwt` subject has an active GuardianLink and return `PERMISSION_DENIED` otherwise
-- [ ] T096 [US7] Add gRPC transport mapper in `services/commerce/contract/identity/transport/mapper.go`
+- [ ] T096 [US7] Add gRPC transport mapper in `services/commerce/internal/modules/identity/presentation/grpc/mapper.go`
 - [ ] T097 [US7] Register Identity gRPC service in `services/commerce/internal/di/providers.go` and `services/commerce/internal/bootstrap/grpc.go`
 - [ ] T098 [US7] Add US7 messages/audit details in `services/commerce/internal/modules/identity/presentation/locales/vi.json`, `.../locales/en.json`, `.../application/usecase/audit_helper.go`
 - [ ] T099 [US7] Add admin/grpc integration test in `services/commerce/internal/modules/identity/infrastructure/persistence/admin_integration_test.go` and `.../presentation/grpc/admin_integration_test.go`
@@ -293,7 +293,7 @@
 - Owner: T120 (`deferred.md`) for account deletion/pseudonymization, assignment/order/wallet/reporting/3D/RAG, BFF/mobile, MFA/other providers.
 
 - [ ] T110 Verify canonical OpenAPI/AsyncAPI/proto match implementation; run `make openapi-gen`/`make buf-gen` and commit generated `contracts/openapi/generated.gen.go`, `contracts/proto/identity/v1/*.pb.go`
-- [ ] T111 Register all Identity subrouters in `services/commerce/internal/modules/identity/presentation/router/router.go` and `services/commerce/internal/bootstrap/router.go`
+- [ ] T111 Verify all Identity subrouters are mounted in `services/commerce/internal/di/app.go` and reachable through `services/commerce/internal/bootstrap/router.go`; add any missing `ModuleRouter` there rather than creating a new aggregator file
 - [ ] T112 Complete Wire graph for Commerce/Platform in `services/commerce/internal/di/` and `services/platform/internal/di/`; regenerate `wire_gen.go`
 - [ ] T113 Update `docs/system-design/security.md` for ES256 claims, auth middleware, OTP/Redis, token version cache
 - [ ] T114 Update `docs/system-design/architecture.md` and `docs/system-design/data-and-migrations.md` for Identity tables/contracts/read surface
