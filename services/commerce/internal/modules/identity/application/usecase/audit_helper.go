@@ -13,27 +13,30 @@ import (
 // Identity audit actions. They follow the existing action naming pattern
 // (identity.<resource>.<verb>) and are persisted without PII or credentials.
 const (
-	auditActionRegistrationRequest = "identity.registration.request"
-	auditActionRegistrationConfirm = "identity.registration.confirm"
-	auditActionLogin               = "identity.login"
-	auditActionGoogleLink          = "identity.google.link"
-	auditActionGoogleUnlinkRequest = "identity.google.unlink.request"
-	auditActionGoogleUnlinkConfirm = "identity.google.unlink.confirm"
-	auditActionSessionRefreshReuse = "identity.session.refresh_reuse"
-	auditActionSessionLogoutAll    = "identity.session.logout_all"
-	auditActionRoleGranted         = "identity.role_grant.create"
-	auditActionRoleRevoked         = "identity.role_grant.revoke"
-	auditActionBranchCreated       = "identity.branch.create"
-	auditActionBranchUpdated       = "identity.branch.update"
-	auditActionBranchDisabled      = "identity.branch.disable"
-	auditActionBranchEnabled       = "identity.branch.enable"
-	auditActionChildCreated        = "identity.child.create"
-	auditActionGuardianLinkCreated = "identity.guardian_link.create"
-	auditActionGuardianLinkRevoked = "identity.guardian_link.revoke"
-	auditActionAccountInviteCreate = "identity.account_invite.create"
-	auditActionAccountInviteAccept = "identity.account_invite.accept"
-	auditActionAccountInviteRevoke = "identity.account_invite.revoke"
-	auditActionAccountInviteResend = "identity.account_invite.resend"
+	auditActionRegistrationRequest   = "identity.registration.request"
+	auditActionRegistrationConfirm   = "identity.registration.confirm"
+	auditActionLogin                 = "identity.login"
+	auditActionGoogleLink            = "identity.google.link"
+	auditActionGoogleUnlinkRequest   = "identity.google.unlink.request"
+	auditActionGoogleUnlinkConfirm   = "identity.google.unlink.confirm"
+	auditActionSessionRefreshReuse   = "identity.session.refresh_reuse"
+	auditActionSessionLogoutAll      = "identity.session.logout_all"
+	auditActionRoleGranted           = "identity.role_grant.create"
+	auditActionRoleRevoked           = "identity.role_grant.revoke"
+	auditActionBranchCreated         = "identity.branch.create"
+	auditActionBranchUpdated         = "identity.branch.update"
+	auditActionBranchDisabled        = "identity.branch.disable"
+	auditActionBranchEnabled         = "identity.branch.enable"
+	auditActionChildCreated          = "identity.child.create"
+	auditActionGuardianLinkCreated   = "identity.guardian_link.create"
+	auditActionGuardianLinkRevoked   = "identity.guardian_link.revoke"
+	auditActionAccountInviteCreate   = "identity.account_invite.create"
+	auditActionAccountInviteAccept   = "identity.account_invite.accept"
+	auditActionAccountInviteRevoke   = "identity.account_invite.revoke"
+	auditActionAccountInviteResend   = "identity.account_invite.resend"
+	auditActionAccountDisabled       = "identity.account.disable"
+	auditActionAccountEnabled        = "identity.account.enable"
+	auditActionAccountRevokeSessions = "identity.account.revoke_sessions"
 )
 
 // auditHelper writes Identity audit entries. It is transaction-aware through
@@ -136,6 +139,18 @@ func (h *auditHelper) branchDisabled(ctx context.Context, actorID, branchID uuid
 
 func (h *auditHelper) branchEnabled(ctx context.Context, actorID, branchID uuid.UUID) error {
 	return h.record(ctx, actorID.String(), auditActionBranchEnabled, "branch", branchID, nil)
+}
+
+func (h *auditHelper) accountDisabled(ctx context.Context, actorID, accountID uuid.UUID) error {
+	return h.record(ctx, actorID.String(), auditActionAccountDisabled, "account", accountID, nil)
+}
+
+func (h *auditHelper) accountEnabled(ctx context.Context, actorID, accountID uuid.UUID) error {
+	return h.record(ctx, actorID.String(), auditActionAccountEnabled, "account", accountID, nil)
+}
+
+func (h *auditHelper) accountSessionsRevoked(ctx context.Context, actorID, accountID uuid.UUID) error {
+	return h.record(ctx, actorID.String(), auditActionAccountRevokeSessions, "account", accountID, nil)
 }
 
 func (h *auditHelper) accountInviteCreated(ctx context.Context, actorID, inviteID uuid.UUID, role roleslug.RoleSlug, branchID uuid.UUID) error {

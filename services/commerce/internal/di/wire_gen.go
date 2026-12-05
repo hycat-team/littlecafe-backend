@@ -163,10 +163,20 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 	}
 	accountInviteHandler := newAccountInviteHandler(accountInviteUseCase)
 	accountInviteRouter := router.NewAccountInviteRouter(accountInviteHandler, authMiddleware)
-	v := newModuleRouters(authRouter, sessionRouter, passwordRouter, roleBranchRouter, childRouter, accountInviteRouter)
+	adminAccountUseCase, err := newAdminAccountUseCase(identityDeps)
+	if err != nil {
+		return nil, err
+	}
+	adminAccountHandler := newAdminAccountHandler(adminAccountUseCase)
+	adminAccountRouter := router.NewAdminAccountRouter(adminAccountHandler, authMiddleware)
+	v := newModuleRouters(authRouter, sessionRouter, passwordRouter, roleBranchRouter, childRouter, accountInviteRouter, adminAccountRouter)
 	engine := bootstrap.NewRouter(configConfig, log, v)
-	v2 := newGRPCRegistrars()
-	server, err := bootstrap.NewGRPCServer(v2)
+	server, err := newIdentityGRPCServer(cfg, identityDeps, publicKey)
+	if err != nil {
+		return nil, err
+	}
+	v2 := newGRPCRegistrars(server)
+	grpcServer, err := bootstrap.NewGRPCServer(v2)
 	if err != nil {
 		return nil, err
 	}
@@ -183,6 +193,6 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 	outboxWorker := worker.NewOutboxWorker(outboxUseCase, outboxListener, configConfig, log)
 	v3 := newModuleWorkers()
 	workers := bootstrap.NewWorkers(outboxWorker, v3)
-	app := bootstrap.NewApp(configConfig, log, engine, server, workers)
+	app := bootstrap.NewApp(configConfig, log, engine, grpcServer, workers)
 	return app, nil
 }

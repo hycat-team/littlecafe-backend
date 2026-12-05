@@ -8,6 +8,7 @@ import (
 	commerceconfig "github.com/hycat-team/littlecafe-backend/services/commerce/internal/config"
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/application/usecase"
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/infrastructure/security"
+	identitygrpc "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/presentation/grpc"
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/presentation/handler"
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/presentation/locales"
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/presentation/router"
@@ -45,6 +46,9 @@ var identityHTTPProviderSet = wire.NewSet(
 	router.NewChildRouter,
 	newAccountInviteHandler,
 	router.NewAccountInviteRouter,
+	newAdminAccountHandler,
+	router.NewAdminAccountRouter,
+	newIdentityGRPCServer,
 )
 
 func newAuthCookieWriter(cfg *commerceconfig.Config) *handler.AuthCookieWriter {
@@ -86,6 +90,24 @@ func newChildHandler(children *usecase.ChildUseCase, links *usecase.GuardianLink
 
 func newAccountInviteHandler(invites *usecase.AccountInviteUseCase) *handler.AccountInviteHandler {
 	return handler.NewAccountInviteHandler(invites)
+}
+
+func newAdminAccountHandler(accounts *usecase.AdminAccountUseCase) *handler.AdminAccountHandler {
+	return handler.NewAdminAccountHandler(accounts)
+}
+
+func newIdentityGRPCServer(cfg *commerceconfig.Config, deps *IdentityDeps, publicKey *ecdsa.PublicKey) (*identitygrpc.Server, error) {
+	return identitygrpc.NewServer(identitygrpc.ServerDeps{
+		Accounts:      deps.Accounts,
+		Branches:      deps.Branches,
+		Links:         deps.GuardianLinks,
+		Children:      deps.ChildProfiles,
+		Invites:       deps.AccountInvites,
+		Registrations: deps.Registrations,
+		PublicKey:     publicKey,
+		Issuer:        cfg.Jwt.Issuer,
+		Audience:      cfg.Jwt.Audience,
+	})
 }
 
 func newSigningPublicKey(cfg *commerceconfig.Config) (*ecdsa.PublicKey, error) {

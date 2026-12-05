@@ -51,6 +51,45 @@ func toOpenAPITokenAccount(value identitydto.TokenAccount) openapi.TokenAccount 
 	}
 }
 
+func toOpenAPIAccountSummary(value identitydto.AdminAccountView) openapi.AccountSummary {
+	return openapi.AccountSummary{
+		Id:          openapi_types.UUID(value.ID),
+		Email:       openapi_types.Email(value.Email),
+		DisplayName: value.DisplayName,
+		Phone:       value.Phone,
+		Status:      openapi.AccountStatus(value.Status),
+		Roles:       toOpenAPIAccountRoles(value.Roles),
+		CreatedAt:   value.CreatedAt,
+	}
+}
+
+func toOpenAPIAccountPage(value identitydto.AdminAccountPage) openapi.AccountPage {
+	items := make([]openapi.AccountSummary, 0, len(value.Items))
+	for _, item := range value.Items {
+		items = append(items, toOpenAPIAccountSummary(item))
+	}
+	return openapi.AccountPage{Items: items, Page: value.Page, Limit: value.Limit, TotalItems: value.TotalItems}
+}
+
+func toOpenAPIAccountDetail(value identitydto.AdminAccountView) openapi.AccountDetail {
+	grants := make([]openapi.RoleGrant, 0, len(value.RoleGrants))
+	for _, grant := range value.RoleGrants {
+		grants = append(grants, toOpenAPIRoleGrant(grant))
+	}
+	return openapi.AccountDetail{
+		Id:           openapi_types.UUID(value.ID),
+		Email:        openapi_types.Email(value.Email),
+		DisplayName:  value.DisplayName,
+		Phone:        value.Phone,
+		Status:       openapi.AccountStatus(value.Status),
+		Roles:        toOpenAPIAccountRoles(value.Roles),
+		CreatedAt:    value.CreatedAt,
+		UpdatedAt:    value.UpdatedAt,
+		GoogleLinked: value.GoogleLinked,
+		RoleGrants:   grants,
+	}
+}
+
 func toOpenAPIAccountInvite(value identitydto.AccountInviteView) openapi.AccountInvite {
 	return openapi.AccountInvite{
 		Id:         openapi_types.UUID(value.ID),

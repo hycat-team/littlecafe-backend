@@ -234,20 +234,20 @@
 
 ### Tests for User Story 7
 
-- [ ] T089 [US7] Add admin account use case tests in `services/commerce/internal/modules/identity/application/usecase/admin_account_uc_test.go`
-- [ ] T090 [P] [US7] Add gRPC server tests in `services/commerce/internal/modules/identity/presentation/grpc/server_test.go` covering missing/invalid JWT and missing/revoked GuardianLink for `GetChildProfile`
+- [x] T089 [US7] Add admin account use case tests in `services/commerce/internal/modules/identity/application/usecase/admin_account_uc_test.go`
+- [x] T090 [P] [US7] Add gRPC server tests in `services/commerce/internal/modules/identity/presentation/grpc/server_test.go` covering missing/invalid JWT and missing/revoked GuardianLink for `GetChildProfile`
 
 ### Implementation for User Story 7
 
-- [ ] T091 [US7] Implement admin list/get/disable/enable/revoke-sessions use cases in `services/commerce/internal/modules/identity/application/usecase/admin_account_uc.go` with audit for disable/enable/revoke-sessions
-- [ ] T092 [US7] Implement admin account handler in `services/commerce/internal/modules/identity/presentation/handler/admin_account_handler.go`
-- [ ] T093 [US7] Add admin account routes in `services/commerce/internal/modules/identity/presentation/router/admin_account_router.go`
-- [ ] T094 [US7] Add module read contracts for Order/Wallet in `services/commerce/internal/modules/identity/presentation/contract/account_reader.go` and `.../branch_reader.go`
-- [ ] T095 [US7] Implement Identity gRPC server in `services/commerce/internal/modules/identity/presentation/grpc/server.go`; `GetChildProfile` MUST validate `x-littlecafe-jwt` subject has an active GuardianLink and return `PERMISSION_DENIED` otherwise
-- [ ] T096 [US7] Add gRPC transport mapper in `services/commerce/internal/modules/identity/presentation/grpc/mapper.go`
-- [ ] T097 [US7] Register Identity gRPC service in `services/commerce/internal/di/providers.go` and `services/commerce/internal/bootstrap/grpc.go`
-- [ ] T098 [US7] Add US7 messages/audit details in `services/commerce/internal/modules/identity/presentation/locales/vi.json`, `.../locales/en.json`, `.../application/usecase/audit_helper.go`
-- [ ] T099 [US7] Add admin/grpc integration test in `services/commerce/internal/modules/identity/infrastructure/persistence/admin_integration_test.go` and `.../presentation/grpc/admin_integration_test.go`
+- [x] T091 [US7] Implement admin list/get/disable/enable/revoke-sessions use cases in `services/commerce/internal/modules/identity/application/usecase/admin_account_uc.go` with audit for disable/enable/revoke-sessions
+- [x] T092 [US7] Implement admin account handler in `services/commerce/internal/modules/identity/presentation/handler/admin_account_handler.go`
+- [x] T093 [US7] Add admin account routes in `services/commerce/internal/modules/identity/presentation/router/admin_account_router.go`
+- [x] T094 [US7] Add module read contracts for Order/Wallet in `services/commerce/internal/modules/identity/presentation/contract/account_reader.go` and `.../branch_reader.go`
+- [x] T095 [US7] Implement Identity gRPC server in `services/commerce/internal/modules/identity/presentation/grpc/server.go`; `GetChildProfile` MUST validate `x-littlecafe-jwt` subject has an active GuardianLink and return `PERMISSION_DENIED` otherwise
+- [x] T096 [US7] Add gRPC transport mapper in `services/commerce/internal/modules/identity/presentation/grpc/mapper.go`
+- [x] T097 [US7] Register Identity gRPC service in `services/commerce/internal/di/providers.go` and `services/commerce/internal/bootstrap/grpc.go`
+- [x] T098 [US7] Add US7 messages/audit details in `services/commerce/internal/modules/identity/presentation/locales/vi.json`, `.../locales/en.json`, `.../application/usecase/audit_helper.go`
+- [x] T099 [US7] Add admin/grpc integration test in `services/commerce/internal/modules/identity/infrastructure/persistence/admin_integration_test.go` and `.../presentation/grpc/admin_integration_test.go`
 
 **Checkpoint**: Identity read contract stable for Platform/Experience/AI.
 

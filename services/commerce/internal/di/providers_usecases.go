@@ -25,6 +25,7 @@ var identityUseCaseSet = wire.NewSet(
 	newChildUseCase,
 	newGuardianLinkUseCase,
 	newAccountInviteUseCase,
+	newAdminAccountUseCase,
 )
 
 const identityEventProducer = "commerce"
@@ -185,6 +186,19 @@ func newAccountInviteUseCase(cfg *commerceconfig.Config, deps *IdentityDeps) (*u
 		InviteTTL:      time.Duration(cfg.Identity.Invite.AccountTTLHours) * time.Hour,
 		ResendCooldown: time.Duration(cfg.Identity.Invite.AccountResendCooldownSeconds) * time.Second,
 		Producer:       identityEventProducer,
+	})
+}
+
+func newAdminAccountUseCase(deps *IdentityDeps) (*usecase.AdminAccountUseCase, error) {
+	return usecase.NewAdminAccountUseCase(usecase.AdminAccountUseCaseDeps{
+		UnitOfWork:      deps.UnitOfWork,
+		Accounts:        deps.Accounts,
+		RoleGrants:      deps.RoleGrants,
+		Identities:      deps.AccountIdentities,
+		RefreshSessions: deps.RefreshSessions,
+		Branches:        deps.Branches,
+		AuthState:       deps.AuthState,
+		Audit:           deps.Audit,
 	})
 }
 
