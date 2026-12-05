@@ -259,16 +259,16 @@
 
 **Independent Test**: Event → notification row; email disabled → SKIPPED; contact missing → DLQ; template vi/en; retry on transient.
 
-- [ ] T100 Add notification channel/template/status constants in `services/platform/internal/modules/notification/domain/constants/channel.go`, `.../template.go`, `.../status.go`
-- [ ] T101 [P] Add email templates `RegistrationOtp.html`, `ForgotPasswordOtp.html`, `GoogleUnlinkOtp.html`, `AccountInvite.html` and `templates.go` in `services/platform/internal/modules/notification/application/templates/`
-- [ ] T102 [P] Add Identity contact gRPC client in `services/platform/internal/modules/notification/infrastructure/grpc/identity_contact_client.go`
-- [ ] T103 Add Brevo timeout/retry classification in `services/platform/internal/modules/notification/infrastructure/brevo/sender.go`
-- [ ] T104 Implement send/delivery use case in `services/platform/internal/modules/notification/application/usecase/email/send_notification_uc.go`
-- [ ] T105 Implement event consumer in `services/platform/internal/modules/notification/presentation/worker/identity_notification_worker.go` with inbox dedupe and permanent/retryable errors
-- [ ] T106 Wire templates/client/worker in `services/platform/internal/di/providers.go` and `services/platform/internal/bootstrap/worker.go`
-- [ ] T107 Add Platform notification config in `configs/platform.yaml` and `services/platform/internal/config/config.go` (web base URL, paths, timeout)
-- [ ] T108 Add template/worker/retry tests in `services/platform/internal/modules/notification/application/templates/templates_test.go` and `.../presentation/worker/identity_notification_worker_test.go`
-- [ ] T109 Add notification integration test in `services/platform/internal/modules/notification/infrastructure/persistence/notification_integration_test.go`
+- [x] T100 Add notification channel/template/status constants in `services/platform/internal/modules/notification/domain/constants/channel.go`, `.../template.go`, `.../status.go`
+- [x] T101 [P] Add email templates `RegistrationOtp.html`, `ForgotPasswordOtp.html`, `GoogleUnlinkOtp.html`, `AccountInvite.html` and `templates.go` in `services/platform/internal/modules/notification/application/templates/`
+- [x] T102 [P] Add Identity contact gRPC client in `services/platform/internal/modules/notification/infrastructure/grpc/identity_contact_client.go`
+- [x] T103 Add Brevo timeout/retry classification in `services/platform/internal/modules/notification/infrastructure/brevo/sender.go`
+- [x] T104 Implement send/delivery use case in `services/platform/internal/modules/notification/application/usecase/email/send_notification_uc.go`
+- [x] T105 Implement event consumer in `services/platform/internal/modules/notification/presentation/worker/identity_notification_worker.go` with inbox dedupe and permanent/retryable errors
+- [x] T106 Wire templates/client/worker in `services/platform/internal/di/providers.go` and `services/platform/internal/bootstrap/worker.go`
+- [x] T107 Add Platform notification config in `configs/platform.yaml` and `services/platform/internal/config/config.go` (web base URL, paths, timeout)
+- [x] T108 Add template/worker/retry tests in `services/platform/internal/modules/notification/application/templates/templates_test.go` and `.../presentation/worker/identity_notification_worker_test.go`
+- [x] T109 Add notification integration test in `services/platform/internal/modules/notification/infrastructure/persistence/notification_integration_test.go`
 
 **Checkpoint**: Platform consumes all four events and records SKIPPED/SENT/FAILED with attempts.
 

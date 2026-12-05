@@ -3,6 +3,7 @@ package di
 import (
 	"github.com/hycat-team/littlecafe-backend/services/platform/internal/bootstrap"
 	platformconfig "github.com/hycat-team/littlecafe-backend/services/platform/internal/config"
+	"github.com/hycat-team/littlecafe-backend/services/platform/internal/modules/notification/presentation/worker"
 	sharedconfig "github.com/hycat-team/littlecafe-backend/shared/config"
 )
 
@@ -16,9 +17,8 @@ func newModuleRouters() []bootstrap.ModuleRouter { return nil }
 // newModuleWorkers builds the module workers. The Notification consumer is
 // registered in a later phase; taking its dependencies now keeps the Wire graph
 // complete and ready for that registration.
-func newModuleWorkers(deps *NotificationDeps) []bootstrap.ModuleWorker {
-	_ = deps
-	return nil
+func newModuleWorkers(identity *worker.IdentityNotificationWorker) []bootstrap.ModuleWorker {
+	return []bootstrap.ModuleWorker{identity}
 }
 
 // newGRPCRegistrars keeps the gRPC host healthy without publishing a fake RPC.
