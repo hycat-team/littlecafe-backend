@@ -116,6 +116,8 @@ jobs:
                     printf '%s_IMAGE=ghcr.io/hycat-team/littlecafe-backend-%s:ci\n' "${upper}" "${service}" >> .env.deploy
                     printf '%s_IMAGE=ghcr.io/hycat-team/littlecafe-backend-%s:staging-ci\n' "${upper}" "${service}" >> .env.staging.deploy
                   done
+                  printf 'OPENRESTY_IMAGE=ghcr.io/hycat-team/littlecafe-backend-openresty:ci\n' >> .env.deploy
+                  printf 'OPENRESTY_IMAGE=ghcr.io/hycat-team/littlecafe-backend-openresty:staging-ci\n' >> .env.staging.deploy
             - name: Validate local Compose
               run: docker compose -f deployments/docker-compose.yml --env-file .env --profile full config --quiet
             - name: Validate production Compose

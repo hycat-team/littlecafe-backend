@@ -260,10 +260,7 @@ services:
             - ${JWT_DIR:-/opt/littlecafe-secrets/jwt}/jwt-public.pem:/run/littlecafe/jwt/jwt-public.pem:ro
 
     nginx:
-        image: ${OPENRESTY_IMAGE:-littlecafe/openresty-auth:latest}
-        build:
-            context: ..
-            dockerfile: deployments/openresty/Dockerfile
+        image: ${OPENRESTY_IMAGE:?OPENRESTY_IMAGE is required}
         restart: unless-stopped
         mem_limit: 128m
         environment:
