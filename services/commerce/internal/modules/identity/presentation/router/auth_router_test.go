@@ -20,6 +20,8 @@ func TestIdentityRoutesMatchOpenAPI(t *testing.T) {
 	r.Register(engine.Group("/api/v1"))
 	session := NewSessionRouter(handler.NewSessionHandler(nil, nil), auth)
 	session.Register(engine.Group("/api/v1"))
+	password := NewPasswordRouter(handler.NewPasswordHandler(nil, nil), auth)
+	password.Register(engine.Group("/api/v1"))
 
 	got := make(map[string]struct{})
 	for _, route := range engine.Routes() {

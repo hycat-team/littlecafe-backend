@@ -116,7 +116,21 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 	}
 	sessionHandler := newSessionHandler(sessionUseCase, authCookieWriter)
 	sessionRouter := router.NewSessionRouter(sessionHandler, authMiddleware)
-	v := newModuleRouters(authRouter, sessionRouter)
+	passwordWriter, err := newPasswordWriter(identityDeps)
+	if err != nil {
+		return nil, err
+	}
+	passwordResetUseCase, err := newPasswordResetUseCase(cfg, identityDeps, passwordWriter)
+	if err != nil {
+		return nil, err
+	}
+	changePasswordUseCase, err := newChangePasswordUseCase(identityDeps, passwordWriter)
+	if err != nil {
+		return nil, err
+	}
+	passwordHandler := newPasswordHandler(passwordResetUseCase, changePasswordUseCase)
+	passwordRouter := router.NewPasswordRouter(passwordHandler, authMiddleware)
+	v := newModuleRouters(authRouter, sessionRouter, passwordRouter)
 	engine := bootstrap.NewRouter(configConfig, log, v)
 	v2 := newGRPCRegistrars()
 	server, err := bootstrap.NewGRPCServer(v2)

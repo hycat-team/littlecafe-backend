@@ -46,6 +46,7 @@ const (
 	keyInviteNotResendable          = "identity.error.invite_not_resendable"
 	keyGuardianPhoneRequired        = "identity.error.guardian_phone_required"
 	keyResetTokenInvalid            = "identity.error.reset_token_invalid"
+	keyCurrentPasswordInvalid       = "identity.error.current_password_invalid"
 )
 
 // NewEmailAlreadyRegistered returns IDENTITY_0001 (409).
@@ -123,6 +124,12 @@ func NewResetTokenInvalid() *apperror.Error {
 // this status; the detail reuses the localized OTP-invalid message.
 func NewRegistrationExpired() *apperror.Error {
 	return businessError(http.StatusGone, i18n.ErrorTitleNotFound, keyOTPInvalid, "")
+}
+
+// NewCurrentPasswordInvalid returns a 400 when the supplied current password is
+// wrong. The contract assigns no business code to this status.
+func NewCurrentPasswordInvalid() *apperror.Error {
+	return businessError(http.StatusBadRequest, i18n.ErrorTitleBadRequest, keyCurrentPasswordInvalid, "")
 }
 
 func businessError(status int, titleKey, messageKey, code string) *apperror.Error {

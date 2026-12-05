@@ -17,6 +17,9 @@ var identityUseCaseSet = wire.NewSet(
 	newGoogleUseCase,
 	newMeUseCase,
 	newSessionUseCase,
+	newPasswordWriter,
+	newPasswordResetUseCase,
+	newChangePasswordUseCase,
 )
 
 const identityEventProducer = "commerce"
@@ -82,6 +85,39 @@ func newSessionUseCase(cfg *commerceconfig.Config, deps *IdentityDeps) (*usecase
 		Blacklist:       deps.Blacklist,
 		Audit:           deps.Audit,
 		AccessTokenTTL:  time.Duration(cfg.Identity.AccessTokenTTLSeconds) * time.Second,
+	})
+}
+
+func newPasswordWriter(deps *IdentityDeps) (*usecase.PasswordWriter, error) {
+	return usecase.NewPasswordWriter(usecase.PasswordWriterDeps{
+		UnitOfWork:      deps.UnitOfWork,
+		Accounts:        deps.Accounts,
+		RefreshSessions: deps.RefreshSessions,
+		AuthState:       deps.AuthState,
+	})
+}
+
+func newPasswordResetUseCase(cfg *commerceconfig.Config, deps *IdentityDeps, writer *usecase.PasswordWriter) (*usecase.PasswordResetUseCase, error) {
+	return usecase.NewPasswordResetUseCase(usecase.PasswordResetUseCaseDeps{
+		UnitOfWork:     deps.UnitOfWork,
+		Accounts:       deps.Accounts,
+		PasswordResets: deps.PasswordResets,
+		OTP:            deps.OTP,
+		OTPGenerator:   deps.OTPGenerator,
+		Passwords:      deps.Hasher,
+		Outbox:         deps.Outbox,
+		Writer:         writer,
+		Policy:         identityOTPPolicy(cfg),
+		ResetTokenTTL:  time.Duration(cfg.Identity.PasswordReset.TokenTTLSeconds) * time.Second,
+		Producer:       identityEventProducer,
+	})
+}
+
+func newChangePasswordUseCase(deps *IdentityDeps, writer *usecase.PasswordWriter) (*usecase.ChangePasswordUseCase, error) {
+	return usecase.NewChangePasswordUseCase(usecase.ChangePasswordUseCaseDeps{
+		Accounts:  deps.Accounts,
+		Passwords: deps.Hasher,
+		Writer:    writer,
 	})
 }
 

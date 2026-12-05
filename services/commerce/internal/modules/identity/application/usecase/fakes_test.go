@@ -409,6 +409,40 @@ func (r *fakeRefreshSessionRepository) RevokeAllByAccount(_ context.Context, acc
 	return changed, nil
 }
 
+// fakePasswordResetStore is an in-memory one-time reset-token store. TakeToken
+// consumes the entry so reuse tests see the documented single-use behaviour.
+type fakePasswordResetStore struct {
+	tokens  map[string]uuid.UUID
+	saved   []string
+	saveErr error
+	takeErr error
+}
+
+func newFakePasswordResetStore() *fakePasswordResetStore {
+	return &fakePasswordResetStore{tokens: make(map[string]uuid.UUID)}
+}
+
+func (s *fakePasswordResetStore) SaveToken(_ context.Context, token string, accountID uuid.UUID) error {
+	if s.saveErr != nil {
+		return s.saveErr
+	}
+	s.tokens[token] = accountID
+	s.saved = append(s.saved, token)
+	return nil
+}
+
+func (s *fakePasswordResetStore) TakeToken(_ context.Context, token string) (uuid.UUID, error) {
+	if s.takeErr != nil {
+		return uuid.Nil, s.takeErr
+	}
+	accountID, ok := s.tokens[token]
+	if !ok {
+		return uuid.Nil, ports.ErrResetTokenNotFound
+	}
+	delete(s.tokens, token)
+	return accountID, nil
+}
+
 // fakeBranchRepository is an in-memory BranchRepository. The me tests only
 // need GetByID to resolve branch display names; the remaining methods keep the
 // domain interface satisfied.

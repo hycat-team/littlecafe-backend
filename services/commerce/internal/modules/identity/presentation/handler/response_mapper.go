@@ -51,6 +51,13 @@ func toOpenAPITokenAccount(value identitydto.TokenAccount) openapi.TokenAccount 
 	}
 }
 
+func toOpenAPIResetTokenResponse(value identitydto.ResetTokenResponse) openapi.ResetTokenResponse {
+	return openapi.ResetTokenResponse{
+		ResetToken:       value.ResetToken,
+		ExpiresInSeconds: value.ExpiresInSeconds,
+	}
+}
+
 func toOpenAPIAccountProfile(value identitydto.AccountProfile) openapi.AccountProfile {
 	return openapi.AccountProfile{
 		CreatedAt:   value.CreatedAt,

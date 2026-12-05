@@ -55,6 +55,37 @@ func updateProfileRequestFromOpenAPI(body openapi.UpdateMyAccountJSONRequestBody
 	}
 }
 
+func forgotPasswordRequestFromOpenAPI(body openapi.ForgotPasswordJSONRequestBody) identitydto.ForgotPasswordRequest {
+	return identitydto.ForgotPasswordRequest{Email: string(body.Email)}
+}
+
+func confirmForgotPasswordOTPRequestFromOpenAPI(body openapi.ConfirmForgotPasswordOtpJSONRequestBody) identitydto.ConfirmForgotPasswordOTPRequest {
+	return identitydto.ConfirmForgotPasswordOTPRequest{
+		Email:   string(body.Email),
+		OTPCode: body.OtpCode,
+	}
+}
+
+func resendForgotPasswordOTPRequestFromOpenAPI(body openapi.ResendForgotPasswordOtpJSONRequestBody) identitydto.ResendForgotPasswordOTPRequest {
+	return identitydto.ResendForgotPasswordOTPRequest{Email: string(body.Email)}
+}
+
+func resetPasswordRequestFromOpenAPI(body openapi.ResetPasswordJSONRequestBody) identitydto.ResetPasswordRequest {
+	return identitydto.ResetPasswordRequest{
+		ResetToken:       body.ResetToken,
+		NewPassword:      body.NewPassword,
+		LogoutAllDevices: body.LogoutAllDevices != nil && *body.LogoutAllDevices,
+	}
+}
+
+func changePasswordRequestFromOpenAPI(body openapi.ChangePasswordJSONRequestBody) identitydto.ChangePasswordRequest {
+	return identitydto.ChangePasswordRequest{
+		CurrentPassword:  body.CurrentPassword,
+		NewPassword:      body.NewPassword,
+		LogoutAllDevices: body.LogoutAllDevices != nil && *body.LogoutAllDevices,
+	}
+}
+
 func optionalEmail(value *string) *string {
 	return value
 }

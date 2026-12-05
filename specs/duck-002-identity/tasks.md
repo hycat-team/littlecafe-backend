@@ -135,17 +135,17 @@
 
 ### Tests for User Story 3
 
-- [ ] T054 [US3] Add password use case tests in `services/commerce/internal/modules/identity/application/usecase/password_uc_test.go` covering reset OTP, outbox event, disabled-no-OTP, Google-only password, and `logoutAllDevices` true/false semantics
-- [ ] T055 [US3] Add password HTTP tests in `services/commerce/internal/modules/identity/presentation/handler/password_handler_test.go`
+- [x] T054 [US3] Add password use case tests in `services/commerce/internal/modules/identity/application/usecase/password_uc_test.go` covering reset OTP, outbox event, disabled-no-OTP, Google-only password, and `logoutAllDevices` true/false semantics
+- [x] T055 [US3] Add password HTTP tests in `services/commerce/internal/modules/identity/presentation/handler/password_handler_test.go`
 
 ### Implementation for User Story 3
 
-- [ ] T056 [US3] Implement forgot/confirm/reset use cases in `services/commerce/internal/modules/identity/application/usecase/password_reset_uc.go` with OTP, Redis reset token TTL 15m, and `identity.password_reset_otp.requested` outbox write in the same transaction
-- [ ] T057 [US3] Implement change-password use case in `services/commerce/internal/modules/identity/application/usecase/change_password_uc.go` with current-password rule, Google-only first-password set, and `logoutAllDevices`
-- [ ] T058 [US3] Implement password handlers in `services/commerce/internal/modules/identity/presentation/handler/password_handler.go`
-- [ ] T059 [US3] Add password routes in `services/commerce/internal/modules/identity/presentation/router/password_router.go`
-- [ ] T060 [US3] Add US3 messages/errors in `services/commerce/internal/modules/identity/presentation/locales/vi.json` and `.../locales/en.json`
-- [ ] T061 [US3] Add password integration test in `services/commerce/internal/modules/identity/infrastructure/persistence/password_integration_test.go`
+- [x] T056 [US3] Implement forgot/confirm/reset use cases in `services/commerce/internal/modules/identity/application/usecase/password_reset_uc.go` with OTP, Redis reset token TTL 15m, and `identity.password_reset_otp.requested` outbox write in the same transaction
+- [x] T057 [US3] Implement change-password use case in `services/commerce/internal/modules/identity/application/usecase/change_password_uc.go` with current-password rule, Google-only first-password set, and `logoutAllDevices`
+- [x] T058 [US3] Implement password handlers in `services/commerce/internal/modules/identity/presentation/handler/password_handler.go`
+- [x] T059 [US3] Add password routes in `services/commerce/internal/modules/identity/presentation/router/password_router.go`
+- [x] T060 [US3] Add US3 messages/errors in `services/commerce/internal/modules/identity/presentation/locales/vi.json` and `.../locales/en.json`
+- [x] T061 [US3] Add password integration test in `services/commerce/internal/modules/identity/infrastructure/persistence/password_integration_test.go`
 
 **Checkpoint**: Reset/change works with seeded account; no email required for OTP test path.
 
