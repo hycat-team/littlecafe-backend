@@ -39,7 +39,8 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 		return nil, err
 	}
 	outboxGaugeProbe := messaging.NewOutboxGaugeProbe(configConfig, log)
-	outboxUseCase := usecase.NewOutboxUseCase(outboxRepository, rabbitMQClient, outboxGaugeProbe, configConfig, log)
+	outboxHandlerRegistry := newOutboxHandlerRegistry()
+	outboxUseCase := usecase.NewOutboxUseCase(outboxRepository, rabbitMQClient, outboxGaugeProbe, configConfig, log, outboxHandlerRegistry)
 	outboxListener, err := db.NewOutboxListener(configConfig, log)
 	if err != nil {
 		return nil, err
@@ -48,8 +49,19 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 	notificationRepository := newNotificationRepository(gormDB)
 	deliveryAttemptRepository := newDeliveryAttemptRepository(gormDB)
 	emailSender := newNotificationEmailSender(cfg, log)
-	notificationDeps := NewNotificationDeps(notificationRepository, deliveryAttemptRepository, emailSender)
-	v3 := newModuleWorkers(notificationDeps)
+	contactClient := newIdentityContactClient(cfg)
+	sendNotificationUseCase, err := newSendNotificationUseCase(cfg, notificationRepository, deliveryAttemptRepository, emailSender)
+	if err != nil {
+		return nil, err
+	}
+	notificationDeps := NewNotificationDeps(notificationRepository, deliveryAttemptRepository, emailSender, contactClient, sendNotificationUseCase)
+	iUnitOfWork := db.NewGormUnitOfWork(gormDB)
+	inboxRepository := messaging.NewInboxRepository(gormDB)
+	identityNotificationWorker, err := newIdentityNotificationWorker(cfg, log, rabbitMQClient, notificationDeps, iUnitOfWork, inboxRepository)
+	if err != nil {
+		return nil, err
+	}
+	v3 := newModuleWorkers(identityNotificationWorker)
 	workers := bootstrap.NewWorkers(outboxWorker, v3)
 	app := bootstrap.NewApp(configConfig, log, engine, server, workers)
 	return app, nil

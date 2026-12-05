@@ -55,8 +55,7 @@ make docker-dev-up      # infra + services + nginx
 curl -fsS http://localhost:8080/api/v1/health
 ```
 
-Dừng: `make docker-dev-down`; chỉ `down -v` khi muốn xóa DB local.
-mTLS chỉ khi cần: [`../operations/certificates.md`](../operations/certificates.md).
+Dừng: `make docker-dev-down`; chỉ `down -v` khi muốn xóa DB local. mTLS chỉ khi cần: [`../operations/certificates.md`](../operations/certificates.md).
 
 ## 5. Trước khi push
 

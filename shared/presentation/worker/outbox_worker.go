@@ -2,6 +2,8 @@ package worker
 
 import (
 	"context"
+	"fmt"
+	"runtime/debug"
 	"time"
 
 	"github.com/hycat-team/littlecafe-backend/shared/application/interface/usecase"
@@ -70,9 +72,9 @@ func (w *OutboxWorker) runLoop(ctx context.Context) {
 			w.logger.Info("[OutboxWorker] Context cancelled, stopping")
 			return
 		case <-w.listener.SignalChan():
-			w.processBatch(ctx)
+			w.safeProcessBatch(ctx)
 		case <-pollTicker.C:
-			w.processBatch(ctx)
+			w.safeProcessBatch(ctx)
 		case <-gaugeTicker.C:
 			w.refreshGauges(ctx)
 		case <-cleanupTicker.C:
@@ -84,6 +86,20 @@ func (w *OutboxWorker) runLoop(ctx context.Context) {
 // refreshGauges cập nhật gauges outbox_pending/queue_depth/dlq_depth.
 func (w *OutboxWorker) refreshGauges(ctx context.Context) {
 	w.outboxUC.RefreshGauges(ctx)
+}
+
+// safeProcessBatch keeps a panic in one batch from killing the worker loop.
+// The outbox record remains durable in the database and is retried later.
+func (w *OutboxWorker) safeProcessBatch(ctx context.Context) {
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			w.logger.Error("[OutboxWorker] Panic while processing outbox batch",
+				zap.String("panic", fmt.Sprint(recovered)),
+				zap.ByteString("stack", debug.Stack()),
+			)
+		}
+	}()
+	w.processBatch(ctx)
 }
 
 func (w *OutboxWorker) processBatch(ctx context.Context) {

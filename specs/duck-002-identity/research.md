@@ -37,7 +37,7 @@
 - Access token ES256 TTL 15 phút.
 - Refresh token opaque 32 byte; chỉ lưu SHA-256 digest trong `identity.refresh_sessions`; TTL 30 ngày.
 - Rotation mỗi lần refresh; reuse detection revoke toàn bộ `family_id`.
-- Logout revoke family hiện tại + blacklist access `jti`; logout-all revoke tất cả + bump `token_version`.
+- Logout revoke family hiện tại; logout-all revoke tất cả + bump `token_version`. Per-token blacklist đã bị loại bỏ; access token còn hạn tối đa 15 phút sau logout current.
 - Không idle timeout, không login lockout.
 
 **Rationale**: SR-001 yêu cầu rotation/reuse; không có yêu cầu idle/lockout. Refresh session cần bền để revoke/audit nên lưu Postgres, không Redis.
@@ -64,7 +64,7 @@
 
 ## 5. Google OAuth với BFF
 
-**Decision**: BFF quản lý OAuth state/PKCE và redirect; backend expose `POST /identity/auth/google/exchange` nhận `code` + `redirectUri`, exchange và trả token. Backend validate `redirectUri` theo allowlist.
+**Decision**: BFF quản lý OAuth state/PKCE và redirect; backend expose `POST /identity/auth/google/exchange` nhận `code` + `redirectUri` + `codeVerifier`, exchange và trả token. Backend validate `redirectUri` theo allowlist và dùng đúng redirect URI đó cho token exchange.
 
 - Google verified email → tạo account `ACTIVE` + `GUARDIAN`, bỏ OTP.
 - Google gặp pending registration cùng email → hủy pending, tạo account Google (không dùng password pending).

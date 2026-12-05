@@ -351,7 +351,7 @@ func TestIdentityRepositoryInvariants(t *testing.T) {
 		if err != nil || version != 1 {
 			t.Fatalf("IncrementTokenVersion = %d/%v, want 1", version, err)
 		}
-		version, err = accounts.UpdatePassword(ctx, account.ID, "new-password-hash")
+		version, err = accounts.UpdatePassword(ctx, account.ID, "new-password-hash", true)
 		if err != nil || version != 2 {
 			t.Fatalf("UpdatePassword version = %d/%v, want 2", version, err)
 		}
@@ -382,6 +382,9 @@ func migrateCommerceTestDB(t *testing.T, sqlDB *sql.DB) {
 	if err := goose.SetDialect("postgres"); err != nil {
 		t.Fatalf("goose.SetDialect: %v", err)
 	}
+	// Commerce and Platform integration tests may share one disposable
+	// database, so each service keeps its own goose version table.
+	goose.SetTableName("goose_commerce")
 	if err := goose.Up(sqlDB, commerceMigrationsDir(t)); err != nil {
 		t.Fatalf("apply Commerce migrations: %v", err)
 	}

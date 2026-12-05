@@ -7,6 +7,7 @@ type EmailMessage struct {
 	To       []string
 	Subject  string
 	HTMLBody string
+	TextBody string
 }
 
 // EmailSender delivers email messages.

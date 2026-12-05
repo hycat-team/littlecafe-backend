@@ -1,9 +1,6 @@
 # Môi trường phát triển và triển khai
 
-Canonical cho: phân loại config/env/secret, bảng môi trường, provider và pitfall.
-Cài đặt local: [`bootstrap.md`](bootstrap.md). Quy trình SOPS: [`sops-keys.md`](sops-keys.md).
-Deploy/rollback: [`../operations/deployment.md`](../operations/deployment.md). Policy:
-`littlecafe-docs/deployment/environments.md`.
+Canonical cho: phân loại config/env/secret, bảng môi trường, provider và pitfall. Cài đặt local: [`bootstrap.md`](bootstrap.md). Quy trình SOPS: [`sops-keys.md`](sops-keys.md). Deploy/rollback: [`../operations/deployment.md`](../operations/deployment.md). Policy: `littlecafe-docs/deployment/environments.md`.
 
 ## 1. Bảng môi trường
 
@@ -15,7 +12,8 @@ Deploy/rollback: [`../operations/deployment.md`](../operations/deployment.md). P
 
 - Cùng VPS, tách compose project, volume, network, secret, JWT và CA.
 - 80/443 thuộc stack khác; littlecafe dùng 8081/8443 (staging), 8082/8444 (prod).
-- Local không cần mTLS; chỉ cần JWT nếu test đăng nhập.
+- Local có thể chạy không mTLS khi `GRPC_MTLS_REQUIRED=false`; Platform dùng service-name metadata fallback chỉ trong `SERVER_ENV=development`. Staging/production bắt buộc mTLS.
+- Trong Compose, Platform dùng `IDENTITY_GRPC_ADDRESS=commerce:9090`; host-run dùng `localhost:9090`.
 
 ## 2. Đặt giá trị ở đâu
 
@@ -45,14 +43,10 @@ Thêm hoặc đổi một setting:
 
 ### Cấu trúc file env
 
-- Thứ tự section canonical: Runtime → Config paths → Postgres bootstrap → Database →
-  Redis → RabbitMQ → JWT → Identity → Google → Email → Notification → Payment →
-  Cloudinary.
-- `deployments/env/<env>.env.example` là template thứ tự chuẩn; `.env.enc` phải
-  có cùng thứ tự key. `make env-check` fail khi thiếu, thừa, trùng hoặc sai thứ tự.
+- Thứ tự section canonical: Runtime → Config paths → Postgres bootstrap → Database → Redis → RabbitMQ → JWT → Identity → Google → Email → Notification → Payment → Cloudinary.
+- `deployments/env/<env>.env.example` là template thứ tự chuẩn; `.env.enc` phải có cùng thứ tự key. `make env-check` fail khi thiếu, thừa, trùng hoặc sai thứ tự.
 - Không append key mới vào cuối. Key thuộc section nào phải nằm trong section đó.
-- Không đưa TTL, timeout, limit hoặc policy giống nhau ở mọi môi trường vào env;
-  các giá trị đó thuộc `configs/`.
+- Không đưa TTL, timeout, limit hoặc policy giống nhau ở mọi môi trường vào env; các giá trị đó thuộc `configs/`.
 
 Lệnh env:
 
@@ -77,7 +71,7 @@ Lệnh env:
   - TLS nginx: `/opt/littlecafe-tls/<domain>/{fullchain.pem,privkey.pem}`.
   - `age/` (700, key 600) chứa identity giải mã env, không mount vào container.
 - `APP_UID`/`APP_GID` khớp user deploy (mặc định 1000) để container đọc secret 700/600 mà không mở quyền toàn hệ thống.
-- JWT ES256: mọi service mount public key; chỉ Commerce mount private key. mTLS: 4 service gRPC cần server cert; `service-client` dùng khi gọi service khác.
+- JWT ES256: mỗi service mount public key; chỉ Commerce mount private key. mTLS: 4 service gRPC cần server cert; mỗi service dùng `<service>-client` cert riêng khi gọi service khác (`GRPC_CLIENT_TLS_*`), không dùng chung `service-client`.
 - Token Vercel và GHCR read token chỉ nằm trên VPS/CI secret; không log secret.
 
 ## 4. Database và migration

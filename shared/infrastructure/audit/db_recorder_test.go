@@ -3,6 +3,9 @@ package audit
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -139,5 +142,101 @@ func TestDBRecorderRequiresDatabase(t *testing.T) {
 	}
 	if err := NewDBRecorder(nil).Record(context.Background(), appaudit.Entry{}); err == nil {
 		t.Fatal("nil database must fail")
+	}
+}
+
+func TestDBRecorderDeleteOlderThanIntegration(t *testing.T) {
+	dsn := strings.TrimSpace(os.Getenv("TEST_DATABASE_DSN"))
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_DSN is not set; skipping PostgreSQL retention integration test")
+	}
+
+	schema := fmt.Sprintf("audit_retention_%d", time.Now().UnixNano())
+	admin, err := gorm.Open(postgres.Open(dsn), &gorm.Config{Logger: gormlogger.Discard})
+	if err != nil {
+		t.Fatalf("open admin database: %v", err)
+	}
+	if err := admin.Exec("CREATE SCHEMA " + schema).Error; err != nil {
+		t.Fatalf("create test schema: %v", err)
+	}
+	t.Cleanup(func() {
+		_ = admin.Exec("DROP SCHEMA " + schema + " CASCADE").Error
+		sqlDB, dbErr := admin.DB()
+		if dbErr == nil {
+			_ = sqlDB.Close()
+		}
+	})
+
+	separator := " "
+	if strings.HasPrefix(dsn, "postgres://") || strings.HasPrefix(dsn, "postgresql://") {
+		separator = "&"
+		if !strings.Contains(dsn, "?") {
+			separator = "?"
+		}
+	}
+	scoped, err := gorm.Open(postgres.Open(dsn+separator+"search_path="+schema), &gorm.Config{Logger: gormlogger.Discard})
+	if err != nil {
+		t.Fatalf("open scoped database: %v", err)
+	}
+	if err := scoped.Exec(`CREATE TABLE audit_log (
+		id UUID PRIMARY KEY,
+		actor_id UUID,
+		action VARCHAR(255) NOT NULL,
+		resource_type VARCHAR(255) NOT NULL,
+		resource_id UUID,
+		metadata JSONB NOT NULL DEFAULT '{}',
+		occurred_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+	)`).Error; err != nil {
+		t.Fatalf("create audit_log: %v", err)
+	}
+
+	now := time.Now().UTC()
+	rows := []struct {
+		action string
+		at     time.Time
+	}{
+		{action: "old-25m", at: now.AddDate(0, -25, 0)},
+		{action: "old-30m", at: now.AddDate(0, -30, 0)},
+		{action: "fresh", at: now},
+	}
+	for _, row := range rows {
+		if err := scoped.Exec(
+			`INSERT INTO audit_log (id, action, resource_type, metadata, occurred_at) VALUES (?, ?, 'test', '{}', ?)`,
+			uuid.New(), row.action, row.at,
+		).Error; err != nil {
+			t.Fatalf("insert %s: %v", row.action, err)
+		}
+	}
+
+	recorder := NewDBRecorder(scoped)
+	cutoff := now.AddDate(0, -24, 0)
+	deleted, err := recorder.DeleteOlderThan(context.Background(), cutoff, 1)
+	if err != nil {
+		t.Fatalf("first DeleteOlderThan: %v", err)
+	}
+	if deleted != 1 {
+		t.Fatalf("first batch deleted = %d, want 1", deleted)
+	}
+	deleted, err = recorder.DeleteOlderThan(context.Background(), cutoff, 10)
+	if err != nil {
+		t.Fatalf("second DeleteOlderThan: %v", err)
+	}
+	if deleted != 1 {
+		t.Fatalf("second batch deleted = %d, want 1", deleted)
+	}
+	deleted, err = recorder.DeleteOlderThan(context.Background(), cutoff, 10)
+	if err != nil {
+		t.Fatalf("third DeleteOlderThan: %v", err)
+	}
+	if deleted != 0 {
+		t.Fatalf("third batch deleted = %d, want 0", deleted)
+	}
+
+	var remaining int64
+	if err := scoped.Table("audit_log").Where("action = ?", "fresh").Count(&remaining).Error; err != nil {
+		t.Fatalf("count fresh rows: %v", err)
+	}
+	if remaining != 1 {
+		t.Fatalf("fresh rows = %d, want 1", remaining)
 	}
 }

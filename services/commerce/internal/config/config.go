@@ -57,14 +57,13 @@ type Signing struct {
 
 // Identity holds the Identity module's token, OTP, invite and cookie policy.
 type Identity struct {
-	AccessTokenTTLSeconds    int                   `mapstructure:"access_token_ttl_seconds"`
-	RefreshTokenTTLSeconds   int                   `mapstructure:"refresh_token_ttl_seconds"`
-	AuthStateCacheTTLSeconds int                   `mapstructure:"auth_state_cache_ttl_seconds"`
-	OTP                      IdentityOTP           `mapstructure:"otp"`
-	Registration             IdentityRegistration  `mapstructure:"registration"`
-	PasswordReset            IdentityPasswordReset `mapstructure:"password_reset"`
-	Invite                   IdentityInvite        `mapstructure:"invite"`
-	Cookie                   IdentityCookie        `mapstructure:"cookie"`
+	AccessTokenTTLSeconds  int                   `mapstructure:"access_token_ttl_seconds"`
+	RefreshTokenTTLSeconds int                   `mapstructure:"refresh_token_ttl_seconds"`
+	OTP                    IdentityOTP           `mapstructure:"otp"`
+	Registration           IdentityRegistration  `mapstructure:"registration"`
+	PasswordReset          IdentityPasswordReset `mapstructure:"password_reset"`
+	Invite                 IdentityInvite        `mapstructure:"invite"`
+	Cookie                 IdentityCookie        `mapstructure:"cookie"`
 }
 
 // IdentityOTP holds the shared OTP policy for every Identity OTP purpose.
@@ -144,9 +143,6 @@ func (c *Config) validateIdentity() error {
 		return err
 	}
 	if err := requirePositive("identity.refresh_token_ttl_seconds", c.Identity.RefreshTokenTTLSeconds); err != nil {
-		return err
-	}
-	if err := requirePositive("identity.auth_state_cache_ttl_seconds", c.Identity.AuthStateCacheTTLSeconds); err != nil {
 		return err
 	}
 	if c.Identity.OTP.Length != 6 {

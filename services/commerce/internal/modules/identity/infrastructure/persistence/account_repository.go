@@ -51,14 +51,14 @@ func (r *accountRepository) UpdateProfile(ctx context.Context, id uuid.UUID, dis
 	return nil
 }
 
-func (r *accountRepository) UpdatePassword(ctx context.Context, id uuid.UUID, passwordHash string) (int64, error) {
+func (r *accountRepository) UpdatePassword(ctx context.Context, id uuid.UUID, passwordHash string, bumpTokenVersion bool) (int64, error) {
 	var tokenVersion int64
 	row := r.GetDB(ctx).Raw(
 		`UPDATE identity.accounts
-		 SET password_hash = ?, token_version = token_version + 1, updated_at = ?
+		 SET password_hash = ?, token_version = token_version + CASE WHEN ? THEN 1 ELSE 0 END, updated_at = ?
 		 WHERE id = ?
 		 RETURNING token_version`,
-		passwordHash, time.Now().UTC(), id,
+		passwordHash, bumpTokenVersion, time.Now().UTC(), id,
 	).Row()
 	if err := row.Scan(&tokenVersion); err != nil {
 		return 0, err

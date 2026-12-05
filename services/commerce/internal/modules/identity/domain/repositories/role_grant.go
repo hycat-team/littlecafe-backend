@@ -29,6 +29,9 @@ type RoleGrantRepository interface {
 	GetActiveByAccountRoleBranch(ctx context.Context, accountID uuid.UUID, role roleslug.RoleSlug, branchID *uuid.UUID) (*entities.RoleGrant, error)
 	ListActiveByAccount(ctx context.Context, accountID uuid.UUID) ([]*entities.RoleGrant, error)
 	ListActiveByAccountIDs(ctx context.Context, accountIDs []uuid.UUID) ([]*entities.RoleGrant, error)
+	// ListActiveByBranch returns every active grant at the branch, used when a
+	// branch is disabled to invalidate the affected access tokens.
+	ListActiveByBranch(ctx context.Context, branchID uuid.UUID) ([]*entities.RoleGrant, error)
 	// ListByAccount returns every grant, including revoked history.
 	ListByAccount(ctx context.Context, accountID uuid.UUID) ([]*entities.RoleGrant, error)
 	ExistsActive(ctx context.Context, accountID uuid.UUID, role roleslug.RoleSlug, branchID *uuid.UUID) (bool, error)

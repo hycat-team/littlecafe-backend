@@ -5,15 +5,16 @@
 - Gọi đồng bộ liên service dùng gRPC; mutation bất đồng bộ dùng RabbitMQ event. Không service nào truy cập database của service khác.
 - Mọi event publish qua **transactional outbox**: record ghi trong cùng transaction với thay đổi nghiệp vụ.
 - Consumer xử lý **at-least-once** và dedup qua inbox.
-- Event chỉ được đăng ký khi có contract AsyncAPI/JSON Schema xác định owner, version, payload và replay policy. Bootstrap hiện không có event nghiệp vụ nào.
+- Event chỉ được đăng ký khi có contract AsyncAPI/JSON Schema xác định owner, version, payload và replay policy.
 
 ## 2. Broker topology
 
 - Exchange chuẩn: `littlecafe.events` (topic).
 - Mỗi consumer sở hữu queue riêng; retry có giới hạn; dead-letter sang `<queue>.dlq`.
 - Dead-letter exchange: `littlecafe.events.dlx` (topic). Mọi queue khai báo `x-dead-letter-exchange` + `x-dead-letter-routing-key = <queue>.dlq`.
+- DLQ khai báo `x-message-ttl=24h` để event OTP/token ngắn hạn không tồn tại lâu; sau deploy purge `<queue>.dlq` cũ bằng RabbitMQ management/CLI.
 - Queue quorum (tuỳ chọn) dùng `x-queue-type=quorum` với `x-delivery-limit=5`.
-- `shared/infrastructure/messaging/topology.go` giữ registry `Topology` (rỗng cho tới khi có contract) và `DLQTopology` sinh tự động. Prefetch/concurrency mặc định lấy từ registry (fallback 20/1).
+- `shared/infrastructure/messaging/topology.go` giữ registry `Topology` (khai báo theo contract) và `DLQTopology` sinh tự động. Prefetch/concurrency mặc định lấy từ registry (fallback 20/1).
 - Kết nối hỗ trợ TLS (`rabbitmq.tls_enabled`, `management_tls_enabled`); publish dùng publisher confirm.
 
 ## 3. Event envelope
@@ -61,8 +62,6 @@ Config (`outbox.*`): `retry_max_attempts` (10), `retry_interval_minutes` (1), `c
 
 Bảng `inbox_messages` (`consumer`, `message_id`, `received_at`, `processed_at`) tạo trong migration bootstrap. Consumer ghi `messageId` vào inbox **trước khi** hoàn tất xử lý để đảm bảo at-least-once an toàn khi redelivery.
 
-**Trạng thái:** chưa có consumer nghiệp vụ nào implement; đây là convention bắt buộc khi thêm consumer đầu tiên.
-
 ## 6. Consumer semantics
 
 `RegisterTypedHandler(queue, handler, opts)` là entrypoint chuẩn:
@@ -87,6 +86,4 @@ SSE dùng Redis Pub/Sub làm relay giữa các instance (`redis_realtime_publish
 
 ## 9. Chưa triển khai
 
-- `Topology` rỗng: chưa có queue/event nào được duyệt.
-- Chưa có saga worker, consumer nghiệp vụ, hay replay policy cụ thể.
-- Thêm event đầu tiên cần: AsyncAPI/JSON Schema + owner + version + payload + replay policy, migration bảng nghiệp vụ, handler phân loại `RetryableError`/`PermanentError`.
+- Chưa có saga worker hoặc replay policy cụ thể.

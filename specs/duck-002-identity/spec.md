@@ -1,6 +1,6 @@
 # Feature Specification: Identity — Account, AuthN, RBAC, Branch và Guardian-Child
 
-**Feature Branch**: `duck-002-identity`
+**Feature Branch**: `feat/identity`
 
 **Created**: 2026-12-04
 

@@ -67,6 +67,17 @@ func (r *roleGrantRepository) ListActiveByAccountIDs(ctx context.Context, accoun
 	return items, nil
 }
 
+func (r *roleGrantRepository) ListActiveByBranch(ctx context.Context, branchID uuid.UUID) ([]*entities.RoleGrant, error) {
+	items := make([]*entities.RoleGrant, 0)
+	if err := r.GetDB(ctx).
+		Where("branch_id = ? AND revoked_at IS NULL", branchID).
+		Order("created_at ASC, id ASC").
+		Find(&items).Error; err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 func (r *roleGrantRepository) ListByAccount(ctx context.Context, accountID uuid.UUID) ([]*entities.RoleGrant, error) {
 	items := make([]*entities.RoleGrant, 0)
 	if err := r.GetDB(ctx).

@@ -15,8 +15,10 @@ import (
 	gormlogger "gorm.io/gorm/logger"
 
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/domain/entities"
+	appaudit "github.com/hycat-team/littlecafe-backend/shared/application/audit"
 	"github.com/hycat-team/littlecafe-backend/shared/domain/constants/roleslug"
 	sharedrepos "github.com/hycat-team/littlecafe-backend/shared/domain/repositories"
+	infraaudit "github.com/hycat-team/littlecafe-backend/shared/infrastructure/audit"
 	shareddb "github.com/hycat-team/littlecafe-backend/shared/infrastructure/db"
 	sharedmessaging "github.com/hycat-team/littlecafe-backend/shared/infrastructure/messaging"
 )
@@ -50,6 +52,7 @@ func TestIdentityAccountTransactionRace(t *testing.T) {
 	grants := NewRoleGrantRepository(gdb)
 	sessions := NewRefreshSessionRepository(gdb)
 	outbox := sharedmessaging.NewOutboxRepository(gdb)
+	auditRecorder := infraaudit.NewDBRecorder(gdb)
 	uow := shareddb.NewGormUnitOfWork(gdb)
 
 	email := "race-" + uuid.NewString() + "@example.com"
@@ -91,6 +94,15 @@ func TestIdentityAccountTransactionRace(t *testing.T) {
 				return err
 			}
 			if err := sessions.Create(txCtx, session); err != nil {
+				return err
+			}
+			if err := auditRecorder.Record(txCtx, appaudit.Entry{
+				ActorID:    account.ID.String(),
+				Action:     "identity.registration.confirm",
+				TargetType: "account",
+				TargetID:   account.ID.String(),
+				Detail:     map[string]any{"role": string(roleslug.Guardian)},
+			}); err != nil {
 				return err
 			}
 			return outbox.Create(txCtx, record)
@@ -150,5 +162,15 @@ func TestIdentityAccountTransactionRace(t *testing.T) {
 	}
 	if outboxCount != 1 {
 		t.Fatalf("outbox records = %d, want 1", outboxCount)
+	}
+
+	var auditCount int64
+	if err := gdb.Table("audit_log").
+		Where("action = ? AND resource_id = ?", "identity.registration.confirm", account.ID).
+		Count(&auditCount).Error; err != nil {
+		t.Fatalf("count audit rows: %v", err)
+	}
+	if auditCount != 1 {
+		t.Fatalf("audit rows = %d, want 1 (loser audit must roll back)", auditCount)
 	}
 }

@@ -1,7 +1,6 @@
 # Tài liệu kỹ thuật Backend
 
-Nghiệp vụ, policy và quyết định kiến trúc nằm trong `littlecafe-docs`. Repository
-này giữ contract machine-readable, hướng dẫn implementation và vận hành.
+Nghiệp vụ, policy và quyết định kiến trúc nằm trong `littlecafe-docs`. Repository này giữ contract machine-readable, hướng dẫn implementation và vận hành.
 
 ## Đọc theo task
 
@@ -14,6 +13,7 @@ này giữ contract machine-readable, hướng dẫn implementation và vận h�
 | Deploy / rollback | [deployment](operations/deployment.md) |
 | Certificate / mTLS | [certificates](operations/certificates.md) |
 | Kiến trúc / boundaries | [architecture](system-design/architecture.md) |
+| Contract map | [contract-map](system-design/contract-map.md) | Ai sở hữu contract nào |
 | Error / handler / DTO / i18n | [design-pattern](system-design/design-pattern.md) |
 | Spec Kit skill overrides | [speckit-overrides](development/speckit-overrides/README.md) |
 | Backend integration handoff | [backend-integration-guide-template](../.specify/templates/backend-integration-guide-template.md) |
@@ -52,14 +52,11 @@ này giữ contract machine-readable, hướng dẫn implementation và vận h�
 ## Quy tắc tài liệu
 
 1. Một chủ đề chỉ có một file canonical; file khác tối đa 1–2 câu rồi link.
-2. `littlecafe-docs` là policy/why; backend là implementation/how; runbook vận hành
-   là local-only, ngoài repo. Policy không chứa command.
+2. `littlecafe-docs` là policy/why; backend là implementation/how; runbook vận hành là local-only, ngoài repo. Policy không chứa command.
 3. Không lặp bảng, command hoặc contract giữa các file; sửa canonical trước.
-4. Link trong repo dùng đường dẫn tương đối; link sang repo khác dùng path trong
-   backtick (``littlecafe-backend/docs/...``).
-5. Độ dài mục tiêu: README ≤ 100 dòng; policy ≤ 100; implementation/ops ≤ 250;
-   ADR ≤ 180. Ưu tiên bảng và checklist thay vì đoạn văn.
+4. Link trong repo dùng đường dẫn tương đối; link sang repo khác dùng path trong backtick (``littlecafe-backend/docs/...``).
+5. Độ dài mục tiêu: README ≤ 100 dòng; policy ≤ 100; implementation/ops ≤ 250; ADR ≤ 180. Ưu tiên bảng và checklist thay vì đoạn văn.
+6. `docs/system-design/**` chỉ chứa rule/trạng thái chung của repo. Implementation chi tiết của một feature nằm trong `specs/<feature>/`; không thêm section feature-specific vào docs chung. Nếu một câu chung đã sai, sửa đúng câu đó và link tới spec/guide.
+7. Trong mục "Chưa triển khai", chỉ giữ việc còn thiếu. Việc đã xong thì xóa dòng; không ghi "đã làm", "đã có" trong mục đó.
 
-Feature thay đổi client surface phải bàn giao qua
-`specs/<owner>-<NNN>-<slug>/frontend-guide.md`; feature không đổi client surface
-ghi kết luận trong `tasks.md`.
+Feature thay đổi client surface phải bàn giao qua `specs/<owner>-<NNN>-<slug>/frontend-guide.md`; feature không đổi client surface ghi kết luận trong `tasks.md`.

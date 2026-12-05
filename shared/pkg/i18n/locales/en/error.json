@@ -15,6 +15,7 @@
     "error.auth.invalid_token": "Invalid token",
     "error.auth.session_expired": "Your session is invalid or has expired",
     "error.auth.required": "Please sign in",
+    "error.auth.invalid_credentials": "Email or password is incorrect",
     "error.forbidden.access": "You do not have permission to access this resource",
 
     "error.search_index.not_found": "The search index does not exist or has been deleted",

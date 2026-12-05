@@ -83,10 +83,10 @@ func (uc *LoginUseCase) Login(ctx context.Context, req identitydto.LoginRequest)
 		return nil, apperror.Wrap(err)
 	}
 	if account == nil {
-		return nil, newInvalidCredentials()
+		return nil, newLoginInvalidCredentials()
 	}
 	if account.PasswordHash == nil || !uc.passwords.Verify(*account.PasswordHash, req.Password) {
-		return nil, newInvalidCredentials()
+		return nil, newLoginInvalidCredentials()
 	}
 	if !account.IsActive() {
 		return nil, apperror.NewForbidden(i18n.ErrorForbiddenAccess)
@@ -148,6 +148,12 @@ func activeRoleGrants(grants []*entities.RoleGrant) []*entities.RoleGrant {
 		active = append(active, grant)
 	}
 	return active
+}
+
+// newLoginInvalidCredentials is the generic 401 for an unknown email or a wrong
+// password; it must not reveal whether the email exists.
+func newLoginInvalidCredentials() *apperror.Error {
+	return apperror.NewUnauthorized(i18n.ErrorInvalidCredentials)
 }
 
 // newInvalidCredentials is the single generic 401 used by login and profile

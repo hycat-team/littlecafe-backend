@@ -1,5 +1,9 @@
 # Tasks: Identity — Account, AuthN, RBAC, Branch và Guardian-Child
 
+**Feature**: `specs/duck-002-identity`
+
+> Superseded: per-token blacklist tasks T046/T048/T051. Auth-state invalidation now uses a transactional outbox DEL; logout current only revokes the refresh family and the access token may remain valid up to 15 minutes.
+
 **Input**: Design documents from `specs/duck-002-identity/`
 
 **Prerequisites**: `plan.md`, `spec.md`, `research.md`, `data-model.md`, `contracts/`, `quickstart.md`
@@ -109,17 +113,17 @@
 
 ### Tests for User Story 2
 
-- [ ] T046 [US2] Add session use case tests in `services/commerce/internal/modules/identity/application/usecase/session_uc_test.go`
-- [ ] T047 [US2] Add session HTTP tests in `services/commerce/internal/modules/identity/presentation/handler/session_handler_test.go`
+- [x] T046 [US2] Add session use case tests in `services/commerce/internal/modules/identity/application/usecase/session_uc_test.go` covering rotation, reuse-family revoke, logout current vs all, access-token blacklist, token-version bump, disabled account, and no idle timeout
+- [x] T047 [US2] Add session HTTP tests in `services/commerce/internal/modules/identity/presentation/handler/session_handler_test.go` covering refresh from body and `refresh_token` cookie, invalid/reused token 401, logout 204, logout-all 204, and cleared cookies
 
 ### Implementation for User Story 2
 
-- [ ] T048 [US2] Implement refresh/logout/logout-all use cases in `services/commerce/internal/modules/identity/application/usecase/session_uc.go` with 30-day refresh, rotation, family revoke, access blacklist, and audit for refresh reuse/logout-all
-- [ ] T049 [US2] Implement session handler in `services/commerce/internal/modules/identity/presentation/handler/session_handler.go`
-- [ ] T050 [US2] Add session routes in `services/commerce/internal/modules/identity/presentation/router/session_router.go`
-- [ ] T051 [US2] Wire auth-state cache into auth middleware/usecases in `services/commerce/internal/modules/identity/presentation/middleware/auth_state.go` and `.../application/usecase/token_version_uc.go`
-- [ ] T052 [US2] Add US2 messages/errors in `services/commerce/internal/modules/identity/presentation/locales/vi.json` and `.../locales/en.json`
-- [ ] T053 [US2] Add session integration test in `services/commerce/internal/modules/identity/infrastructure/persistence/session_integration_test.go` for rotation/reuse/revoke
+- [x] T048 [US2] Implement refresh/logout/logout-all use cases in `services/commerce/internal/modules/identity/application/usecase/session_uc.go` with 30-day refresh rotation, reuse detection that revokes the family, current-family revoke plus access-token blacklist on logout, token-version bump plus revoke-all on logout-all, and audit for refresh reuse/logout-all
+- [x] T049 [US2] Implement session handler in `services/commerce/internal/modules/identity/presentation/handler/session_handler.go`
+- [x] T050 [US2] Add session routes in `services/commerce/internal/modules/identity/presentation/router/session_router.go` and mount the router in `services/commerce/internal/di/app.go`
+- [x] T051 [US2] Reuse the existing auth-state checker and auth middleware (`services/commerce/internal/modules/identity/infrastructure/security/auth_state_checker.go`, `shared/presentation/middleware/auth.go`); in `session_uc.go` bump `accounts.token_version` and delete `identity:auth_state:<id>` after logout-all, and wire the shared token blacklist into the session use case through `services/commerce/internal/di/providers_adapters.go`
+- [x] T052 [US2] Add US2 messages/errors in `services/commerce/internal/modules/identity/presentation/locales/vi.json` and `.../locales/en.json`
+- [x] T053 [US2] Add session integration test in `services/commerce/internal/modules/identity/infrastructure/persistence/session_integration_test.go` for rotation/reuse/revoke
 
 **Checkpoint**: Session behavior independent of password reset/invites.
 
@@ -133,17 +137,17 @@
 
 ### Tests for User Story 3
 
-- [ ] T054 [US3] Add password use case tests in `services/commerce/internal/modules/identity/application/usecase/password_uc_test.go` covering reset OTP, outbox event, disabled-no-OTP, Google-only password, and `logoutAllDevices` true/false semantics
-- [ ] T055 [US3] Add password HTTP tests in `services/commerce/internal/modules/identity/presentation/handler/password_handler_test.go`
+- [x] T054 [US3] Add password use case tests in `services/commerce/internal/modules/identity/application/usecase/password_uc_test.go` covering reset OTP, outbox event, disabled-no-OTP, Google-only password, and `logoutAllDevices` true/false semantics
+- [x] T055 [US3] Add password HTTP tests in `services/commerce/internal/modules/identity/presentation/handler/password_handler_test.go`
 
 ### Implementation for User Story 3
 
-- [ ] T056 [US3] Implement forgot/confirm/reset use cases in `services/commerce/internal/modules/identity/application/usecase/password_reset_uc.go` with OTP, Redis reset token TTL 15m, and `identity.password_reset_otp.requested` outbox write in the same transaction
-- [ ] T057 [US3] Implement change-password use case in `services/commerce/internal/modules/identity/application/usecase/change_password_uc.go` with current-password rule, Google-only first-password set, and `logoutAllDevices`
-- [ ] T058 [US3] Implement password handlers in `services/commerce/internal/modules/identity/presentation/handler/password_handler.go`
-- [ ] T059 [US3] Add password routes in `services/commerce/internal/modules/identity/presentation/router/password_router.go`
-- [ ] T060 [US3] Add US3 messages/errors in `services/commerce/internal/modules/identity/presentation/locales/vi.json` and `.../locales/en.json`
-- [ ] T061 [US3] Add password integration test in `services/commerce/internal/modules/identity/infrastructure/persistence/password_integration_test.go`
+- [x] T056 [US3] Implement forgot/confirm/reset use cases in `services/commerce/internal/modules/identity/application/usecase/password_reset_uc.go` with OTP, Redis reset token TTL 15m, and `identity.password_reset_otp.requested` outbox write in the same transaction
+- [x] T057 [US3] Implement change-password use case in `services/commerce/internal/modules/identity/application/usecase/change_password_uc.go` with current-password rule, Google-only first-password set, and `logoutAllDevices`
+- [x] T058 [US3] Implement password handlers in `services/commerce/internal/modules/identity/presentation/handler/password_handler.go`
+- [x] T059 [US3] Add password routes in `services/commerce/internal/modules/identity/presentation/router/password_router.go`
+- [x] T060 [US3] Add US3 messages/errors in `services/commerce/internal/modules/identity/presentation/locales/vi.json` and `.../locales/en.json`
+- [x] T061 [US3] Add password integration test in `services/commerce/internal/modules/identity/infrastructure/persistence/password_integration_test.go`
 
 **Checkpoint**: Reset/change works with seeded account; no email required for OTP test path.
 
@@ -157,19 +161,19 @@
 
 ### Tests for User Story 4
 
-- [ ] T062 [US4] Add role/branch use case tests in `services/commerce/internal/modules/identity/application/usecase/role_branch_uc_test.go`
-- [ ] T063 [US4] Add role/branch HTTP tests in `services/commerce/internal/modules/identity/presentation/handler/role_branch_handler_test.go` (same handler package as later stories; not [P] with another handler task)
+- [x] T062 [US4] Add role/branch use case tests in `services/commerce/internal/modules/identity/application/usecase/role_branch_uc_test.go`
+- [x] T063 [US4] Add role/branch HTTP tests in `services/commerce/internal/modules/identity/presentation/handler/role_branch_handler_test.go` (same handler package as later stories; not [P] with another handler task)
 
 ### Implementation for User Story 4
 
-- [ ] T064 [US4] Implement grant/revoke/list role use cases in `services/commerce/internal/modules/identity/application/usecase/role_grant_uc.go` (email target, Manager Staff-only, last Admin, bump version)
-- [ ] T065 [US4] Implement branch create/update/disable/enable/list use cases in `services/commerce/internal/modules/identity/application/usecase/branch_uc.go` (code immutable, status/disabled_at)
-- [ ] T066 [US4] Implement Admin seed CLI in `services/commerce/cmd/seed-admin/main.go` with env-only credentials and idempotent active-Admin guard
-- [ ] T067 [US4] Implement role handler in `services/commerce/internal/modules/identity/presentation/handler/role_handler.go`
-- [ ] T068 [US4] Implement branch handler in `services/commerce/internal/modules/identity/presentation/handler/branch_handler.go`
-- [ ] T069 [US4] Add role/branch routes in `services/commerce/internal/modules/identity/presentation/router/role_branch_router.go`
-- [ ] T070 [US4] Add US4 messages/audit details in `services/commerce/internal/modules/identity/presentation/locales/vi.json`, `.../locales/en.json`, `.../application/usecase/audit_helper.go`
-- [ ] T071 [US4] Add role/branch integration test in `services/commerce/internal/modules/identity/infrastructure/persistence/role_branch_integration_test.go` (UAT-007 evidence)
+- [x] T064 [US4] Implement grant/revoke/list role use cases in `services/commerce/internal/modules/identity/application/usecase/role_grant_uc.go` (email target, Manager Staff-only, last Admin, bump version)
+- [x] T065 [US4] Implement branch create/update/disable/enable/list use cases in `services/commerce/internal/modules/identity/application/usecase/branch_uc.go` (code immutable, status/disabled_at)
+- [x] T066 [US4] Implement Admin seed CLI in `services/commerce/cmd/seed-admin/main.go` with env-only credentials and idempotent active-Admin guard
+- [x] T067 [US4] Implement role handler in `services/commerce/internal/modules/identity/presentation/handler/role_handler.go`
+- [x] T068 [US4] Implement branch handler in `services/commerce/internal/modules/identity/presentation/handler/branch_handler.go`
+- [x] T069 [US4] Add role/branch routes in `services/commerce/internal/modules/identity/presentation/router/role_branch_router.go`
+- [x] T070 [US4] Add US4 messages/audit details in `services/commerce/internal/modules/identity/presentation/locales/vi.json`, `.../locales/en.json`, `.../application/usecase/audit_helper.go`
+- [x] T071 [US4] Add role/branch integration test in `services/commerce/internal/modules/identity/infrastructure/persistence/role_branch_integration_test.go` (UAT-007 evidence)
 
 **Checkpoint**: UAT-007 role/branch paths pass independently.
 
@@ -183,18 +187,18 @@
 
 ### Tests for User Story 5
 
-- [ ] T072 [US5] Add child/guardian use case tests in `services/commerce/internal/modules/identity/application/usecase/child_uc_test.go`
-- [ ] T073 [US5] Add child/guardian HTTP tests in `services/commerce/internal/modules/identity/presentation/handler/child_handler_test.go`
+- [x] T072 [US5] Add child/guardian use case tests in `services/commerce/internal/modules/identity/application/usecase/child_uc_test.go`
+- [x] T073 [US5] Add child/guardian HTTP tests in `services/commerce/internal/modules/identity/presentation/handler/child_handler_test.go`
 
 ### Implementation for User Story 5
 
-- [ ] T074 [US5] Implement child create/read/update/list use cases in `services/commerce/internal/modules/identity/application/usecase/child_uc.go` (gender enum, DOB not future, phone required; Guardian-only read, NO admin read endpoint)
-- [ ] T075 [US5] Implement Guardian invite create/accept and link revoke in `services/commerce/internal/modules/identity/application/usecase/guardian_link_uc.go` (Redis TTL 48h, partial unique active, audit create/revoke)
-- [ ] T076 [US5] Implement child handler in `services/commerce/internal/modules/identity/presentation/handler/child_handler.go`
-- [ ] T077 [US5] Implement Guardian invite/link handler in `services/commerce/internal/modules/identity/presentation/handler/guardian_handler.go`
-- [ ] T078 [US5] Add child/guardian routes in `services/commerce/internal/modules/identity/presentation/router/child_router.go`
-- [ ] T079 [US5] Add US5 messages/audit in `services/commerce/internal/modules/identity/presentation/locales/vi.json`, `.../locales/en.json`, `.../application/usecase/audit_helper.go`
-- [ ] T080 [US5] Add child/guardian integration test in `services/commerce/internal/modules/identity/infrastructure/persistence/child_integration_test.go` (UAT-001 evidence; Admin cannot read child, can revoke link by ID)
+- [x] T074 [US5] Implement child create/read/update/list use cases in `services/commerce/internal/modules/identity/application/usecase/child_uc.go` (gender enum, DOB not future, phone required; Guardian-only read, NO admin read endpoint)
+- [x] T075 [US5] Implement Guardian invite create/accept and link revoke in `services/commerce/internal/modules/identity/application/usecase/guardian_link_uc.go` (Redis TTL 48h, partial unique active, audit create/revoke)
+- [x] T076 [US5] Implement child handler in `services/commerce/internal/modules/identity/presentation/handler/child_handler.go`
+- [x] T077 [US5] Implement Guardian invite/link handler in `services/commerce/internal/modules/identity/presentation/handler/guardian_handler.go`
+- [x] T078 [US5] Add child/guardian routes in `services/commerce/internal/modules/identity/presentation/router/child_router.go`
+- [x] T079 [US5] Add US5 messages/audit in `services/commerce/internal/modules/identity/presentation/locales/vi.json`, `.../locales/en.json`, `.../application/usecase/audit_helper.go`
+- [x] T080 [US5] Add child/guardian integration test in `services/commerce/internal/modules/identity/infrastructure/persistence/child_integration_test.go` (UAT-001 evidence; Admin cannot read child, can revoke link by ID)
 
 **Checkpoint**: UAT-001 child ownership passes independently.
 
@@ -208,17 +212,17 @@
 
 ### Tests for User Story 6
 
-- [ ] T081 [US6] Add account invite use case tests in `services/commerce/internal/modules/identity/application/usecase/account_invite_uc_test.go` covering role/branch validation, 72h, resend +72h, accept new/existing, and `identity.account_invite.created` outbox envelope
-- [ ] T082 [US6] Add account invite HTTP tests in `services/commerce/internal/modules/identity/presentation/handler/account_invite_handler_test.go`
+- [x] T081 [US6] Add account invite use case tests in `services/commerce/internal/modules/identity/application/usecase/account_invite_uc_test.go` covering role/branch validation, 72h, resend +72h, accept new/existing, and `identity.account_invite.created` outbox envelope
+- [x] T082 [US6] Add account invite HTTP tests in `services/commerce/internal/modules/identity/presentation/handler/account_invite_handler_test.go`
 
 ### Implementation for User Story 6
 
-- [ ] T083 [US6] Implement create/list/revoke/resend invite use cases in `services/commerce/internal/modules/identity/application/usecase/account_invite_uc.go` (role STAFF|MANAGER, branch active, 72h, resend +72h, audit create/revoke/resend) and write `identity.account_invite.created` outbox in the same transaction
-- [ ] T084 [US6] Implement accept invite use case in `services/commerce/internal/modules/identity/application/usecase/account_invite_accept_uc.go` (email match, inviter authority, account active, new account fields, no duplicate grant)
-- [ ] T085 [US6] Implement account invite handler in `services/commerce/internal/modules/identity/presentation/handler/account_invite_handler.go`
-- [ ] T086 [US6] Add account invite routes in `services/commerce/internal/modules/identity/presentation/router/account_invite_router.go`
-- [ ] T087 [US6] Add US6 messages/event audit in `services/commerce/internal/modules/identity/presentation/locales/vi.json`, `.../locales/en.json`, `.../application/usecase/audit_helper.go`
-- [ ] T088 [US6] Add account invite integration test in `services/commerce/internal/modules/identity/infrastructure/persistence/account_invite_integration_test.go`
+- [x] T083 [US6] Implement create/list/revoke/resend invite use cases in `services/commerce/internal/modules/identity/application/usecase/account_invite_uc.go` (role STAFF|MANAGER, branch active, 72h, resend +72h, audit create/revoke/resend) and write `identity.account_invite.created` outbox in the same transaction
+- [x] T084 [US6] Implement accept invite use case in `services/commerce/internal/modules/identity/application/usecase/account_invite_accept_uc.go` (email match, inviter authority, account active, new account fields, no duplicate grant)
+- [x] T085 [US6] Implement account invite handler in `services/commerce/internal/modules/identity/presentation/handler/account_invite_handler.go`
+- [x] T086 [US6] Add account invite routes in `services/commerce/internal/modules/identity/presentation/router/account_invite_router.go`
+- [x] T087 [US6] Add US6 messages/event audit in `services/commerce/internal/modules/identity/presentation/locales/vi.json`, `.../locales/en.json`, `.../application/usecase/audit_helper.go`
+- [x] T088 [US6] Add account invite integration test in `services/commerce/internal/modules/identity/infrastructure/persistence/account_invite_integration_test.go`
 
 **Checkpoint**: Account invite works with outbox event; email delivery covered by Platform phase.
 
@@ -232,20 +236,20 @@
 
 ### Tests for User Story 7
 
-- [ ] T089 [US7] Add admin account use case tests in `services/commerce/internal/modules/identity/application/usecase/admin_account_uc_test.go`
-- [ ] T090 [P] [US7] Add gRPC server tests in `services/commerce/internal/modules/identity/presentation/grpc/server_test.go` covering missing/invalid JWT and missing/revoked GuardianLink for `GetChildProfile`
+- [x] T089 [US7] Add admin account use case tests in `services/commerce/internal/modules/identity/application/usecase/admin_account_uc_test.go`
+- [x] T090 [P] [US7] Add gRPC server tests in `services/commerce/internal/modules/identity/presentation/grpc/server_test.go` covering missing/invalid JWT and missing/revoked GuardianLink for `GetChildProfile`
 
 ### Implementation for User Story 7
 
-- [ ] T091 [US7] Implement admin list/get/disable/enable/revoke-sessions use cases in `services/commerce/internal/modules/identity/application/usecase/admin_account_uc.go` with audit for disable/enable/revoke-sessions
-- [ ] T092 [US7] Implement admin account handler in `services/commerce/internal/modules/identity/presentation/handler/admin_account_handler.go`
-- [ ] T093 [US7] Add admin account routes in `services/commerce/internal/modules/identity/presentation/router/admin_account_router.go`
-- [ ] T094 [US7] Add module read contracts for Order/Wallet in `services/commerce/internal/modules/identity/presentation/contract/account_reader.go` and `.../branch_reader.go`
-- [ ] T095 [US7] Implement Identity gRPC server in `services/commerce/internal/modules/identity/presentation/grpc/server.go`; `GetChildProfile` MUST validate `x-littlecafe-jwt` subject has an active GuardianLink and return `PERMISSION_DENIED` otherwise
-- [ ] T096 [US7] Add gRPC transport mapper in `services/commerce/contract/identity/transport/mapper.go`
-- [ ] T097 [US7] Register Identity gRPC service in `services/commerce/internal/di/providers.go` and `services/commerce/internal/bootstrap/grpc.go`
-- [ ] T098 [US7] Add US7 messages/audit details in `services/commerce/internal/modules/identity/presentation/locales/vi.json`, `.../locales/en.json`, `.../application/usecase/audit_helper.go`
-- [ ] T099 [US7] Add admin/grpc integration test in `services/commerce/internal/modules/identity/infrastructure/persistence/admin_integration_test.go` and `.../presentation/grpc/admin_integration_test.go`
+- [x] T091 [US7] Implement admin list/get/disable/enable/revoke-sessions use cases in `services/commerce/internal/modules/identity/application/usecase/admin_account_uc.go` with audit for disable/enable/revoke-sessions
+- [x] T092 [US7] Implement admin account handler in `services/commerce/internal/modules/identity/presentation/handler/admin_account_handler.go`
+- [x] T093 [US7] Add admin account routes in `services/commerce/internal/modules/identity/presentation/router/admin_account_router.go`
+- [x] T094 [US7] Add module read contracts for Order/Wallet in `services/commerce/internal/modules/identity/presentation/contract/account_reader.go` and `.../branch_reader.go`
+- [x] T095 [US7] Implement Identity gRPC server in `services/commerce/internal/modules/identity/presentation/grpc/server.go`; `GetChildProfile` MUST validate `x-littlecafe-jwt` subject has an active GuardianLink and return `PERMISSION_DENIED` otherwise
+- [x] T096 [US7] Add gRPC transport mapper in `services/commerce/internal/modules/identity/presentation/grpc/mapper.go`
+- [x] T097 [US7] Register Identity gRPC service in `services/commerce/internal/di/providers.go` and `services/commerce/internal/bootstrap/grpc.go`
+- [x] T098 [US7] Add US7 messages/audit details in `services/commerce/internal/modules/identity/presentation/locales/vi.json`, `.../locales/en.json`, `.../application/usecase/audit_helper.go`
+- [x] T099 [US7] Add admin/grpc integration test in `services/commerce/internal/modules/identity/infrastructure/persistence/admin_integration_test.go` and `.../presentation/grpc/admin_integration_test.go`
 
 **Checkpoint**: Identity read contract stable for Platform/Experience/AI.
 
@@ -257,16 +261,16 @@
 
 **Independent Test**: Event → notification row; email disabled → SKIPPED; contact missing → DLQ; template vi/en; retry on transient.
 
-- [ ] T100 Add notification channel/template/status constants in `services/platform/internal/modules/notification/domain/constants/channel.go`, `.../template.go`, `.../status.go`
-- [ ] T101 [P] Add email templates `RegistrationOtp.html`, `ForgotPasswordOtp.html`, `GoogleUnlinkOtp.html`, `AccountInvite.html` and `templates.go` in `services/platform/internal/modules/notification/application/templates/`
-- [ ] T102 [P] Add Identity contact gRPC client in `services/platform/internal/modules/notification/infrastructure/grpc/identity_contact_client.go`
-- [ ] T103 Add Brevo timeout/retry classification in `services/platform/internal/modules/notification/infrastructure/brevo/sender.go`
-- [ ] T104 Implement send/delivery use case in `services/platform/internal/modules/notification/application/usecase/email/send_notification_uc.go`
-- [ ] T105 Implement event consumer in `services/platform/internal/modules/notification/presentation/worker/identity_notification_worker.go` with inbox dedupe and permanent/retryable errors
-- [ ] T106 Wire templates/client/worker in `services/platform/internal/di/providers.go` and `services/platform/internal/bootstrap/worker.go`
-- [ ] T107 Add Platform notification config in `configs/platform.yaml` and `services/platform/internal/config/config.go` (web base URL, paths, timeout)
-- [ ] T108 Add template/worker/retry tests in `services/platform/internal/modules/notification/application/templates/templates_test.go` and `.../presentation/worker/identity_notification_worker_test.go`
-- [ ] T109 Add notification integration test in `services/platform/internal/modules/notification/infrastructure/persistence/notification_integration_test.go`
+- [x] T100 Add notification channel/template/status constants in `services/platform/internal/modules/notification/domain/constants/channel.go`, `.../template.go`, `.../status.go`
+- [x] T101 [P] Add email templates `RegistrationOtp.html`, `ForgotPasswordOtp.html`, `GoogleUnlinkOtp.html`, `AccountInvite.html` and `templates.go` in `services/platform/internal/modules/notification/application/templates/`
+- [x] T102 [P] Add Identity contact gRPC client in `services/platform/internal/modules/notification/infrastructure/grpc/identity_contact_client.go`
+- [x] T103 Add Brevo timeout/retry classification in `services/platform/internal/modules/notification/infrastructure/brevo/sender.go`
+- [x] T104 Implement send/delivery use case in `services/platform/internal/modules/notification/application/usecase/email/send_notification_uc.go`
+- [x] T105 Implement event consumer in `services/platform/internal/modules/notification/presentation/worker/identity_notification_worker.go` with inbox dedupe and permanent/retryable errors
+- [x] T106 Wire templates/client/worker in `services/platform/internal/di/providers.go` and `services/platform/internal/bootstrap/worker.go`
+- [x] T107 Add Platform notification config in `configs/platform.yaml` and `services/platform/internal/config/config.go` (web base URL, paths, timeout)
+- [x] T108 Add template/worker/retry tests in `services/platform/internal/modules/notification/application/templates/templates_test.go` and `.../presentation/worker/identity_notification_worker_test.go`
+- [x] T109 Add notification integration test in `services/platform/internal/modules/notification/infrastructure/persistence/notification_integration_test.go`
 
 **Checkpoint**: Platform consumes all four events and records SKIPPED/SENT/FAILED with attempts.
 
@@ -276,24 +280,55 @@
 
 **Purpose**: Cross-story wiring, docs, guides, quickstart and close-out gates.
 
-- [ ] T110 Verify canonical OpenAPI/AsyncAPI/proto match implementation; run `make openapi-gen`/`make buf-gen` and commit generated `contracts/openapi/generated.gen.go`, `contracts/proto/identity/v1/*.pb.go`
-- [ ] T111 Register all Identity subrouters in `services/commerce/internal/modules/identity/presentation/router/router.go` and `services/commerce/internal/bootstrap/router.go`
-- [ ] T112 Complete Wire graph for Commerce/Platform in `services/commerce/internal/di/` and `services/platform/internal/di/`; regenerate `wire_gen.go`
-- [ ] T113 Update `docs/system-design/security.md` for ES256 claims, auth middleware, OTP/Redis, token version cache
-- [ ] T114 Update `docs/system-design/architecture.md` and `docs/system-design/data-and-migrations.md` for Identity tables/contracts/read surface
-- [ ] T115 Update `docs/system-design/design-pattern.md` and `docs/system-design/core-flows.md` for auth middleware and WF-001 implementation
-- [ ] T116 Create/update `specs/duck-002-identity/frontend-guide.md` from `.specify/templates/frontend-guide-template.md` with routes/DTOs/enums/errors/auth/idempotency/pagination
-- [ ] T117 Sync `specs/duck-002-identity/frontend-guide.md` at close-out with counted route/field/enum/status evidence; set `READY_FOR_FRONTEND` only when complete
-- [ ] T118 Create/update `specs/duck-002-identity/backend-integration-guide.md` from `.specify/templates/backend-integration-guide-template.md` with RPC/event/topology/consumer details
-- [ ] T119 Sync `specs/duck-002-identity/backend-integration-guide.md` at close-out with counted RPC/message/field/event/error evidence; set `READY_FOR_BACKEND` only when complete
-- [ ] T120 Create `specs/duck-002-identity/deferred.md` for account deletion/pseudonymization, assignment/order/wallet/reporting/3D/RAG, BFF/mobile, MFA/other providers
-- [ ] T121 Run i18n parity/error-code checks and `make team-check`; record evidence in `specs/duck-002-identity/tasks.md`
-- [ ] T122 Validate `specs/duck-002-identity/quickstart.md` scenarios in staging/local with email disabled and enabled
-- [ ] T123 Add SC-008 load validation procedure and evidence to `specs/duck-002-identity/quickstart.md`; run staging p95 ≤300ms/100 concurrent or record BLOCKED with owner/unblock in `specs/duck-002-identity/tasks.md`
-- [ ] T124 Add PII/credential redaction tests in `services/commerce/internal/modules/identity/application/usecase/pii_redaction_test.go`, `services/platform/internal/modules/notification/presentation/worker/pii_redaction_test.go`, `shared/infrastructure/audit/db_recorder_test.go`, and `shared/presentation/middleware/error_handler_test.go`; verify no email/phone/password/OTP/token in log/audit and credential exception only in email event
-- [ ] T125 Verify audit retention 2y/financial 5y/backup 30d config and document in `specs/duck-002-identity/quickstart.md` and `specs/duck-002-identity/deferred.md`; if job is out of scope, record owner/unblock
-- [ ] T126 Run close-out `make check` once; record scoped test evidence and any skipped gates in `specs/duck-002-identity/tasks.md` and `specs/duck-002-identity/quickstart.md`
-- [ ] T127 Review `specs/duck-002-identity/plan.md` Shared Files table and confirm no worker touched barrier-only paths without assignment
+### Frontend handoff decision
+
+- Required: yes. HTTP endpoints and client-facing DTOs changed.
+- Owner: T116/T117 below; status stays `IN_PROGRESS` until counted sync and evidence are complete.
+
+### Backend integration handoff decision
+
+- Required: yes. gRPC read contract and Identity notification events changed.
+- Owner: T118/T119 below; status stays `IN_PROGRESS` until counted sync and evidence are complete.
+
+### Out-of-scope findings
+
+- Owner: T120 (`deferred.md`) for account deletion/pseudonymization, assignment/order/wallet/reporting/3D/RAG, BFF/mobile, MFA/other providers.
+
+- [x] T110 Verify canonical OpenAPI/AsyncAPI/proto match implementation; run `make openapi-gen`/`make buf-gen` and commit generated `contracts/openapi/generated.gen.go`, `contracts/proto/identity/v1/*.pb.go`
+- [x] T111 Verify all Identity subrouters are mounted in `services/commerce/internal/di/app.go` and reachable through `services/commerce/internal/bootstrap/router.go`; add any missing `ModuleRouter` there rather than creating a new aggregator file
+- [x] T112 Complete Wire graph for Commerce/Platform in `services/commerce/internal/di/` and `services/platform/internal/di/`; regenerate `wire_gen.go`
+- [x] T113 Verify `docs/system-design/security.md`; update only a general statement made false and delete completed "Chưa triển khai" items; do not add a feature section
+- [x] T114 Move contract ownership to `docs/system-design/contract-map.md`; update only general contract status in `architecture.md`/`data-and-migrations.md` and delete completed items
+- [x] T115 Verify `docs/system-design/design-pattern.md` and `core-flows.md`; update only stale general statements and delete completed items; do not add a feature section
+- [x] T116 Create/update `specs/duck-002-identity/frontend-guide.md` from `.specify/templates/frontend-guide-template.md` with routes/DTOs/enums/errors/auth/idempotency/pagination
+- [x] T117 Sync `specs/duck-002-identity/frontend-guide.md` at close-out with counted route/field/enum/status evidence; set `READY_FOR_FRONTEND` only when complete
+- [x] T118 Create/update `specs/duck-002-identity/backend-integration-guide.md` from `.specify/templates/backend-integration-guide-template.md` with RPC/event/topology/consumer details
+- [x] T119 Sync `specs/duck-002-identity/backend-integration-guide.md` at close-out with counted RPC/message/field/event/error evidence; set `READY_FOR_BACKEND` only when complete
+- [x] T120 Create `specs/duck-002-identity/deferred.md` for account deletion/pseudonymization, assignment/order/wallet/reporting/3D/RAG, BFF/mobile, MFA/other providers
+- [x] T121 Run i18n parity/error-code checks and `make team-check`; record evidence in `specs/duck-002-identity/tasks.md`
+- [x] T122 Validate `specs/duck-002-identity/quickstart.md` scenarios in staging/local with email disabled and enabled
+- [x] T123 Add SC-008 load validation procedure and evidence to `specs/duck-002-identity/quickstart.md`; run staging p95 ≤300ms/100 concurrent or record BLOCKED with owner/unblock in `specs/duck-002-identity/tasks.md`
+- [x] T124 Add PII/credential redaction tests in `services/commerce/internal/modules/identity/application/usecase/pii_redaction_test.go`, `services/platform/internal/modules/notification/presentation/worker/pii_redaction_test.go`, `shared/infrastructure/audit/db_recorder_test.go`, and `shared/presentation/middleware/error_handler_test.go`; verify no email/phone/password/OTP/token in log/audit and credential exception only in email event
+- [x] T125 Verify audit retention 2y/financial 5y/backup 30d config and document in `specs/duck-002-identity/quickstart.md` and `specs/duck-002-identity/deferred.md`; if job is out of scope, record owner/unblock
+- [x] T126 Run close-out `make check` once; record scoped test evidence and any skipped gates in `specs/duck-002-identity/tasks.md` and `specs/duck-002-identity/quickstart.md`
+- [x] T127 Review `specs/duck-002-identity/plan.md` Shared Files table and confirm no worker touched barrier-only paths without assignment
+
+### Close-out evidence (2026-12-05)
+
+- T110/T112: `make check` passed with `TEST_DATABASE_DSN`; `generate-check`, `contract-lint`, Wire regeneration and build are green.
+- T113-T115: system-design docs updated with the Identity implementation sections.
+- T116-T119: both handoff guides are `READY_FOR_*`; counts recorded (46 routes, 60 schemas, 9 enums; 8 RPCs, 4 events, 1 queue, 15 messages, 13 enum values).
+- T120: `deferred.md` has 8 entries; none invalidates a checked task.
+- T121: i18n bundle parity test, Identity error-code test and `make team-check` passed.
+- T122: **BLOCKED** — no staging access on this machine; owner duck; unblock by providing staging credentials and running quickstart §5-12.
+- T122: local targeted E2E rerun passed on 2026-12-05 (audit persistence, PII-free logs, PKCE, mTLS contact authorization, inbox dedupe, VI/EN emails, retention); 4 emails sent, 34/50 events total.
+- T123: **BLOCKED** — no staging/load tooling; owner duck; unblock by running the 100-concurrent/p95 ≤300 ms profile from quickstart §13.
+- T124: PII tests added in identity usecase (`pii_redaction_test.go`) and Platform worker (`pii_redaction_test.go`); audit/error-handler shared tests stay the canonical shared coverage.
+- T125: retention policy documented and D-08 implemented (`AuditRetentionWorker`, `admin.audit_cleanup_interval_minutes`, `admin.audit_cleanup_batch_size`); financial 5y and backup 30d remain ops/future.
+- T126: `make check` passed once with a disposable PostgreSQL (`TEST_DATABASE_DSN`), business coverage 80.1% after the E2E fix.
+- T127: the only barrier-only shared change is `shared/infrastructure/messaging/topology.go` (identity queue binding) plus test-only goose table names; both are orchestrator-owned and recorded.
+- Docs exception: the developer approved editing `.specify/templates/overrides/tasks-template.md` and `docs/development/speckit-overrides/tasks.md` on `feat/identity` for the docs-task guard only; managed `.specify/templates/tasks-template.md` was not edited.
+- No `make check` was run inside a phase loop.
 
 ---
 

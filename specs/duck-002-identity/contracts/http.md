@@ -101,7 +101,7 @@ Theo `contracts/openapi/components.yaml`: `type`, `title`, `status`, `detail?`, 
 
 ### Google BFF note
 
-BFF owns OAuth state/PKCE and redirect. Backend validates `redirectUri` against allowlist. Backend does not expose a redirect/callback route in this feature. `GoogleProvider.Exchange` is reused.
+BFF owns OAuth state/PKCE and redirect. Backend requires `codeVerifier` (43-128 chars) on `google/exchange` and `google/link`, validates `redirectUri` against the exact allowlist, and uses that URI for the token exchange. Backend does not expose a redirect/callback route in this feature.
 
 ### Unlink note
 

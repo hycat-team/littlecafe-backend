@@ -48,8 +48,8 @@ func (p *GoogleProvider) AuthURL(state string) string {
 }
 
 // Exchange swaps the authorization code for the user's normalized identity.
-func (p *GoogleProvider) Exchange(ctx context.Context, code string) (ports.OAuthIdentity, error) {
-	token, err := p.exchangeCode(ctx, code)
+func (p *GoogleProvider) Exchange(ctx context.Context, code string, redirectURI string, codeVerifier string) (ports.OAuthIdentity, error) {
+	token, err := p.exchangeCode(ctx, code, redirectURI, codeVerifier)
 	if err != nil {
 		return ports.OAuthIdentity{}, err
 	}
@@ -77,13 +77,16 @@ func (p *GoogleProvider) Exchange(ctx context.Context, code string) (ports.OAuth
 	return ports.OAuthIdentity{ProviderUserID: profile.Sub, Email: profile.Email, Name: profile.Name}, nil
 }
 
-func (p *GoogleProvider) exchangeCode(ctx context.Context, code string) (string, error) {
+func (p *GoogleProvider) exchangeCode(ctx context.Context, code string, redirectURI string, codeVerifier string) (string, error) {
 	form := url.Values{}
 	form.Set("code", code)
 	form.Set("client_id", p.cfg.Google.WebClientID)
 	form.Set("client_secret", p.cfg.Google.WebClientSecret)
-	form.Set("redirect_uri", p.cfg.Google.RedirectURI)
+	form.Set("redirect_uri", redirectURI)
 	form.Set("grant_type", "authorization_code")
+	if verifier := strings.TrimSpace(codeVerifier); verifier != "" {
+		form.Set("code_verifier", verifier)
+	}
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, googleTokenEndpoint, strings.NewReader(form.Encode()))
 	if err != nil {

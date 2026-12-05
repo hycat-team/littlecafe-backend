@@ -13,6 +13,7 @@ type Config struct {
 	Server      Server       `mapstructure:"server"`
 	Database    Database     `mapstructure:"database"`
 	Jwt         Jwt          `mapstructure:"jwt"`
+	Auth        Auth         `mapstructure:"auth"`
 	Logger      Logger       `mapstructure:"logger"`
 	Startup     Startup      `mapstructure:"startup"`
 	Redis       Redis        `mapstructure:"redis"`
@@ -111,6 +112,12 @@ type Jwt struct {
 	PublicKeyFile string `mapstructure:"public_key_file"`
 }
 
+// Auth holds the shared secret that authenticates identity headers forwarded by
+// the OpenResty gateway. HTTP authentication happens only at the gateway.
+type Auth struct {
+	InternalToken string `mapstructure:"internal_token"`
+}
+
 // Logger holds logging settings.
 type Logger struct {
 	LogLevel  string `mapstructure:"log_level"`
@@ -153,5 +160,7 @@ type Cloudinary struct {
 
 // AdminConfig holds admin-plane settings.
 type AdminConfig struct {
-	AuditRetentionMonths int `mapstructure:"audit_retention_months"`
+	AuditRetentionMonths        int `mapstructure:"audit_retention_months"`
+	AuditCleanupIntervalMinutes int `mapstructure:"audit_cleanup_interval_minutes"`
+	AuditCleanupBatchSize       int `mapstructure:"audit_cleanup_batch_size"`
 }

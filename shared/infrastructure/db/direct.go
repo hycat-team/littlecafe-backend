@@ -5,7 +5,6 @@ import (
 
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
-	gormlogger "gorm.io/gorm/logger"
 
 	"github.com/hycat-team/littlecafe-backend/shared/config"
 )
@@ -29,7 +28,7 @@ func DirectDSN(cfg *config.Config) string {
 // Callers must close the underlying sql.DB.
 func OpenDirectDB(cfg *config.Config) (*gorm.DB, error) {
 	opened, err := gorm.Open(postgres.Open(DirectDSN(cfg)), &gorm.Config{
-		Logger: gormlogger.Default.LogMode(gormlogger.Warn),
+		Logger: newGormLogger(),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("open direct connection: %w", err)

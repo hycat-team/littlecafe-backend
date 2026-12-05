@@ -133,13 +133,15 @@ func (r *fakeAccountRepository) UpdateProfile(_ context.Context, id uuid.UUID, d
 	return nil
 }
 
-func (r *fakeAccountRepository) UpdatePassword(_ context.Context, id uuid.UUID, passwordHash string) (int64, error) {
+func (r *fakeAccountRepository) UpdatePassword(_ context.Context, id uuid.UUID, passwordHash string, bumpTokenVersion bool) (int64, error) {
 	account, ok := r.byID[id]
 	if !ok {
 		return 0, errFakeNotFound
 	}
 	account.PasswordHash = &passwordHash
-	account.TokenVersion++
+	if bumpTokenVersion {
+		account.TokenVersion++
+	}
 	return account.TokenVersion, nil
 }
 
@@ -221,6 +223,16 @@ func (r *fakeRoleGrantRepository) ListActiveByAccountIDs(_ context.Context, acco
 	grants := make([]*entities.RoleGrant, 0)
 	for _, grant := range r.grants {
 		if _, ok := wanted[grant.AccountID]; ok && grant.IsActive() {
+			grants = append(grants, grant)
+		}
+	}
+	return grants, nil
+}
+
+func (r *fakeRoleGrantRepository) ListActiveByBranch(_ context.Context, branchID uuid.UUID) ([]*entities.RoleGrant, error) {
+	grants := make([]*entities.RoleGrant, 0)
+	for _, grant := range r.grants {
+		if grant.IsActive() && sameBranch(grant.BranchID, &branchID) {
 			grants = append(grants, grant)
 		}
 	}
@@ -310,10 +322,11 @@ func sameBranch(a, b *uuid.UUID) bool {
 
 // fakeRefreshSessionRepository is an in-memory RefreshSessionRepository.
 type fakeRefreshSessionRepository struct {
-	byID        map[uuid.UUID]*entities.RefreshSession
-	byDigest    map[string]*entities.RefreshSession
-	uow         *fakeUnitOfWork
-	createdInTx []bool
+	byID           map[uuid.UUID]*entities.RefreshSession
+	byDigest       map[string]*entities.RefreshSession
+	uow            *fakeUnitOfWork
+	createdInTx    []bool
+	rotateOverride *bool
 }
 
 func newFakeRefreshSessionRepository(uow ...*fakeUnitOfWork) *fakeRefreshSessionRepository {
@@ -362,6 +375,15 @@ func (r *fakeRefreshSessionRepository) Create(_ context.Context, session *entiti
 }
 
 func (r *fakeRefreshSessionRepository) Rotate(_ context.Context, id uuid.UUID, rotatedAt time.Time) (bool, error) {
+	if r.rotateOverride != nil {
+		// A lost rotation means another request already rotated the row.
+		if !*r.rotateOverride {
+			if session, ok := r.byID[id]; ok {
+				session.RotatedAt = &rotatedAt
+			}
+		}
+		return *r.rotateOverride, nil
+	}
 	session, ok := r.byID[id]
 	if !ok || !session.IsActive(rotatedAt) {
 		return false, nil
@@ -397,6 +419,343 @@ func (r *fakeRefreshSessionRepository) RevokeAllByAccount(_ context.Context, acc
 		}
 	}
 	return changed, nil
+}
+
+// fakePasswordResetStore is an in-memory one-time reset-token store. TakeToken
+// consumes the entry so reuse tests see the documented single-use behaviour.
+type fakePasswordResetStore struct {
+	tokens  map[string]uuid.UUID
+	saved   []string
+	saveErr error
+	takeErr error
+}
+
+func newFakePasswordResetStore() *fakePasswordResetStore {
+	return &fakePasswordResetStore{tokens: make(map[string]uuid.UUID)}
+}
+
+func (s *fakePasswordResetStore) SaveToken(_ context.Context, token string, accountID uuid.UUID) error {
+	if s.saveErr != nil {
+		return s.saveErr
+	}
+	s.tokens[token] = accountID
+	s.saved = append(s.saved, token)
+	return nil
+}
+
+func (s *fakePasswordResetStore) TakeToken(_ context.Context, token string) (uuid.UUID, error) {
+	if s.takeErr != nil {
+		return uuid.Nil, s.takeErr
+	}
+	accountID, ok := s.tokens[token]
+	if !ok {
+		return uuid.Nil, ports.ErrResetTokenNotFound
+	}
+	delete(s.tokens, token)
+	return accountID, nil
+}
+
+// fakeAccountInviteRepository is an in-memory AccountInviteRepository.
+type fakeAccountInviteRepository struct {
+	byID map[uuid.UUID]*entities.AccountInvite
+}
+
+func newFakeAccountInviteRepository() *fakeAccountInviteRepository {
+	return &fakeAccountInviteRepository{byID: make(map[uuid.UUID]*entities.AccountInvite)}
+}
+
+func (r *fakeAccountInviteRepository) GetByID(_ context.Context, id uuid.UUID) (*entities.AccountInvite, error) {
+	invite, ok := r.byID[id]
+	if !ok {
+		return nil, errFakeNotFound
+	}
+	return invite, nil
+}
+
+func (r *fakeAccountInviteRepository) GetByTokenDigest(_ context.Context, digest string) (*entities.AccountInvite, error) {
+	for _, invite := range r.byID {
+		if invite.TokenDigest == digest {
+			return invite, nil
+		}
+	}
+	return nil, errFakeNotFound
+}
+
+func (r *fakeAccountInviteRepository) Create(_ context.Context, invite *entities.AccountInvite) error {
+	if invite.ID == uuid.Nil {
+		invite.ID = uuid.New()
+	}
+	r.byID[invite.ID] = invite
+	return nil
+}
+
+func (r *fakeAccountInviteRepository) Accept(_ context.Context, id uuid.UUID, acceptedBy uuid.UUID, acceptedAt time.Time) (bool, error) {
+	invite, ok := r.byID[id]
+	if !ok || invite.Status != constants.InviteStatusPending || !invite.ExpiresAt.After(acceptedAt) {
+		return false, nil
+	}
+	invite.Status = constants.InviteStatusAccepted
+	invite.AcceptedAt = &acceptedAt
+	invite.AcceptedBy = &acceptedBy
+	return true, nil
+}
+
+func (r *fakeAccountInviteRepository) Revoke(_ context.Context, id uuid.UUID, revokedAt time.Time) (bool, error) {
+	invite, ok := r.byID[id]
+	if !ok || invite.Status != constants.InviteStatusPending {
+		return false, nil
+	}
+	invite.Status = constants.InviteStatusRevoked
+	invite.RevokedAt = &revokedAt
+	return true, nil
+}
+
+func (r *fakeAccountInviteRepository) Resend(_ context.Context, id uuid.UUID, now, expiresAt time.Time) (bool, error) {
+	invite, ok := r.byID[id]
+	if !ok || invite.Status != constants.InviteStatusPending || !invite.ExpiresAt.After(now) {
+		return false, nil
+	}
+	invite.ExpiresAt = expiresAt
+	return true, nil
+}
+
+func (r *fakeAccountInviteRepository) List(_ context.Context, filter domainrepositories.AccountInviteFilter, _ domainrepositories.AdminPageRequest) (*domainrepositories.AdminPageResult[*entities.AccountInvite], error) {
+	items := make([]*entities.AccountInvite, 0)
+	for _, invite := range r.byID {
+		if filter.BranchID != nil && invite.BranchID != *filter.BranchID {
+			continue
+		}
+		if filter.Status != "" && invite.Status != filter.Status {
+			continue
+		}
+		if filter.Expired && !invite.IsExpired(time.Now().UTC()) {
+			continue
+		}
+		items = append(items, invite)
+	}
+	return &domainrepositories.AdminPageResult[*entities.AccountInvite]{Items: items, TotalItems: int64(len(items))}, nil
+}
+
+// fakeInviteTokenStore is an in-memory AccountInviteTokenStore.
+type fakeInviteTokenStore struct {
+	tokens map[uuid.UUID]string
+}
+
+func newFakeInviteTokenStore() *fakeInviteTokenStore {
+	return &fakeInviteTokenStore{tokens: make(map[uuid.UUID]string)}
+}
+
+func (s *fakeInviteTokenStore) Save(_ context.Context, inviteID uuid.UUID, token string, _ time.Duration) error {
+	s.tokens[inviteID] = token
+	return nil
+}
+
+func (s *fakeInviteTokenStore) Get(_ context.Context, inviteID uuid.UUID) (string, error) {
+	token, ok := s.tokens[inviteID]
+	if !ok {
+		return "", ports.ErrInviteTokenNotFound
+	}
+	return token, nil
+}
+
+func (s *fakeInviteTokenStore) Delete(_ context.Context, inviteID uuid.UUID) error {
+	delete(s.tokens, inviteID)
+	return nil
+}
+
+// fakeCooldownStore is an in-memory CooldownStore.
+type fakeCooldownStore struct {
+	clock *testClock
+	until map[string]time.Time
+}
+
+func newFakeCooldownStore(clock *testClock) *fakeCooldownStore {
+	return &fakeCooldownStore{clock: clock, until: make(map[string]time.Time)}
+}
+
+func (s *fakeCooldownStore) InCooldown(_ context.Context, key string) (bool, error) {
+	until, ok := s.until[key]
+	return ok && s.clock.Now().Before(until), nil
+}
+
+func (s *fakeCooldownStore) Start(_ context.Context, key string, ttl time.Duration) error {
+	s.until[key] = s.clock.Now().Add(ttl)
+	return nil
+}
+
+// fakeChildRepository is an in-memory ChildProfileRepository.
+type fakeChildRepository struct {
+	byID  map[uuid.UUID]*entities.ChildProfile
+	links *fakeGuardianLinkRepository
+}
+
+func newFakeChildRepository() *fakeChildRepository {
+	return &fakeChildRepository{byID: make(map[uuid.UUID]*entities.ChildProfile)}
+}
+
+func (r *fakeChildRepository) GetByID(_ context.Context, id uuid.UUID) (*entities.ChildProfile, error) {
+	child, ok := r.byID[id]
+	if !ok {
+		return nil, errFakeNotFound
+	}
+	return child, nil
+}
+
+func (r *fakeChildRepository) Create(_ context.Context, child *entities.ChildProfile) error {
+	if child.ID == uuid.Nil {
+		child.ID = uuid.New()
+	}
+	r.byID[child.ID] = child
+	return nil
+}
+
+func (r *fakeChildRepository) UpdateDetails(_ context.Context, id uuid.UUID, nickname string, dateOfBirth time.Time, gender constants.Gender) error {
+	child, ok := r.byID[id]
+	if !ok {
+		return errFakeNotFound
+	}
+	child.Nickname = nickname
+	child.DateOfBirth = dateOfBirth
+	child.Gender = gender
+	return nil
+}
+
+func (r *fakeChildRepository) ListByGuardian(_ context.Context, guardianID uuid.UUID, _ domainrepositories.CursorPageRequest) (*domainrepositories.CursorPageResult[*entities.ChildProfile], error) {
+	items := make([]*entities.ChildProfile, 0)
+	seen := make(map[uuid.UUID]struct{})
+	if r.links != nil {
+		for _, link := range r.links.links {
+			if link.GuardianID != guardianID || link.RevokedAt != nil {
+				continue
+			}
+			if _, ok := seen[link.ChildID]; ok {
+				continue
+			}
+			if child, ok := r.byID[link.ChildID]; ok {
+				seen[link.ChildID] = struct{}{}
+				items = append(items, child)
+			}
+		}
+	}
+	return &domainrepositories.CursorPageResult[*entities.ChildProfile]{Items: items}, nil
+}
+
+// fakeGuardianLinkRepository is an in-memory GuardianLinkRepository.
+type fakeGuardianLinkRepository struct {
+	links []*entities.GuardianLink
+}
+
+func newFakeGuardianLinkRepository() *fakeGuardianLinkRepository {
+	return &fakeGuardianLinkRepository{}
+}
+
+func (r *fakeGuardianLinkRepository) GetByID(_ context.Context, id uuid.UUID) (*entities.GuardianLink, error) {
+	for _, link := range r.links {
+		if link.ID == id {
+			return link, nil
+		}
+	}
+	return nil, errFakeNotFound
+}
+
+func (r *fakeGuardianLinkRepository) GetActiveByGuardianAndChild(_ context.Context, guardianID, childID uuid.UUID) (*entities.GuardianLink, error) {
+	for _, link := range r.links {
+		if link.GuardianID == guardianID && link.ChildID == childID && link.IsActive() {
+			return link, nil
+		}
+	}
+	return nil, errFakeNotFound
+}
+
+func (r *fakeGuardianLinkRepository) ExistsActive(_ context.Context, guardianID, childID uuid.UUID) (bool, error) {
+	for _, link := range r.links {
+		if link.GuardianID == guardianID && link.ChildID == childID && link.IsActive() {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+func (r *fakeGuardianLinkRepository) ListByChild(_ context.Context, childID uuid.UUID) ([]*entities.GuardianLink, error) {
+	items := make([]*entities.GuardianLink, 0)
+	for _, link := range r.links {
+		if link.ChildID == childID {
+			items = append(items, link)
+		}
+	}
+	return items, nil
+}
+
+func (r *fakeGuardianLinkRepository) ListActiveByChild(_ context.Context, childID uuid.UUID) ([]*entities.GuardianLink, error) {
+	items := make([]*entities.GuardianLink, 0)
+	for _, link := range r.links {
+		if link.ChildID == childID && link.IsActive() {
+			items = append(items, link)
+		}
+	}
+	return items, nil
+}
+
+func (r *fakeGuardianLinkRepository) Create(_ context.Context, link *entities.GuardianLink) error {
+	if link.ID == uuid.Nil {
+		link.ID = uuid.New()
+	}
+	for _, existing := range r.links {
+		if existing.GuardianID == link.GuardianID && existing.ChildID == link.ChildID && existing.IsActive() {
+			return errFakeDuplicate
+		}
+	}
+	r.links = append(r.links, link)
+	return nil
+}
+
+func (r *fakeGuardianLinkRepository) Revoke(_ context.Context, id uuid.UUID, revokedAt time.Time) (bool, error) {
+	for _, link := range r.links {
+		if link.ID == id && link.IsActive() {
+			link.RevokedAt = &revokedAt
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+// fakeGuardianInviteStore is an in-memory GuardianInviteStore with a clock.
+type fakeGuardianInviteStore struct {
+	clock     *testClock
+	codes     map[string]ports.GuardianInviteData
+	cooldowns map[uuid.UUID]time.Time
+}
+
+func newFakeGuardianInviteStore(clock *testClock) *fakeGuardianInviteStore {
+	return &fakeGuardianInviteStore{
+		clock:     clock,
+		codes:     make(map[string]ports.GuardianInviteData),
+		cooldowns: make(map[uuid.UUID]time.Time),
+	}
+}
+
+func (s *fakeGuardianInviteStore) Save(_ context.Context, code string, data ports.GuardianInviteData, _ time.Duration) error {
+	s.codes[code] = data
+	return nil
+}
+
+func (s *fakeGuardianInviteStore) Take(_ context.Context, code string) (*ports.GuardianInviteData, error) {
+	data, ok := s.codes[code]
+	if !ok {
+		return nil, ports.ErrGuardianInviteNotFound
+	}
+	delete(s.codes, code)
+	return &data, nil
+}
+
+func (s *fakeGuardianInviteStore) InCooldown(_ context.Context, childID uuid.UUID) (bool, error) {
+	until, ok := s.cooldowns[childID]
+	return ok && s.clock.Now().Before(until), nil
+}
+
+func (s *fakeGuardianInviteStore) StartCooldown(_ context.Context, childID uuid.UUID, ttl time.Duration) error {
+	s.cooldowns[childID] = s.clock.Now().Add(ttl)
+	return nil
 }
 
 // fakeBranchRepository is an in-memory BranchRepository. The me tests only
@@ -757,6 +1116,14 @@ func (r *fakeOutboxRepository) CountPending(_ context.Context) (int64, error) {
 	return int64(len(r.records)), nil
 }
 
+func (r *fakeOutboxRepository) CountFailed(_ context.Context) (int64, error) {
+	return 0, nil
+}
+
+func (r *fakeOutboxRepository) OldestPendingAge(_ context.Context) (time.Duration, error) {
+	return 0, nil
+}
+
 func (r *fakeOutboxRepository) SendNotification(_ context.Context) error { return nil }
 
 // fakePasswordHasher keeps tests fast. The marker makes it obvious that the
@@ -807,19 +1174,23 @@ func (g *fakeOTPGenerator) Generate(length int) (string, error) {
 // fakeOAuthProvider returns the queued Google identity and records the code it
 // received. It never performs network I/O.
 type fakeOAuthProvider struct {
-	identity ports.OAuthIdentity
-	err      error
-	calls    int
-	lastCode string
+	identity         ports.OAuthIdentity
+	err              error
+	calls            int
+	lastCode         string
+	lastRedirectURI  string
+	lastCodeVerifier string
 }
 
 func (p *fakeOAuthProvider) AuthURL(state string) string {
 	return "https://accounts.google.com/o/oauth2/auth?state=" + state
 }
 
-func (p *fakeOAuthProvider) Exchange(_ context.Context, code string) (ports.OAuthIdentity, error) {
+func (p *fakeOAuthProvider) Exchange(_ context.Context, code string, redirectURI string, codeVerifier string) (ports.OAuthIdentity, error) {
 	p.calls++
 	p.lastCode = code
+	p.lastRedirectURI = redirectURI
+	p.lastCodeVerifier = codeVerifier
 	if p.err != nil {
 		return ports.OAuthIdentity{}, p.err
 	}
@@ -831,6 +1202,7 @@ func (p *fakeOAuthProvider) Exchange(_ context.Context, code string) (ports.OAut
 type fakeTokenService struct {
 	access          *ports.IssuedAccessToken
 	refresh         *ports.IssuedRefreshToken
+	refreshQueue    []*ports.IssuedRefreshToken
 	signErr         error
 	refreshErr      error
 	signCalls       int
@@ -869,7 +1241,74 @@ func (s *fakeTokenService) NewRefreshToken() (*ports.IssuedRefreshToken, error) 
 	if s.refreshErr != nil {
 		return nil, s.refreshErr
 	}
+	if len(s.refreshQueue) > 0 {
+		next := s.refreshQueue[0]
+		s.refreshQueue = s.refreshQueue[1:]
+		return next, nil
+	}
 	return s.refresh, nil
+}
+
+// DigestRefreshToken keeps the fake digest deterministic and distinguishable
+// from the stored value so tests can seed a known plain token.
+func (s *fakeTokenService) DigestRefreshToken(token string) string {
+	return token + "-digest"
+}
+
+func (s *fakeTokenService) queueRefresh(tokens ...*ports.IssuedRefreshToken) {
+	s.refreshQueue = append(s.refreshQueue, tokens...)
+}
+
+// fakeAuthStateStore is an in-memory AuthStateStore for logout-all cache
+// invalidation assertions.
+type fakeAuthStateStore struct {
+	states  map[uuid.UUID]ports.AuthState
+	deleted []uuid.UUID
+	delErr  error
+}
+
+func newFakeAuthStateStore() *fakeAuthStateStore {
+	return &fakeAuthStateStore{states: make(map[uuid.UUID]ports.AuthState)}
+}
+
+func (s *fakeAuthStateStore) Get(_ context.Context, accountID uuid.UUID) (*ports.AuthState, error) {
+	state, ok := s.states[accountID]
+	if !ok {
+		return nil, ports.ErrAuthStateNotFound
+	}
+	return &state, nil
+}
+
+func (s *fakeAuthStateStore) Set(_ context.Context, accountID uuid.UUID, state ports.AuthState) error {
+	s.states[accountID] = state
+	return nil
+}
+
+func (s *fakeAuthStateStore) Delete(_ context.Context, accountID uuid.UUID) error {
+	if s.delErr != nil {
+		return s.delErr
+	}
+	delete(s.states, accountID)
+	s.deleted = append(s.deleted, accountID)
+	return nil
+}
+
+// fakeAuthStateInvalidator records outbox invalidations.
+type fakeAuthStateInvalidator struct {
+	ids []uuid.UUID
+	err error
+}
+
+func newFakeAuthStateInvalidator() *fakeAuthStateInvalidator {
+	return &fakeAuthStateInvalidator{ids: make([]uuid.UUID, 0)}
+}
+
+func (i *fakeAuthStateInvalidator) Invalidate(_ context.Context, accountID uuid.UUID) error {
+	if i.err != nil {
+		return i.err
+	}
+	i.ids = append(i.ids, accountID)
+	return nil
 }
 
 // fakeAuditRecorder records entries and whether they were written inside a

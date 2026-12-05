@@ -22,6 +22,7 @@ func InitializeApp(cfg *commerceconfig.Config, log logger.Interface) (*bootstrap
 		db.NewPostgresConnection,
 		caching.NewRedisConnection,
 		sharedroot.ProviderSet,
+		newOutboxHandlerRegistry,
 		IdentityProviderSet,
 		newModuleRouters,
 		bootstrap.NewRouter,

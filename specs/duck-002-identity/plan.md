@@ -1,6 +1,6 @@
 # Implementation Plan: Identity — Account, AuthN, RBAC, Branch và Guardian-Child
 
-**Branch**: `feat/identity` | **Date**: 2026-12-04 | **Spec**: [spec.md](./spec.md)
+**Branch**: `feat/identity` | **Feature**: `specs/duck-002-identity` | **Date**: 2026-12-04 | **Spec**: [spec.md](./spec.md)
 
 **Input**: Feature specification from `specs/duck-002-identity/spec.md`
 
@@ -30,7 +30,7 @@ Thiết kế dùng PostgreSQL cho dữ liệu nghiệp vụ, Redis cho dữ li�
 - PostgreSQL `littlecafe_commerce`, schema `identity` (accounts, branches, grants, child, guardian links, refresh sessions, account invites).
 - PostgreSQL `littlecafe_platform`, schema `notification` (notification, delivery attempt).
 - Existing `outbox_records`, `inbox_messages`, `audit_log` per service.
-- Redis: pending registration, OTP/attempts/cooldown, reset token, auth state cache, Guardian invite code, access-token blacklist.
+- Redis: pending registration, OTP/attempts/cooldown, reset token, auth state cache, Guardian invite code.
 
 **Testing**: Go unit test + `httptest`, env-gated PostgreSQL integration test, contract lint/codegen drift, race test scoped by phase, UAT-001/UAT-007/UAT-010.
 
@@ -202,7 +202,7 @@ Output:
 
 - Commerce schema `identity`: `accounts`, `account_identities`, `branches`, `account_role_grants`, `child_profiles`, `guardian_links`, `refresh_sessions`, `account_invites`.
 - Platform schema `notification`: `notifications`, `delivery_attempts`.
-- Redis: registration temp data, OTP/attempts/cooldown, reset token, auth state, guardian invite, access-token blacklist.
+- Redis: registration temp data, OTP/attempts/cooldown, reset token, auth state, guardian invite.
 - Không tạo `account_tokens`, `password_reset_tokens`, `guardian_invites` table.
 
 ### Contract summary

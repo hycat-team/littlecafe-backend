@@ -332,7 +332,14 @@ func (uc *GoogleUseCase) exchangeIdentity(ctx context.Context, req identitydto.G
 	if strings.TrimSpace(req.Code) == "" {
 		return ports.OAuthIdentity{}, apperror.NewBadRequest(i18n.ValidationRequired, "code")
 	}
-	identity, err := uc.oauth.Exchange(ctx, req.Code)
+	codeVerifier := strings.TrimSpace(req.CodeVerifier)
+	if codeVerifier == "" {
+		return ports.OAuthIdentity{}, apperror.NewBadRequest(i18n.ValidationRequired, "codeVerifier")
+	}
+	if len(codeVerifier) < 43 || len(codeVerifier) > 128 {
+		return ports.OAuthIdentity{}, apperror.NewBadRequest(i18n.ValidationParamInvalid, "codeVerifier")
+	}
+	identity, err := uc.oauth.Exchange(ctx, req.Code, req.RedirectURI, codeVerifier)
 	if err != nil {
 		return ports.OAuthIdentity{}, apperror.NewUpstreamUnavailable(err)
 	}

@@ -1,6 +1,8 @@
 package messaging
 
 import (
+	"time"
+
 	amqp "github.com/rabbitmq/amqp091-go"
 )
 
@@ -15,6 +17,10 @@ const (
 	QueueTypeClassic = "classic"
 	// QueueTypeQuorum is the queue type declared via x-queue-type=quorum.
 	QueueTypeQuorum = "quorum"
+
+	// DLQMessageTTL bounds how long a failed event (which may contain a
+	// short-lived OTP) stays in the dead-letter queue.
+	DLQMessageTTL = 24 * time.Hour
 )
 
 // Binding defines a queue bound to an exchange with routing keys and queue
@@ -40,10 +46,23 @@ func queueArgs(queue string, isQuorum bool) amqp.Table {
 	return args
 }
 
-// Topology starts empty. Every queue must be introduced together with its
-// AsyncAPI/JSON Schema contract; the bootstrap intentionally ships no fake
-// business event.
-var Topology = []Binding{}
+// Topology is the broker declaration list. Each binding must have an approved
+// AsyncAPI/JSON Schema contract; no sample business event is declared.
+var Topology = []Binding{
+	{
+		Queue: "platform.notification.identity",
+		RoutingKeys: []string{
+			"identity.registration_otp.requested",
+			"identity.password_reset_otp.requested",
+			"identity.google_unlink_otp.requested",
+			"identity.account_invite.created",
+		},
+		Exchange:    ExchangeName,
+		Args:        queueArgs("platform.notification.identity", true),
+		Prefetch:    20,
+		Concurrency: 2,
+	},
+}
 
 // DLQTopology dead-letters every primary queue into its own .dlq queue.
 var DLQTopology = func() []Binding {
@@ -53,6 +72,9 @@ var DLQTopology = func() []Binding {
 			Queue:       b.Queue + ".dlq",
 			RoutingKeys: []string{b.Queue + ".dlq"},
 			Exchange:    ExchangeDLXName,
+			Args: amqp.Table{
+				"x-message-ttl": int64(DLQMessageTTL / time.Millisecond),
+			},
 		})
 	}
 	return out

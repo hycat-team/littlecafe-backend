@@ -13,5 +13,5 @@ type OAuthIdentity struct {
 // OAuthProvider builds an authorization URL and exchanges the callback code.
 type OAuthProvider interface {
 	AuthURL(state string) string
-	Exchange(ctx context.Context, code string) (OAuthIdentity, error)
+	Exchange(ctx context.Context, code string, redirectURI string, codeVerifier string) (OAuthIdentity, error)
 }

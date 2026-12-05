@@ -117,3 +117,30 @@ func optionalUUID(value string) (*uuid.UUID, error) {
 }
 
 var _ appaudit.Recorder = (*DBRecorder)(nil)
+
+// DeleteOlderThan removes at most batchSize audit rows older than cutoff. The
+// retention worker calls it repeatedly until a short batch is returned.
+func (r *DBRecorder) DeleteOlderThan(ctx context.Context, cutoff time.Time, batchSize int) (int64, error) {
+	if r == nil || r.baseDB == nil {
+		return 0, errors.New("audit: database is not configured")
+	}
+	if batchSize <= 0 {
+		batchSize = 500
+	}
+	result := r.getDB(ctx).Exec(
+		`DELETE FROM audit_log
+		 WHERE id IN (
+			SELECT id FROM audit_log
+			WHERE occurred_at < ?
+			ORDER BY occurred_at ASC
+			LIMIT ?
+		 )`,
+		cutoff.UTC(), batchSize,
+	)
+	if result.Error != nil {
+		return 0, result.Error
+	}
+	return result.RowsAffected, nil
+}
+
+var _ appaudit.RetentionStore = (*DBRecorder)(nil)

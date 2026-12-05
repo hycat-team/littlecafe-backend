@@ -38,7 +38,8 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 		return nil, err
 	}
 	outboxGaugeProbe := messaging.NewOutboxGaugeProbe(cfg, log)
-	outboxUseCase := usecase.NewOutboxUseCase(outboxRepository, rabbitMQClient, outboxGaugeProbe, cfg, log)
+	outboxHandlerRegistry := newOutboxHandlerRegistry()
+	outboxUseCase := usecase.NewOutboxUseCase(outboxRepository, rabbitMQClient, outboxGaugeProbe, cfg, log, outboxHandlerRegistry)
 	outboxListener, err := db.NewOutboxListener(cfg, log)
 	if err != nil {
 		return nil, err

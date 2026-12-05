@@ -10,7 +10,6 @@ import (
 
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
-	gormlogger "gorm.io/gorm/logger"
 	"gorm.io/gorm/schema"
 )
 
@@ -28,7 +27,7 @@ func NewPostgresConnection(cfg *config.Config, l pkglogger.Interface) (*gorm.DB,
 	)
 
 	openedDB, err := gorm.Open(postgres.Open(dsn), &gorm.Config{
-		Logger: gormlogger.Default.LogMode(gormlogger.Warn),
+		Logger: newGormLogger(),
 		NamingStrategy: schema.NamingStrategy{
 			SingularTable: true,
 		},

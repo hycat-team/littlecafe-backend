@@ -23,6 +23,7 @@ x-runtime: &runtime
         RABBITMQ_HOST: rabbitmq
         JWT_PUBLIC_KEY: /run/littlecafe/jwt/jwt-public.pem
         JWT_PRIVATE_KEY: ""
+        GATEWAY_INTERNAL_TOKEN: "${GATEWAY_INTERNAL_TOKEN:-}"
         TZ: Asia/Ho_Chi_Minh
     depends_on:
         postgres: {condition: service_healthy}
@@ -246,25 +247,42 @@ services:
             DB_USER: littlecafe_platform
             DB_PASSWORD: ${PLATFORM_DB_PASSWORD:?PLATFORM_DB_PASSWORD is required}
             DB_NAME: littlecafe_platform
+            IDENTITY_GRPC_ADDRESS: commerce:9090
             GRPC_TLS_CA_FILE: /run/littlecafe/certs/ca.crt
             GRPC_TLS_CERT_FILE: /run/littlecafe/certs/platform.crt
             GRPC_TLS_KEY_FILE: /run/littlecafe/certs/platform.key
+            GRPC_CLIENT_TLS_CA_FILE: /run/littlecafe/certs/ca.crt
+            GRPC_CLIENT_TLS_CERT_FILE: /run/littlecafe/certs/platform-client.crt
+            GRPC_CLIENT_TLS_KEY_FILE: /run/littlecafe/certs/platform-client.key
+            GRPC_CLIENT_TLS_SERVER_NAME: commerce
         volumes:
             - ${CERTS_DIR:-/opt/littlecafe-secrets/certs}:/run/littlecafe/certs:ro
             - ${JWT_DIR:-/opt/littlecafe-secrets/jwt}/jwt-public.pem:/run/littlecafe/jwt/jwt-public.pem:ro
 
     nginx:
-        image: nginx:alpine
+        image: ${OPENRESTY_IMAGE:-littlecafe/openresty-auth:latest}
+        build:
+            context: ..
+            dockerfile: deployments/openresty/Dockerfile
         restart: unless-stopped
-        mem_limit: 48m
+        mem_limit: 128m
         environment:
             API_DOMAIN: ${API_DOMAIN:?API_DOMAIN is required}
             HTTPS_PORT: ${HTTPS_PORT:-443}
-            NGINX_ENVSUBST_FILTER: ^(API_DOMAIN|HTTPS_PORT)
+            JWT_PUBLIC_KEY_FILE: /run/littlecafe/jwt/jwt-public.pem
+            JWT_ISSUER: littlecafe
+            JWT_AUDIENCE: littlecafe-api
+            REDIS_HOST: redis
+            REDIS_PORT: "6379"
+            REDIS_PASSWORD: "${REDIS_PASSWORD:-}"
+            REDIS_DB: "0"
+            GATEWAY_INTERNAL_TOKEN: "${GATEWAY_INTERNAL_TOKEN:-}"
+            FRONTEND_ORIGINS: "${FRONTEND_ORIGINS:-https://littlecafe.kids}"
             TZ: Asia/Ho_Chi_Minh
         ports: ["${HTTP_PORT:-80}:80", "${HTTPS_PORT:-443}:443"]
         volumes:
             - ./nginx/prod.conf:/etc/nginx/templates/default.conf.template:ro
+            - ${JWT_DIR:-/opt/littlecafe-secrets/jwt}:/run/littlecafe/jwt:ro
             - ${TLS_DIR:-/opt/littlecafe-tls}:/etc/nginx/tls:ro
         security_opt: *security
         logging: *logging

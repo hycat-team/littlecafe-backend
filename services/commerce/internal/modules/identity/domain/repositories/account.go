@@ -27,9 +27,9 @@ type AccountRepository interface {
 	GetByEmail(ctx context.Context, email string) (*entities.Account, error)
 	Create(ctx context.Context, account *entities.Account) error
 	UpdateProfile(ctx context.Context, id uuid.UUID, displayName string, phone *string) error
-	// UpdatePassword stores a new password hash and bumps token_version,
-	// returning the new version.
-	UpdatePassword(ctx context.Context, id uuid.UUID, passwordHash string) (int64, error)
+	// UpdatePassword stores a new password hash and optionally bumps
+	// token_version, returning the resulting version.
+	UpdatePassword(ctx context.Context, id uuid.UUID, passwordHash string, bumpTokenVersion bool) (int64, error)
 	// SetStatus changes ACTIVE/DISABLED and bumps token_version, returning the
 	// new version.
 	SetStatus(ctx context.Context, id uuid.UUID, status constants.AccountStatus) (int64, error)

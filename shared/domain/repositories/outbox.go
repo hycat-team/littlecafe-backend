@@ -83,5 +83,12 @@ type OutboxRepository interface {
 	DeletePublishedBefore(ctx context.Context, since time.Time) (int64, error)
 	// CountPending trả về số record còn chờ publish (gauge outbox_pending).
 	CountPending(ctx context.Context) (int64, error)
+	// CountFailed trả về số record đã hết retry hoặc đang lỗi (gauge
+	// outbox_failed). Record FAILED không còn được claim khi attempts đã đạt
+	// giới hạn, nên cần alert riêng.
+	CountFailed(ctx context.Context) (int64, error)
+	// OldestPendingAge trả về tuổi của record PENDING lâu nhất; 0 khi không có
+	// record nào.
+	OldestPendingAge(ctx context.Context) (time.Duration, error)
 	SendNotification(ctx context.Context) error
 }

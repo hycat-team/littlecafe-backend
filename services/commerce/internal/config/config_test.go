@@ -17,9 +17,8 @@ func validCommerceConfig() *Config {
 		},
 		Google: Google{RedirectURIAllowlistRaw: "http://localhost:3000"},
 		Identity: Identity{
-			AccessTokenTTLSeconds:    900,
-			RefreshTokenTTLSeconds:   2592000,
-			AuthStateCacheTTLSeconds: 3600,
+			AccessTokenTTLSeconds:  900,
+			RefreshTokenTTLSeconds: 2592000,
 			OTP: IdentityOTP{
 				Length:                6,
 				TTLSeconds:            900,
@@ -82,7 +81,6 @@ func TestValidateIdentityPolicy(t *testing.T) {
 	}{
 		{"access ttl", func(c *Config) { c.Identity.AccessTokenTTLSeconds = 0 }, "identity.access_token_ttl_seconds"},
 		{"refresh ttl", func(c *Config) { c.Identity.RefreshTokenTTLSeconds = -1 }, "identity.refresh_token_ttl_seconds"},
-		{"auth state ttl", func(c *Config) { c.Identity.AuthStateCacheTTLSeconds = 0 }, "identity.auth_state_cache_ttl_seconds"},
 		{"otp length", func(c *Config) { c.Identity.OTP.Length = 5 }, "identity.otp.length"},
 		{"otp ttl", func(c *Config) { c.Identity.OTP.TTLSeconds = 0 }, "identity.otp.ttl_seconds"},
 		{"otp cooldown", func(c *Config) { c.Identity.OTP.ResendCooldownSeconds = 0 }, "identity.otp.resend_cooldown_seconds"},
@@ -159,6 +157,7 @@ func TestLoadCommerceConfigMatchesYAML(t *testing.T) {
 	} {
 		t.Setenv(key, "")
 	}
+	t.Setenv("GATEWAY_INTERNAL_TOKEN", "test-gateway-token")
 	t.Setenv("CONFIG_BASE", filepath.Join(root, "configs", "base.yaml"))
 	t.Setenv("CONFIG_OVERLAY", filepath.Join(root, "configs", "commerce.yaml"))
 
@@ -170,9 +169,7 @@ func TestLoadCommerceConfigMatchesYAML(t *testing.T) {
 	if cfg.Jwt.Issuer != "littlecafe" || cfg.Jwt.Audience != "littlecafe-api" {
 		t.Fatalf("Jwt = %+v, want the base.yaml issuer/audience", cfg.Jwt)
 	}
-	if cfg.Identity.AccessTokenTTLSeconds != 900 ||
-		cfg.Identity.RefreshTokenTTLSeconds != 2592000 ||
-		cfg.Identity.AuthStateCacheTTLSeconds != 3600 {
+	if cfg.Identity.AccessTokenTTLSeconds != 900 || cfg.Identity.RefreshTokenTTLSeconds != 2592000 {
 		t.Fatalf("Identity TTLs = %+v", cfg.Identity)
 	}
 	if cfg.Identity.OTP.Length != 6 || cfg.Identity.OTP.TTLSeconds != 900 ||

@@ -118,7 +118,9 @@ func applyRoleGrantFilters(db *gorm.DB, filter domainrepositories.RoleGrantFilte
 
 // applyAccountInviteFilters applies the administrative invite list filters.
 func applyAccountInviteFilters(db *gorm.DB, filter domainrepositories.AccountInviteFilter) *gorm.DB {
-	if filter.Status != "" {
+	if filter.Expired {
+		db = db.Where("status = ? AND expires_at <= ?", "PENDING", time.Now().UTC())
+	} else if filter.Status != "" {
 		db = db.Where("status = ?", filter.Status)
 	}
 	if filter.BranchID != nil {

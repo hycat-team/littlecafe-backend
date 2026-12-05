@@ -48,6 +48,9 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 	otpStore := newOTPStore(iCacheService, cfg)
 	registrationStore := newRegistrationStore(iCacheService, cfg)
 	passwordResetStore := newPasswordResetStore(iCacheService, cfg)
+	guardianInviteStore := newGuardianInviteStore(iCacheService)
+	accountInviteTokenStore := newInviteTokenStore(iCacheService)
+	cooldownStore := newCooldownStore(iCacheService)
 	privateKey, err := newSigningPrivateKey(cfg)
 	if err != nil {
 		return nil, err
@@ -59,9 +62,10 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 	passwordHasher := security.NewPasswordHasher()
 	otpGenerator := security.NewOTPGenerator()
 	oAuthProvider := newGoogleOAuthProvider(cfg)
-	iUnitOfWork := db.NewGormUnitOfWork(gormDB)
 	outboxRepository := messaging.NewOutboxRepository(gormDB)
-	logRecorder := audit.NewLogRecorder(configConfig, log)
+	authStateInvalidator := newAuthStateInvalidator(outboxRepository)
+	iUnitOfWork := db.NewGormUnitOfWork(gormDB)
+	dbRecorder := audit.NewDBRecorder(gormDB)
 	identityDeps := &IdentityDeps{
 		Accounts:          accountRepository,
 		AccountIdentities: accountIdentityRepository,
@@ -75,13 +79,17 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 		OTP:               otpStore,
 		Registrations:     registrationStore,
 		PasswordResets:    passwordResetStore,
+		GuardianInvites:   guardianInviteStore,
+		InviteTokens:      accountInviteTokenStore,
+		Cooldowns:         cooldownStore,
 		Tokens:            tokenService,
 		Hasher:            passwordHasher,
 		OTPGenerator:      otpGenerator,
 		OAuth:             oAuthProvider,
+		Invalidator:       authStateInvalidator,
 		UnitOfWork:        iUnitOfWork,
 		Outbox:            outboxRepository,
-		Audit:             logRecorder,
+		Audit:             dbRecorder,
 	}
 	registerUseCase, err := newRegisterUseCase(cfg, identityDeps)
 	if err != nil {
@@ -101,17 +109,77 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 	}
 	authCookieWriter := newAuthCookieWriter(cfg)
 	handler := newIdentityHandler(registerUseCase, loginUseCase, googleUseCase, meUseCase, authCookieWriter)
+	gatewayIdentityMiddleware := newGatewayIdentityMiddleware(cfg)
+	guard := newAuthGuard(gatewayIdentityMiddleware)
+	authRouter := router.NewAuthRouter(handler, guard)
+	sessionUseCase, err := newSessionUseCase(cfg, identityDeps)
+	if err != nil {
+		return nil, err
+	}
+	sessionHandler := newSessionHandler(sessionUseCase, authCookieWriter)
+	sessionRouter := router.NewSessionRouter(sessionHandler, guard)
+	passwordWriter, err := newPasswordWriter(identityDeps)
+	if err != nil {
+		return nil, err
+	}
+	passwordResetUseCase, err := newPasswordResetUseCase(cfg, identityDeps, passwordWriter)
+	if err != nil {
+		return nil, err
+	}
+	changePasswordUseCase, err := newChangePasswordUseCase(identityDeps, passwordWriter)
+	if err != nil {
+		return nil, err
+	}
+	passwordHandler := newPasswordHandler(passwordResetUseCase, changePasswordUseCase)
+	passwordRouter := router.NewPasswordRouter(passwordHandler, guard)
+	roleGrantUseCase, err := newRoleGrantUseCase(identityDeps)
+	if err != nil {
+		return nil, err
+	}
+	roleHandler := newRoleHandler(roleGrantUseCase)
+	branchUseCase, err := newBranchUseCase(identityDeps)
+	if err != nil {
+		return nil, err
+	}
+	branchHandler := newBranchHandler(branchUseCase)
+	roleBranchRouter := router.NewRoleBranchRouter(roleHandler, branchHandler, guard)
+	childUseCase, err := newChildUseCase(identityDeps)
+	if err != nil {
+		return nil, err
+	}
+	guardianLinkUseCase, err := newGuardianLinkUseCase(cfg, identityDeps)
+	if err != nil {
+		return nil, err
+	}
+	childHandler := newChildHandler(childUseCase, guardianLinkUseCase)
+	childRouter := router.NewChildRouter(childHandler, guard)
+	accountInviteUseCase, err := newAccountInviteUseCase(cfg, identityDeps)
+	if err != nil {
+		return nil, err
+	}
+	accountInviteHandler := newAccountInviteHandler(accountInviteUseCase)
+	accountInviteRouter := router.NewAccountInviteRouter(accountInviteHandler, guard)
+	adminAccountUseCase, err := newAdminAccountUseCase(identityDeps)
+	if err != nil {
+		return nil, err
+	}
+	adminAccountHandler := newAdminAccountHandler(adminAccountUseCase)
+	adminAccountRouter := router.NewAdminAccountRouter(adminAccountHandler, guard)
+	authStateProvider := newAuthStateProvider(identityDeps, log)
+	internalAuthStateHandler := newInternalAuthStateHandler(authStateProvider)
+	internalRouter := router.NewInternalRouter(internalAuthStateHandler)
+	v := newModuleRouters(authRouter, sessionRouter, passwordRouter, roleBranchRouter, childRouter, accountInviteRouter, adminAccountRouter, internalRouter)
+	engine := bootstrap.NewRouter(configConfig, log, v)
 	publicKey, err := newSigningPublicKey(cfg)
 	if err != nil {
 		return nil, err
 	}
-	stateChecker := newAuthStateChecker(identityDeps)
-	authMiddleware := newAuthMiddleware(cfg, publicKey, stateChecker)
-	authRouter := router.NewAuthRouter(handler, authMiddleware)
-	v := newModuleRouters(authRouter)
-	engine := bootstrap.NewRouter(configConfig, log, v)
-	v2 := newGRPCRegistrars()
-	server, err := bootstrap.NewGRPCServer(v2)
+	server, err := newIdentityGRPCServer(cfg, identityDeps, publicKey)
+	if err != nil {
+		return nil, err
+	}
+	v2 := newGRPCRegistrars(server)
+	grpcServer, err := bootstrap.NewGRPCServer(v2)
 	if err != nil {
 		return nil, err
 	}
@@ -120,14 +188,17 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 		return nil, err
 	}
 	outboxGaugeProbe := messaging.NewOutboxGaugeProbe(configConfig, log)
-	outboxUseCase := usecase.NewOutboxUseCase(outboxRepository, rabbitMQClient, outboxGaugeProbe, configConfig, log)
+	outboxHandler := newAuthStateInvalidationHandler(authStateStore)
+	outboxHandlerRegistry := newOutboxHandlerRegistry(outboxHandler)
+	outboxUseCase := usecase.NewOutboxUseCase(outboxRepository, rabbitMQClient, outboxGaugeProbe, configConfig, log, outboxHandlerRegistry)
 	outboxListener, err := db.NewOutboxListener(configConfig, log)
 	if err != nil {
 		return nil, err
 	}
 	outboxWorker := worker.NewOutboxWorker(outboxUseCase, outboxListener, configConfig, log)
-	v3 := newModuleWorkers()
+	auditRetentionWorker := worker.NewAuditRetentionWorker(dbRecorder, configConfig, log)
+	v3 := newModuleWorkers(auditRetentionWorker)
 	workers := bootstrap.NewWorkers(outboxWorker, v3)
-	app := bootstrap.NewApp(configConfig, log, engine, server, workers)
+	app := bootstrap.NewApp(configConfig, log, engine, grpcServer, workers)
 	return app, nil
 }

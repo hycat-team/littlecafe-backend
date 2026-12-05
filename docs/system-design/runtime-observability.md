@@ -9,15 +9,14 @@
 
 - `make docker-infra-up`: chỉ hạ tầng (Postgres/Redis/RabbitMQ).
 - `make docker-dev-up`: full stack (infra + 4 service + Nginx).
-- Chạy service trên host: `make run svc=<service>`; port HTTP 8101-8104, gRPC 9101-9104 (xem `architecture.md`).
+- Chạy service trên host: `make run svc=<service>`; port HTTP 8101-8104, gRPC 9101-9104 (xem `architecture.md`). Route protected chỉ gọi được qua Nginx vì service không tự verify JWT; dùng `make docker-dev-up` cho luồng end-to-end.
 - Compose nạp env vào container qua `env_file`: dev dùng `.env`, production dùng `.env.production`; key canonical nằm trong `deployments/env/local.env.example` / `deployments/env/production.env.example`.
 - Certificate local nằm ngoài repo (`CERTS_DIR`), mount read-only `/run/littlecafe/certs`; chi tiết `docs/operations/certificates.md`.
 - `APP_MODE=http|worker|all` chọn thành phần chạy trong một binary.
 
 ## 2. CI (`.github/workflows/ci.yml`)
 
-Chạy khi PR vào `main`/`develop` và push `develop` (bỏ qua `docs/**` và `*.md`);
-`main` không có push CI — promotion bằng fast-forward từ `develop`.
+Chạy khi PR vào `main`/`develop` và push `develop` (bỏ qua `docs/**` và `*.md`); `main` không có push CI — promotion bằng fast-forward từ `develop`.
 
 | Job | Chạy trên | Nội dung |
 |---|---|---|
@@ -28,14 +27,10 @@ Chạy khi PR vào `main`/`develop` và push `develop` (bỏ qua `docs/**` và `
 
 Workflow phụ:
 
-- `contracts.yml`: chỉ chạy khi `contracts/**`, `buf.yaml`, `buf.gen.yaml`,
-  `.redocly.yaml` hoặc `Makefile` đổi — buf/OpenAPI/AsyncAPI lint và drift
-  generated.
-- `docker.yml`: chỉ chạy khi `services/*/Dockerfile`, `go.work`, `.dockerignore`
-  hoặc chính workflow đổi — build image `linux/amd64` (không push).
+- `contracts.yml`: chỉ chạy khi `contracts/**`, `buf.yaml`, `buf.gen.yaml`, `.redocly.yaml` hoặc `Makefile` đổi — buf/OpenAPI/AsyncAPI lint và drift generated.
+- `docker.yml`: chỉ chạy khi `services/*/Dockerfile`, `go.work`, `.dockerignore` hoặc chính workflow đổi — build image `linux/amd64` (không push).
 
-Image staging/production do CD build và push (`cd-staging.yml`, `cd.yml`);
-PR CI không build lại image.
+Image staging/production do CD build và push (`cd-staging.yml`, `cd.yml`); PR CI không build lại image.
 
 ## 3. CD (`.github/workflows/cd.yml`)
 

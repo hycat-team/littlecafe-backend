@@ -10,10 +10,12 @@ import (
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/application/ports"
 	domainrepositories "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/domain/repositories"
 	identitycaching "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/infrastructure/caching"
+	identitymessaging "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/infrastructure/messaging"
 	identityoauth "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/infrastructure/oauth"
 	identitypersistence "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/infrastructure/persistence"
 	identitysecurity "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/infrastructure/security"
 	appaudit "github.com/hycat-team/littlecafe-backend/shared/application/audit"
+	sharedusecase "github.com/hycat-team/littlecafe-backend/shared/application/usecase"
 	sharedrepos "github.com/hycat-team/littlecafe-backend/shared/domain/repositories"
 	sharedcaching "github.com/hycat-team/littlecafe-backend/shared/infrastructure/caching"
 )
@@ -30,15 +32,19 @@ type IdentityDeps struct {
 	RoleGrants        domainrepositories.RoleGrantRepository
 	RefreshSessions   domainrepositories.RefreshSessionRepository
 
-	AuthState      ports.AuthStateStore
-	OTP            ports.OTPStore
-	Registrations  ports.RegistrationStore
-	PasswordResets ports.PasswordResetStore
+	AuthState       ports.AuthStateStore
+	OTP             ports.OTPStore
+	Registrations   ports.RegistrationStore
+	PasswordResets  ports.PasswordResetStore
+	GuardianInvites ports.GuardianInviteStore
+	InviteTokens    ports.AccountInviteTokenStore
+	Cooldowns       ports.CooldownStore
 
 	Tokens       ports.TokenService
 	Hasher       ports.PasswordHasher
 	OTPGenerator ports.OTPGenerator
 	OAuth        ports.OAuthProvider
+	Invalidator  ports.AuthStateInvalidator
 
 	UnitOfWork sharedrepos.IUnitOfWork
 	Outbox     sharedrepos.OutboxRepository
@@ -61,16 +67,29 @@ var identityAdapterSet = wire.NewSet(
 	newOTPStore,
 	newRegistrationStore,
 	newPasswordResetStore,
+	newGuardianInviteStore,
+	newInviteTokenStore,
+	newCooldownStore,
 	identitysecurity.NewPasswordHasher,
 	identitysecurity.NewOTPGenerator,
 	newGoogleOAuthProvider,
 	newSigningPrivateKey,
 	newTokenService,
+	newAuthStateInvalidator,
+	newAuthStateInvalidationHandler,
 	wire.Struct(new(IdentityDeps), "*"),
 )
 
+func newAuthStateInvalidator(outbox sharedrepos.OutboxRepository) ports.AuthStateInvalidator {
+	return identitymessaging.NewAuthStateInvalidator(outbox)
+}
+
+func newAuthStateInvalidationHandler(authState ports.AuthStateStore) sharedusecase.OutboxHandler {
+	return identitymessaging.NewAuthStateInvalidationHandler(authState)
+}
+
 func newAuthStateStore(cache sharedcaching.ICacheService, cfg *commerceconfig.Config) ports.AuthStateStore {
-	ttl := time.Duration(cfg.Identity.AuthStateCacheTTLSeconds) * time.Second
+	ttl := time.Duration(cfg.Identity.RefreshTokenTTLSeconds) * time.Second
 	return identitycaching.NewAuthStateRedis(cache, ttl)
 }
 
@@ -86,6 +105,18 @@ func newRegistrationStore(cache sharedcaching.ICacheService, cfg *commerceconfig
 func newPasswordResetStore(cache sharedcaching.ICacheService, cfg *commerceconfig.Config) ports.PasswordResetStore {
 	ttl := time.Duration(cfg.Identity.PasswordReset.TokenTTLSeconds) * time.Second
 	return identitycaching.NewPasswordResetRedisStore(cache, ttl)
+}
+
+func newGuardianInviteStore(cache sharedcaching.ICacheService) ports.GuardianInviteStore {
+	return identitycaching.NewGuardianInviteRedisStore(cache)
+}
+
+func newInviteTokenStore(cache sharedcaching.ICacheService) ports.AccountInviteTokenStore {
+	return identitycaching.NewInviteTokenRedisStore(cache)
+}
+
+func newCooldownStore(cache sharedcaching.ICacheService) ports.CooldownStore {
+	return identitycaching.NewCooldownRedisStore(cache)
 }
 
 func newGoogleOAuthProvider(cfg *commerceconfig.Config) ports.OAuthProvider {
