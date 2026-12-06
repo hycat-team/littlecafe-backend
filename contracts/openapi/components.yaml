@@ -8,6 +8,7 @@ paths:
     /order/orders:
         get:
             operationId: listOrders
+            summary: List the caller's orders
             tags: [Orders]
             security:
                 - bearerAuth: []
@@ -57,6 +58,7 @@ paths:
                     $ref: "#/components/responses/InternalError"
         post:
             operationId: createOrder
+            summary: Create a Guardian drink order
             tags: [Orders]
             x-error-codes: [ORDER_0003, ORDER_0004]
             security:
@@ -98,6 +100,7 @@ paths:
     /order/orders/{orderId}:
         get:
             operationId: getOrder
+            summary: Get one order
             tags: [Orders]
             security:
                 - bearerAuth: []
@@ -127,6 +130,7 @@ paths:
     /order/orders/{orderId}/cancel:
         post:
             operationId: cancelOrder
+            summary: Cancel an order and request a refund
             tags: [Orders]
             x-error-codes: [ORDER_0001, ORDER_0002]
             security:
@@ -160,6 +164,7 @@ paths:
     /order/orders/{orderId}/accept:
         post:
             operationId: acceptOrder
+            summary: Accept a paid order for preparation
             tags: [Orders]
             x-error-codes: [ORDER_0001]
             security:
@@ -192,6 +197,7 @@ paths:
     /order/orders/{orderId}/serve:
         post:
             operationId: serveOrder
+            summary: Mark an order as served
             tags: [Orders]
             x-error-codes: [ORDER_0001]
             security:
@@ -224,6 +230,7 @@ paths:
     /order/orders/{orderId}/complete:
         post:
             operationId: completeOrder
+            summary: Complete a served order
             tags: [Orders]
             x-error-codes: [ORDER_0001]
             security:
@@ -256,6 +263,7 @@ paths:
     /order/walk-in-orders:
         post:
             operationId: createWalkInOrder
+            summary: Create a Staff walk-in order
             tags: [Orders]
             x-error-codes: [ORDER_0003]
             security:

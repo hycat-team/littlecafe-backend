@@ -1535,28 +1535,28 @@ type ServerInterface interface {
 	// Revoke an active role grant
 	// (POST /identity/role-grants/{grantId}/revoke)
 	RevokeRoleGrant(c *gin.Context, grantId GrantIdParam, params RevokeRoleGrantParams)
-
+	// List the caller's orders
 	// (GET /order/orders)
 	ListOrders(c *gin.Context, params ListOrdersParams)
-
+	// Create a Guardian drink order
 	// (POST /order/orders)
 	CreateOrder(c *gin.Context, params CreateOrderParams)
-
+	// Get one order
 	// (GET /order/orders/{orderId})
 	GetOrder(c *gin.Context, orderId OrderId, params GetOrderParams)
-
+	// Accept a paid order for preparation
 	// (POST /order/orders/{orderId}/accept)
 	AcceptOrder(c *gin.Context, orderId OrderId, params AcceptOrderParams)
-
+	// Cancel an order and request a refund
 	// (POST /order/orders/{orderId}/cancel)
 	CancelOrder(c *gin.Context, orderId OrderId, params CancelOrderParams)
-
+	// Complete a served order
 	// (POST /order/orders/{orderId}/complete)
 	CompleteOrder(c *gin.Context, orderId OrderId, params CompleteOrderParams)
-
+	// Mark an order as served
 	// (POST /order/orders/{orderId}/serve)
 	ServeOrder(c *gin.Context, orderId OrderId, params ServeOrderParams)
-
+	// Create a Staff walk-in order
 	// (POST /order/walk-in-orders)
 	CreateWalkInOrder(c *gin.Context, params CreateWalkInOrderParams)
 }
@@ -7633,28 +7633,28 @@ type StrictServerInterface interface {
 	// Revoke an active role grant
 	// (POST /identity/role-grants/{grantId}/revoke)
 	RevokeRoleGrant(ctx context.Context, request RevokeRoleGrantRequestObject) (RevokeRoleGrantResponseObject, error)
-
+	// List the caller's orders
 	// (GET /order/orders)
 	ListOrders(ctx context.Context, request ListOrdersRequestObject) (ListOrdersResponseObject, error)
-
+	// Create a Guardian drink order
 	// (POST /order/orders)
 	CreateOrder(ctx context.Context, request CreateOrderRequestObject) (CreateOrderResponseObject, error)
-
+	// Get one order
 	// (GET /order/orders/{orderId})
 	GetOrder(ctx context.Context, request GetOrderRequestObject) (GetOrderResponseObject, error)
-
+	// Accept a paid order for preparation
 	// (POST /order/orders/{orderId}/accept)
 	AcceptOrder(ctx context.Context, request AcceptOrderRequestObject) (AcceptOrderResponseObject, error)
-
+	// Cancel an order and request a refund
 	// (POST /order/orders/{orderId}/cancel)
 	CancelOrder(ctx context.Context, request CancelOrderRequestObject) (CancelOrderResponseObject, error)
-
+	// Complete a served order
 	// (POST /order/orders/{orderId}/complete)
 	CompleteOrder(ctx context.Context, request CompleteOrderRequestObject) (CompleteOrderResponseObject, error)
-
+	// Mark an order as served
 	// (POST /order/orders/{orderId}/serve)
 	ServeOrder(ctx context.Context, request ServeOrderRequestObject) (ServeOrderResponseObject, error)
-
+	// Create a Staff walk-in order
 	// (POST /order/walk-in-orders)
 	CreateWalkInOrder(ctx context.Context, request CreateWalkInOrderRequestObject) (CreateWalkInOrderResponseObject, error)
 }

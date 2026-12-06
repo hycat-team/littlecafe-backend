@@ -12,7 +12,11 @@ import (
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/infrastructure/persistence"
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/infrastructure/security"
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/presentation/router"
-	"github.com/hycat-team/littlecafe-backend/shared/application/usecase"
+	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/order/application/usecase"
+	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/order/infrastructure/adapters"
+	persistence2 "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/order/infrastructure/persistence"
+	router2 "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/order/presentation/router"
+	usecase2 "github.com/hycat-team/littlecafe-backend/shared/application/usecase"
 	"github.com/hycat-team/littlecafe-backend/shared/infrastructure/audit"
 	"github.com/hycat-team/littlecafe-backend/shared/infrastructure/caching"
 	"github.com/hycat-team/littlecafe-backend/shared/infrastructure/db"
@@ -168,7 +172,19 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 	authStateProvider := newAuthStateProvider(identityDeps, log)
 	internalAuthStateHandler := newInternalAuthStateHandler(authStateProvider)
 	internalRouter := router.NewInternalRouter(internalAuthStateHandler)
-	v := newModuleRouters(authRouter, sessionRouter, passwordRouter, roleBranchRouter, childRouter, accountInviteRouter, adminAccountRouter, internalRouter)
+	orderRepositoryImpl := persistence2.NewOrderRepository(gormDB)
+	unavailablePorts := adapters.NewUnavailablePorts()
+	createOrderUseCase := usecase.NewCreateOrderUseCase(orderRepositoryImpl, unavailablePorts, iUnitOfWork, dbRecorder)
+	getOrderUseCase := usecase.NewGetOrderUseCase(orderRepositoryImpl)
+	listOrdersUseCase := usecase.NewListOrdersUseCase(orderRepositoryImpl)
+	cancelOrderUseCase := usecase.NewCancelOrderUseCase(orderRepositoryImpl, unavailablePorts, unavailablePorts, dbRecorder)
+	orderFulfillmentUseCase := usecase.NewOrderFulfillmentUseCase(orderRepositoryImpl, unavailablePorts, dbRecorder)
+	createWalkInOrderUseCase := usecase.NewCreateWalkInOrderUseCase(orderRepositoryImpl, unavailablePorts, unavailablePorts, iUnitOfWork, dbRecorder)
+	handlerHandler := newOrderHandler(createOrderUseCase, getOrderUseCase, listOrdersUseCase, cancelOrderUseCase, orderFulfillmentUseCase, createWalkInOrderUseCase)
+	store := caching.NewRedisIdempotencyStore(client)
+	idempotencyMiddleware := newOrderIdempotencyMiddleware(cfg, store)
+	routerRouter := router2.NewRouter(handlerHandler, guard, idempotencyMiddleware)
+	v := newModuleRouters(authRouter, sessionRouter, passwordRouter, roleBranchRouter, childRouter, accountInviteRouter, adminAccountRouter, internalRouter, routerRouter)
 	engine := bootstrap.NewRouter(configConfig, log, v)
 	publicKey, err := newSigningPublicKey(cfg)
 	if err != nil {
@@ -190,7 +206,7 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 	outboxGaugeProbe := messaging.NewOutboxGaugeProbe(configConfig, log)
 	outboxHandler := newAuthStateInvalidationHandler(authStateStore)
 	outboxHandlerRegistry := newOutboxHandlerRegistry(outboxHandler)
-	outboxUseCase := usecase.NewOutboxUseCase(outboxRepository, rabbitMQClient, outboxGaugeProbe, configConfig, log, outboxHandlerRegistry)
+	outboxUseCase := usecase2.NewOutboxUseCase(outboxRepository, rabbitMQClient, outboxGaugeProbe, configConfig, log, outboxHandlerRegistry)
 	outboxListener, err := db.NewOutboxListener(configConfig, log)
 	if err != nil {
 		return nil, err

@@ -22,8 +22,16 @@ are disjoint.
 - **[Story]**: US1 / US2 / US3
 - Every task names concrete file paths.
 
+## Parallel and wave rules
 
-> **Identity-dependent tasks (pending developer notification):** T019, T024, T025, T028, T031, T036, T037, T038. Do not implement a fake auth context; wait for the Identity feature.
+- `[P]` means different files, no dependency, and **different package/directory**.
+- Every task must name the concrete file(s) it creates or edits. A task with no concrete path cannot be marked `[P]`.
+- Do not mark `[P]` for shared code, config, migrations, DI, contract/generated files, or docs.
+- Do not mark two tasks `[P]` when they write the same Go package or test package.
+- `application/usecase`, `presentation/handler`, `domain/entities` are single-package barriers per phase; story phases are primarily sequential.
+- Contract/DI codegen is an orchestrator barrier, not a worker task.
+- Service boundaries: no cross-service imports or another service's database.
+- Platform consumers start after the event/gRPC contracts are frozen and must not edit Commerce packages.
 
 ## Phase 1: Setup (Shared Infrastructure)
 
@@ -72,7 +80,7 @@ order `CANCELLED` + refund request; không cần Staff thao tác.
 - [x] T016 [US1] Unit test create order/price snapshot/idempotent replay in `services/commerce/internal/modules/order/application/usecase/create_order_test.go`
 - [x] T017 [US1] Unit test cancel eligibility and refund request in `services/commerce/internal/modules/order/application/usecase/cancel_order_test.go`
 - [x] T018 [US1] Unit test get/list order ownership and cursor shape in `services/commerce/internal/modules/order/application/usecase/get_order_test.go` and `list_orders_test.go`
-- [ ] T019 [US1] Handler/contract test for create/get/list/cancel envelopes and status codes in `services/commerce/internal/modules/order/presentation/handler/order_us1_handler_test.go`
+- [x] T019 [US1] Handler/contract test for create/get/list/cancel envelopes and status codes in `services/commerce/internal/modules/order/presentation/handler/order_us1_handler_test.go`
 
 ### Implementation for User Story 1
 
@@ -84,8 +92,8 @@ order `CANCELLED` + refund request; không cần Staff thao tác.
 - [x] T050 [US1] Unit test payment confirmation/cash flow in `services/commerce/internal/modules/order/application/usecase/confirm_payment_test.go` (write first, must fail)
 - [x] T054 [US1] Extend `MenuReader` to `GetEffectiveMenu`/`GetPickupSlot`/`ReservePickupSlot`/`ReleasePickupSlot`, add expiry release use case and tests in `services/commerce/internal/modules/order/application/usecase/expire_order.go` and `expire_order_test.go`
 - [x] T055 [US1] Update order contract/spec/data-model for `pickupSlotId`/`pickupReservationId` and reserve/release; regenerate `contracts/openapi/generated.gen.go`
-- [ ] T024 [US1] Implement handlers in `services/commerce/internal/modules/order/presentation/handler/`: `create_order_handler.go`, `get_order_handler.go`, `list_orders_handler.go`, `cancel_order_handler.go` using generated strict server types + `presentation.WrapHandler`
-- [ ] T025 [US1] Add request validation/error mapping in handlers/use cases and message keys in `services/commerce/internal/modules/order/presentation/handler/` using `validation.Bind*` and `apperror`
+- [x] T024 [US1] Implement handlers in `services/commerce/internal/modules/order/presentation/handler/handler.go` for create/get/list/cancel using generated OpenAPI models + `presentation.WrapHandler`
+- [x] T025 [US1] Add request validation/error mapping in handlers/use cases and message keys in `services/commerce/internal/modules/order/presentation/handler/` using `validation.Bind*` and `apperror`
 
 **Checkpoint**: US1 independently testable with a menu contract stub.
 
@@ -103,13 +111,13 @@ serve → complete; tạo walk-in QR/cash và kiểm tra không có account link
 
 - [x] T026 [US2] Unit test accept/serve/complete transitions and assignment checks in `services/commerce/internal/modules/order/application/usecase/order_fulfillment_test.go`
 - [x] T027 [US2] Unit test walk-in creation/no-account rules in `services/commerce/internal/modules/order/application/usecase/create_walkin_order_test.go`
-- [ ] T028 [US2] Handler/contract test for accept/serve/complete/walk-in endpoints in `services/commerce/internal/modules/order/presentation/handler/order_us2_handler_test.go`
+- [x] T028 [US2] Handler/contract test for accept/serve/complete/walk-in endpoints in `services/commerce/internal/modules/order/presentation/handler/order_us2_handler_test.go`
 
 ### Implementation for User Story 2
 
 - [x] T029 [US2] Implement fulfillment use cases in `services/commerce/internal/modules/order/application/usecase/accept_order.go`, `serve_order.go`, `complete_order.go` with assignment/branch checks and state guards
 - [x] T030 [US2] Implement walk-in use case in `services/commerce/internal/modules/order/application/usecase/create_walkin_order.go`: `account_id NULL`, `WALK_IN`, no pre-order; payment reference is supplied by the external payment contract
-- [ ] T031 [US2] Implement handlers in `services/commerce/internal/modules/order/presentation/handler/`: `accept_order_handler.go`, `serve_order_handler.go`, `complete_order_handler.go`, `walkin_order_handler.go`
+- [x] T031 [US2] Implement handlers in `services/commerce/internal/modules/order/presentation/handler/handler.go` for accept/serve/complete/walk-in
 - [x] T032 [US2] Add audit logging for state changes/cash/refund actions in the use cases or `services/commerce/internal/modules/order/application/usecase/` using the shared audit/logger pattern
 
 **Checkpoint**: US1 + US2 work independently and together.
@@ -127,12 +135,12 @@ và đối soát được order với payment/refund reference.
 ### Tests for User Story 3 (write first, must fail) ⚠️
 
 - [x] T033 [US3] Unit test manager branch scoping/cross-branch denial in `services/commerce/internal/modules/order/application/usecase/manager_orders_test.go`
-- [ ] T034 [US3] Handler/contract test for manager list/get filters in `services/commerce/internal/modules/order/presentation/handler/order_us3_handler_test.go`
+- [x] T034 [US3] Handler/contract test for manager list/get filters in `services/commerce/internal/modules/order/presentation/handler/order_us3_handler_test.go`
 
 ### Implementation for User Story 3
 
 - [x] T035 [US3] Extend `list_orders.go`/`get_order.go` or add `manager_orders.go` in `services/commerce/internal/modules/order/application/usecase/` for Manager branch filters and reconciliation fields
-- [ ] T036 [US3] Add manager-specific query params/authorization in `services/commerce/internal/modules/order/presentation/handler/list_orders_handler.go` and `get_order_handler.go` without weakening Guardian ownership checks
+- [x] T036 [US3] Add manager-specific query params/authorization in `services/commerce/internal/modules/order/presentation/handler/handler.go` without weakening Guardian ownership checks
 
 **Checkpoint**: All three stories independently functional.
 
@@ -142,8 +150,8 @@ và đối soát được order với payment/refund reference.
 
 **Purpose**: DI, route registration, middleware and codegen barrier.
 
-- [ ] T037 Add Order providers to `services/commerce/internal/di/wire.go` (repositories, use cases, handlers, ports) and add fail-closed adapters in `services/commerce/internal/modules/order/infrastructure/adapters/unavailable_ports.go` for external `MenuReader`/`PaymentPort`/`RefundPort`/`AssignmentChecker` returning `503`/`ServiceUnavailable` until the owning feature lands; run `make wire` to regenerate `services/commerce/internal/di/wire_gen.go`
-- [ ] T038 Register Order routes/middleware in `services/commerce/internal/bootstrap/router.go`: auth/role, branch/ownership, locale, idempotency for create/cancel, strict server handler
+- [x] T037 Add Order providers to `services/commerce/internal/di/wire.go` (repositories, use cases, handlers, ports) and add fail-closed adapters in `services/commerce/internal/modules/order/infrastructure/adapters/unavailable_ports.go` for external `MenuReader`/`PaymentPort`/`RefundPort`/`AssignmentChecker` returning `503`/`ServiceUnavailable` until the owning feature lands; run `make wire` to regenerate `services/commerce/internal/di/wire_gen.go`
+- [x] T038 Register Order routes/middleware through `services/commerce/internal/modules/order/presentation/router/order_router.go` and `newModuleRouters`: auth/role, ownership in use cases, locale, idempotency for create/cancel/walk-in, `presentation.WrapHandler`
 - [x] T039 Run `make openapi-gen` after the contract is frozen and confirm `contracts/openapi/generated.gen.go` has no diff
 - [x] T040 Run the scoped phase gate: `gofmt -l` on changed files, `go vet` on touched packages, `go test -race -count=3` for `./services/commerce/internal/modules/order/...`, plus `make team-check`
 
@@ -154,11 +162,11 @@ và đối soát được order với payment/refund reference.
 **Purpose**: Handoff guides, deferred findings, quickstart validation and close-out.
 
 - [x] T041 Create/update `specs/mavil-001-drink-ordering/frontend-guide.md`: routes, request/response fields, enums, success/error statuses, auth, idempotency, pagination; set `IN_PROGRESS` while drafting
-- [ ] T042 Sync `frontend-guide.md` with canonical `contracts/openapi/components.yaml` and handler source using counted checks (routes/fields/enums/statuses); set `READY_FOR_FRONTEND` only when counts and test evidence are complete
+- [x] T042 Sync `frontend-guide.md` with canonical `contracts/openapi/components.yaml` and handler source using counted checks (routes/fields/enums/statuses); set `READY_FOR_FRONTEND` only when counts and test evidence are complete
 - [x] T043 Record the backend handoff decision in this file: no gRPC method/message, event contract/topology, or other service-to-service surface changes; do not create `backend-integration-guide.md`
 - [x] T044 Create `specs/mavil-001-drink-ordering/deferred.md` from `.specify/templates/deferred-template.md` for voucher/promotion, partial refund after prep, and external menu/payment/assignment dependencies; include unblock conditions
 - [x] T045 Run the `quickstart.md` validation scenarios that are possible with contract stubs; record which E2E paths remain blocked by external features
-- [ ] T046 Run `make check` once at close-out (not inside a task/phase loop); report any non-applicable check explicitly
+- [x] T046 Run `make check` once at close-out (not inside a task/phase loop); report any non-applicable check explicitly
 - [ ] T047 Ask the developer whether to close the spec; update `meta.json.status` to `closed` only with approval, other leave `open`
 
 ---
@@ -170,7 +178,7 @@ và đối soát được order với payment/refund reference.
       `.specify/templates/frontend-guide-template.md`; record the before → after
       delta, canonical contract, auth, error, idempotency, pagination, realtime,
       compatibility and test evidence.
-- [ ] **Sync the frontend guide at close-out**: compare it with the canonical
+- [x] **Sync the frontend guide at close-out**: compare it with the canonical
       contract/source and fill in the checked route, field, enum and
       status/error counts; set `READY_FOR_FRONTEND` only when all evidence and
       sync checkboxes are complete.
@@ -180,8 +188,9 @@ và đối soát được order với payment/refund reference.
 - [x] **No backend-integration-surface change**: feature does not add, change or
       remove a gRPC method/message, event contract/topology, or other
       service-to-service surface; do not create `backend-integration-guide.md`.
-- [ ] Re-check the no-change conclusion after implementation and record it in
-      the final report.
+- [x] Re-check the no-change conclusion after implementation: `git diff
+      origin/develop...HEAD` touches no `contracts/asyncapi/**`, `contracts/grpcx/**`
+      or gRPC/event surface; only the OpenAPI order HTTP contract changed.
 
 ### Out-of-scope findings *(required when applicable)*
 

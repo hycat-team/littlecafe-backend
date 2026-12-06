@@ -4,7 +4,8 @@ import (
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/bootstrap"
 	commerceconfig "github.com/hycat-team/littlecafe-backend/services/commerce/internal/config"
 	identitygrpc "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/presentation/grpc"
-	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/presentation/router"
+	identityrouter "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/presentation/router"
+	orderrouter "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/order/presentation/router"
 	sharedusecase "github.com/hycat-team/littlecafe-backend/shared/application/usecase"
 	sharedconfig "github.com/hycat-team/littlecafe-backend/shared/config"
 	sharedworker "github.com/hycat-team/littlecafe-backend/shared/presentation/worker"
@@ -20,9 +21,10 @@ func newOutboxHandlerRegistry(handler sharedusecase.OutboxHandler) *sharedusecas
 	return sharedusecase.NewOutboxHandlerRegistry(handler)
 }
 
-// newModuleRouters mounts the reviewed Identity routes on the API group.
-func newModuleRouters(identity *router.AuthRouter, session *router.SessionRouter, password *router.PasswordRouter, roleBranch *router.RoleBranchRouter, child *router.ChildRouter, accountInvite *router.AccountInviteRouter, adminAccount *router.AdminAccountRouter, internal *router.InternalRouter) []bootstrap.ModuleRouter {
-	return []bootstrap.ModuleRouter{identity, session, password, roleBranch, child, accountInvite, adminAccount, internal}
+// newModuleRouters mounts the reviewed Identity and Order routes on the API
+// group.
+func newModuleRouters(identity *identityrouter.AuthRouter, session *identityrouter.SessionRouter, password *identityrouter.PasswordRouter, roleBranch *identityrouter.RoleBranchRouter, child *identityrouter.ChildRouter, accountInvite *identityrouter.AccountInviteRouter, adminAccount *identityrouter.AdminAccountRouter, internal *identityrouter.InternalRouter, order *orderrouter.Router) []bootstrap.ModuleRouter {
+	return []bootstrap.ModuleRouter{identity, session, password, roleBranch, child, accountInvite, adminAccount, internal, order}
 }
 
 // newModuleWorkers starts the shared audit retention worker.

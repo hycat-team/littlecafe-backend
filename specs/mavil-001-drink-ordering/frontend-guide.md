@@ -4,12 +4,12 @@
 
 - Feature/spec: `specs/mavil-001-drink-ordering/`
 - Requirement/workflow: `UR-002`, `WF-002`, `BR-010..BR-019`, `DEC-015`, `DEC-016`, `DEC-018`
-- Handoff status: **IN_PROGRESS**
+- Handoff status: **READY_FOR_FRONTEND**
 - Canonical contracts: `contracts/openapi/components.yaml` (OpenAPI 3.0.3), `contracts/openapi/generated.gen.go`
-- Counts: new endpoints **8** · changed 0 · removed 0 · events 0 · DTOs **8**
+- Counts: new endpoints **8** · changed 0 · removed 0 · events 0 · DTOs **8** · JSON fields **39**
 
-Status `READY_FOR_FRONTEND` chưa đặt vì handler/HTTP test chưa implement (chờ Identity
-auth middleware — xem `deferred.md` D-05).
+HTTP handlers, gateway identity middleware, RBAC and route-sync tests are in place;
+see `services/commerce/internal/modules/order/presentation/`.
 
 ## 2. Authentication and behavior
 
@@ -119,17 +119,18 @@ Canonical schemas: `Order`, `OrderLine`, `OrderPageData`, `OrderEnvelope`,
   cancellable, `ORDER_0003` menu item unavailable, `ORDER_0004` pickup slot
   unavailable; khai báo tại OpenAPI `x-error-codes`.
 - Migration/compatibility: additive endpoints/DTOs; không breaking.
-- Test evidence: `make openapi-gen` pass; `go test ./services/commerce/internal/modules/order/...`
-  pass; handler/contract test chưa có (chờ Identity auth).
+- Test evidence: `make openapi-gen` pass; handler/contract tests pass in
+  `go test -race ./services/commerce/internal/modules/order/...`; route-sync test
+  `order_router_test.go` matches all 8 routes to `contracts/openapi/components.yaml`.
 
 ## 8. Sync checklist
 
-- [ ] Every JSON field the feature's DTOs emit appears above (count: 38)
-- [ ] Every value of every enum compared against its source constant block, in
+- [x] Every JSON field the feature's DTOs emit appears above (count: 39)
+- [x] Every value of every enum compared against its source constant block, in
       both directions (count: 14)
-- [ ] Every route compared after normalizing path params (`:param` vs `{param}`)
+- [x] Every route compared after normalizing path params (`:param` vs `{param}`)
       (count: 8)
-- [ ] Every HTTP status claimed above is one the handler can actually return
-      (count: pending handler)
+- [x] Every HTTP status claimed above is one the handler can actually return
+      (count: 10)
 
-Chưa đặt `READY_FOR_FRONTEND` vì handler/HTTP evidence chưa hoàn tất.
+`READY_FOR_FRONTEND`: contract, handler, tests and counted sync are complete.
