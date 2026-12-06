@@ -1,0 +1,6 @@
+LittleCafe
+
+{{template "content" .}}
+
+--
+{{if eq .Lang "vi"}}Đây là email tự động, vui lòng không trả lời.{{else}}This is an automated email; please do not reply.{{end}}

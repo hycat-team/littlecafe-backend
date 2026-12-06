@@ -37,6 +37,7 @@ type fakeUseCase struct {
 	gaugeCalls   int
 	publishCount int
 	publishErr   error
+	publishPanic bool
 	deleted      int64
 	cleanupErr   error
 }
@@ -45,6 +46,9 @@ func (f *fakeUseCase) PublishBatch(context.Context, int, int, time.Duration) (in
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.publishCalls++
+	if f.publishPanic {
+		panic("batch boom")
+	}
 	return f.publishCount, f.publishErr
 }
 func (f *fakeUseCase) CleanupPublished(context.Context, int) (int64, error) {
@@ -110,6 +114,16 @@ func TestOutboxWorkerProcessBatch(t *testing.T) {
 	newOutboxWorker(uc, &fakeListener{ch: make(chan struct{})}, log, &config.Config{}).processBatch(context.Background())
 	if _, errs := log.snapshot(); errs != 1 {
 		t.Fatalf("errors = %d", errs)
+	}
+}
+
+func TestOutboxWorkerRecoversBatchPanic(t *testing.T) {
+	uc := &fakeUseCase{publishPanic: true}
+	log := &captureLogger{}
+	w := newOutboxWorker(uc, &fakeListener{ch: make(chan struct{})}, log, &config.Config{})
+	w.safeProcessBatch(context.Background())
+	if _, errs := log.snapshot(); errs != 1 {
+		t.Fatalf("errors = %d, want 1", errs)
 	}
 }
 

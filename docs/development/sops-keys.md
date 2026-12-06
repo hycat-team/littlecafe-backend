@@ -1,9 +1,6 @@
 # SOPS và age cho biến môi trường
 
-Canonical cho mọi thao tác SOPS: cấp/thu hồi age key, sửa env, rotate, recovery.
-Giá trị nào vào env: [`environments.md`](environments.md). Deploy/rollback:
-[`../operations/deployment.md`](../operations/deployment.md). Policy:
-`littlecafe-docs/deployment/environments.md`. Cài `age`/`sops`: [`bootstrap.md`](bootstrap.md) §1.
+Canonical cho mọi thao tác SOPS: cấp/thu hồi age key, sửa env, rotate, recovery. Giá trị nào vào env: [`environments.md`](environments.md). Deploy/rollback: [`../operations/deployment.md`](../operations/deployment.md). Policy: `littlecafe-docs/deployment/environments.md`. Cài `age`/`sops`: [`bootstrap.md`](bootstrap.md) §1.
 
 ## 1. Bản đồ
 
@@ -21,9 +18,7 @@ Giá trị nào vào env: [`environments.md`](environments.md). Deploy/rollback:
 
 ## 2. Cấp quyền
 
-`make env-updatekeys` decrypt file để re-encrypt, nên người chạy phải đang giữ key
-của môi trường đó. Dev mới cần một người như vậy; máy thứ hai của chính bạn thì
-tự thêm được.
+`make env-updatekeys` decrypt file để re-encrypt, nên người chạy phải đang giữ key của môi trường đó. Dev mới cần một người như vậy; máy thứ hai của chính bạn thì tự thêm được.
 
 | Bước | Làm |
 | --- | --- |
@@ -50,16 +45,21 @@ tự thêm được.
 make env-local            # decrypt local.env.enc + .env.local -> .env
 make env-local-refresh    # sau git pull hoặc khi sửa .env.local
 make env-local-check      # so key với deployments/env/local.env.example
+make env-decrypt          # .env, .env.staging, .env.production
+make env-decrypt ENV=staging
+make env-encrypt ENV=staging
+make env-verify           # môi trường nào máy hiện tại giải mã được
+make env-check            # cấu trúc/thứ tự key
 ```
 
 - Chưa có key: `make env-local` tạo `.env` từ `deployments/env/local.env.example` với placeholder, vẫn chạy local được.
 - Sửa riêng máy: thêm `KEY=VALUE` vào `.env.local` rồi `make env-local-refresh`; key không có trong `local.env.example` sẽ bị từ chối.
-- Đổi giá trị dùng chung: `make env-local-edit` rồi commit ciphertext như §4.
+- Đổi giá trị dùng chung: `make env-edit ENV=local` rồi commit ciphertext như §4.
 
 ## 4. Sửa env local/staging/production
 
-1. Phân loại giá trị theo [`environments.md`](environments.md) §2. Key mới phải thêm vào example tương ứng cùng PR.
-2. Mở editor cho ciphertext: `$env:EDITOR = "code --wait"` (hoặc `notepad`), rồi `make env-local-edit` hoặc `make env-edit ENV=staging|production`.
+1. Phân loại giá trị theo [`environments.md`](environments.md) §2. Key mới phải thêm vào đúng section/thứ tự trong example tương ứng cùng PR; không append cuối file.
+2. Mở editor cho ciphertext: `$env:EDITOR = "code --wait"` (hoặc `notepad`), rồi `make env-edit ENV=local|staging|production`. Chèn key đúng vị trí như example. Hoặc sửa qua file root: `make env-decrypt ENV=staging` → sửa `.env.staging` → `make env-encrypt ENV=staging` (script validate key/order trước khi mã hóa).
 3. Kiểm tra: `git diff -- deployments/env/*.env.enc`, `make env-check`, `make env-verify`.
 4. PR trên nhánh `chore/env-*` từ `develop`; quy tắc branch/PR: [`git-workflow.md`](git-workflow.md).
 5. Merge → CD staging apply env + rollout + smoke; kiểm tra health/CORS staging.
@@ -70,8 +70,8 @@ make env-local-check      # so key với deployments/env/local.env.example
 
 | Tình huống | Làm |
 | --- | --- |
-| Thêm key | sửa example + ciphertext của môi trường đó trong cùng PR; `make env-check` fail nếu thiếu/thừa |
-| Xóa key | `grep` trong `deployments/`, `configs/`, `services/` để chắc không còn dùng; xóa khỏi example và ciphertext (`make env-edit`, local: `make env-local-edit`) |
+| Thêm key | sửa example + ciphertext của môi trường đó trong cùng PR, đúng section/thứ tự; `make env-check` fail nếu thiếu/thừa/sai thứ tự |
+| Xóa key | `grep` trong `deployments/`, `configs/`, `services/` để chắc không còn dùng; xóa khỏi example và ciphertext (`make env-edit`, local: `make env-edit ENV=local`) |
 | Rotate provider key | sửa env → deploy service dùng key (`commerce`, `platform`...) |
 | Rotate `REDIS_PASSWORD`/`RABBITMQ_PASSWORD` | sửa env → recreate service tương ứng |
 | Rotate `*_DB_PASSWORD` | sửa env → deploy; `db-init` chạy `ALTER ROLE` trước rollout |

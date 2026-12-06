@@ -15,6 +15,9 @@ func validateConfig(cfg *Config) error {
 	if !validModes[cfg.App.Mode] {
 		return fmt.Errorf("app.mode must be one of http, worker, all (got %q)", cfg.App.Mode)
 	}
+	if strings.TrimSpace(cfg.Auth.InternalToken) == "" {
+		return fmt.Errorf("auth.internal_token is required")
+	}
 	if cfg.Server.Port <= 0 || cfg.Server.Port > 65535 {
 		return fmt.Errorf("server.port must be within 1-65535 (got %d)", cfg.Server.Port)
 	}
@@ -64,6 +67,24 @@ func validateConfig(cfg *Config) error {
 	}
 	if cfg.RateLimit.ReplenishmentSeconds <= 0 {
 		return fmt.Errorf("rate_limit.replenishment_seconds must be positive (got %d)", cfg.RateLimit.ReplenishmentSeconds)
+	}
+	if cfg.Admin.AuditRetentionMonths == 0 {
+		cfg.Admin.AuditRetentionMonths = 24
+	}
+	if cfg.Admin.AuditRetentionMonths < 0 {
+		return fmt.Errorf("admin.audit_retention_months must be positive (got %d)", cfg.Admin.AuditRetentionMonths)
+	}
+	if cfg.Admin.AuditCleanupIntervalMinutes == 0 {
+		cfg.Admin.AuditCleanupIntervalMinutes = 60
+	}
+	if cfg.Admin.AuditCleanupIntervalMinutes < 0 {
+		return fmt.Errorf("admin.audit_cleanup_interval_minutes must be positive (got %d)", cfg.Admin.AuditCleanupIntervalMinutes)
+	}
+	if cfg.Admin.AuditCleanupBatchSize == 0 {
+		cfg.Admin.AuditCleanupBatchSize = 500
+	}
+	if cfg.Admin.AuditCleanupBatchSize < 0 {
+		return fmt.Errorf("admin.audit_cleanup_batch_size must be positive (got %d)", cfg.Admin.AuditCleanupBatchSize)
 	}
 	if cfg.Idempotency.TTLHours == 0 {
 		cfg.Idempotency.TTLHours = 24

@@ -87,9 +87,34 @@ jobs:
                   cache-from: type=registry,ref=${{ env.IMAGE_PREFIX }}-${{ matrix.service }}:staging-buildcache
                   cache-to: type=registry,ref=${{ env.IMAGE_PREFIX }}-${{ matrix.service }}:staging-buildcache,mode=max
 
+    build-openresty:
+        name: Build and push openresty
+        needs: plan
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v5
+            - uses: docker/setup-buildx-action@v4
+            - uses: docker/login-action@v4
+              with:
+                  registry: ghcr.io
+                  username: ${{ github.actor }}
+                  password: ${{ secrets.GITHUB_TOKEN }}
+            - name: Build and push immutable OpenResty image
+              uses: docker/build-push-action@v7
+              with:
+                  context: .
+                  file: deployments/openresty/Dockerfile
+                  platforms: linux/amd64
+                  push: true
+                  tags: |
+                    ${{ env.IMAGE_PREFIX }}-openresty:staging-${{ github.sha }}
+                    ${{ env.IMAGE_PREFIX }}-openresty:staging-latest
+                  cache-from: type=registry,ref=${{ env.IMAGE_PREFIX }}-openresty:staging-buildcache
+                  cache-to: type=registry,ref=${{ env.IMAGE_PREFIX }}-openresty:staging-buildcache,mode=max
+
     deploy:
         name: Deploy selected staging services
-        needs: [plan, build-push]
+        needs: [plan, build-push, build-openresty]
         runs-on: ubuntu-latest
         timeout-minutes: 30
         environment: staging
@@ -185,6 +210,9 @@ jobs:
                        printf '%s_IMAGE=ghcr.io/hycat-team/littlecafe-backend-%s:staging-latest\\n' \"\${S}\" \"\${lower}\" >> .env.staging.deploy
                      fi
                    done
+                   if ! grep -q '^OPENRESTY_IMAGE=' .env.staging.deploy; then
+                     printf 'OPENRESTY_IMAGE=ghcr.io/hycat-team/littlecafe-backend-openresty:staging-latest\\n' >> .env.staging.deploy
+                   fi
                    chmod 600 .env.staging.deploy"
             - name: Deploy pinned staging images and migrations
               shell: bash
@@ -203,6 +231,9 @@ jobs:
                   ref="${image}@${digest}"
                   args+=("${service}=${ref}")
                 done
+                openresty_image="${IMAGE_PREFIX}-openresty"
+                openresty_digest=$(docker buildx imagetools inspect "${openresty_image}:staging-${GITHUB_SHA}" --format '{{.Manifest.Digest}}')
+                args+=("openresty=${openresty_image}@${openresty_digest}")
                 printf -v quoted '%q ' "${args[@]}"
                 ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=6 \
                   -p "${DEPLOY_PORT}" "${DEPLOY_USER}@${DEPLOY_HOST}" \

@@ -15,6 +15,7 @@
     "error.auth.invalid_token": "Token không hợp lệ",
     "error.auth.session_expired": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn",
     "error.auth.required": "Vui lòng đăng nhập",
+    "error.auth.invalid_credentials": "Email hoặc mật khẩu không chính xác",
     "error.forbidden.access": "Không có quyền truy cập",
 
     "error.search_index.not_found": "Chỉ mục tìm kiếm chưa tồn tại hoặc đã bị xóa",

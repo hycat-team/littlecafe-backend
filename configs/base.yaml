@@ -22,7 +22,12 @@ database:
     migrate_on_start: ${DB_MIGRATE_ON_START:-false}
 jwt:
     algorithm: ES256
+    issuer: littlecafe
+    audience: littlecafe-api
     public_key_file: ${JWT_PUBLIC_KEY:-}
+
+auth:
+    internal_token: ${GATEWAY_INTERNAL_TOKEN:-}
 
 logger:
     log_level: ${LOG_LEVEL:-debug}
@@ -77,6 +82,8 @@ cloudinary:
 
 admin:
     audit_retention_months: 24
+    audit_cleanup_interval_minutes: 60
+    audit_cleanup_batch_size: 500
 
 i18n:
     default_locale: ${I18N_DEFAULT_LOCALE:-vi}

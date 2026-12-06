@@ -3,7 +3,7 @@
 #
 # Usage:
 #   deploy-release.sh <compose-file> <env-file> <deploy-env-file> \
-#     <service=image-ref> [<service=image-ref> ...]
+#     <commerce|experience|ai|platform|openresty>=<image-ref> [...]
 #
 # The script writes the selected image refs into the deploy env file atomically,
 # pulls images, boots infrastructure, runs database bootstrap, runs migrations in
@@ -12,7 +12,7 @@ set -Eeuo pipefail
 
 usage() {
   cat >&2 <<'EOF'
-usage: deploy-release.sh <compose-file> <env-file> <deploy-env-file> <service=image-ref> [...]
+usage: deploy-release.sh <compose-file> <env-file> <deploy-env-file> <service|openresty=image-ref> [...]
 EOF
   exit 64
 }
@@ -35,13 +35,17 @@ declare -A images=()
 for pair in "$@"; do
   service=${pair%%=*}
   image=${pair#*=}
-  case " commerce experience ai platform " in
-    *" $service "*) ;;
+  case "$service" in
+    commerce|experience|ai|platform)
+      services+=("$service")
+      images["$service"]=$image
+      ;;
+    openresty)
+      images["openresty"]=$image
+      ;;
     *) fail "unsupported service: $service" ;;
   esac
   [ -n "$image" ] || fail "missing image ref for $service"
-  services+=("$service")
-  images["$service"]=$image
 done
 [ "${#services[@]}" -gt 0 ] || usage
 
@@ -70,7 +74,11 @@ trap cleanup EXIT
 
 # Merge image refs atomically. One writer, no read-modify-write race.
 cp -a "$deploy_file" "$tmp"
-for service in "${services[@]}"; do
+refs=("${services[@]}")
+if [ -n "${images[openresty]:-}" ]; then
+  refs+=(openresty)
+fi
+for service in "${refs[@]}"; do
   upper=$(printf '%s' "$service" | tr '[:lower:]' '[:upper:]')
   key="${upper}_IMAGE"
   value=${images[$service]}
@@ -118,8 +126,8 @@ trap 'on_error $LINENO' ERR
 log "validating compose"
 "${dc[@]}" config >/dev/null
 
-log "pulling images: ${services[*]}"
-"${dc[@]}" pull "${services[@]}"
+log "pulling images: ${services[*]} nginx"
+"${dc[@]}" pull "${services[@]}" nginx
 
 log "ensuring infrastructure"
 "${dc[@]}" up -d --wait --wait-timeout 180 postgres redis rabbitmq
@@ -157,6 +165,6 @@ log "deployment status"
 "${dc[@]}" ps
 
 log "image refs"
-grep -E '^(COMMERCE|EXPERIENCE|AI|PLATFORM)_IMAGE=' "$deploy_file" || true
+grep -E '^(COMMERCE|EXPERIENCE|AI|PLATFORM|OPENRESTY)_IMAGE=' "$deploy_file" || true
 
 log "deployment complete"

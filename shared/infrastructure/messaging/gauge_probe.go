@@ -22,7 +22,7 @@ func NewOutboxGaugeProbe(cfg *config.Config, l logger.Interface) *OutboxGaugePro
 	return &OutboxGaugeProbe{cfg: cfg, logger: l}
 }
 
-func (p *OutboxGaugeProbe) ProbeGauges(ctx context.Context, pending int64) {
+func (p *OutboxGaugeProbe) ProbeGauges(ctx context.Context, pending, failed, pendingAgeSeconds int64) {
 	mgmtPort := p.cfg.RabbitMQ.ManagementPort
 	if mgmtPort <= 0 {
 		mgmtPort = 15672
@@ -32,5 +32,5 @@ func (p *OutboxGaugeProbe) ProbeGauges(ctx context.Context, pending int64) {
 	if err != nil {
 		p.logger.Warn("[OutboxGaugeProbe] Failed to fetch queue depths from management API", zap.Error(err))
 	}
-	SetGauges(pending, queueDepth, dlqDepth)
+	SetGauges(pending, failed, pendingAgeSeconds, queueDepth, dlqDepth)
 }

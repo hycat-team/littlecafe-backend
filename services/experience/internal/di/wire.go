@@ -19,6 +19,7 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 	wire.Build(
 		db.NewPostgresConnection,
 		sharedroot.ProviderSet,
+		newOutboxHandlerRegistry,
 		newModuleRouters,
 		bootstrap.NewRouter,
 		newGRPCRegistrars,

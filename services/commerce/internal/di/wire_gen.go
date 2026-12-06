@@ -9,7 +9,12 @@ package di
 import (
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/bootstrap"
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/config"
+	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/infrastructure/persistence"
+	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/infrastructure/security"
+	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/presentation/router"
 	"github.com/hycat-team/littlecafe-backend/shared/application/usecase"
+	"github.com/hycat-team/littlecafe-backend/shared/infrastructure/audit"
+	"github.com/hycat-team/littlecafe-backend/shared/infrastructure/caching"
 	"github.com/hycat-team/littlecafe-backend/shared/infrastructure/db"
 	"github.com/hycat-team/littlecafe-backend/shared/infrastructure/messaging"
 	"github.com/hycat-team/littlecafe-backend/shared/pkg/logger"
@@ -22,31 +27,178 @@ import (
 // added only with an approved contract and workflow specification.
 func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, error) {
 	configConfig := newSharedConfig(cfg)
-	v := newModuleRouters()
-	engine := bootstrap.NewRouter(configConfig, log, v)
-	v2 := newGRPCRegistrars()
-	server, err := bootstrap.NewGRPCServer(v2)
-	if err != nil {
-		return nil, err
-	}
 	gormDB, err := db.NewPostgresConnection(configConfig, log)
 	if err != nil {
 		return nil, err
 	}
+	accountRepository := persistence.NewAccountRepository(gormDB)
+	accountIdentityRepository := persistence.NewAccountIdentityRepository(gormDB)
+	accountInviteRepository := persistence.NewAccountInviteRepository(gormDB)
+	branchRepository := persistence.NewBranchRepository(gormDB)
+	childProfileRepository := persistence.NewChildProfileRepository(gormDB)
+	guardianLinkRepository := persistence.NewGuardianLinkRepository(gormDB)
+	roleGrantRepository := persistence.NewRoleGrantRepository(gormDB)
+	refreshSessionRepository := persistence.NewRefreshSessionRepository(gormDB)
+	client, err := caching.NewRedisConnection(configConfig, log)
+	if err != nil {
+		return nil, err
+	}
+	iCacheService := caching.NewRedisCacheService(client)
+	authStateStore := newAuthStateStore(iCacheService, cfg)
+	otpStore := newOTPStore(iCacheService, cfg)
+	registrationStore := newRegistrationStore(iCacheService, cfg)
+	passwordResetStore := newPasswordResetStore(iCacheService, cfg)
+	guardianInviteStore := newGuardianInviteStore(iCacheService)
+	accountInviteTokenStore := newInviteTokenStore(iCacheService)
+	cooldownStore := newCooldownStore(iCacheService)
+	privateKey, err := newSigningPrivateKey(cfg)
+	if err != nil {
+		return nil, err
+	}
+	tokenService, err := newTokenService(cfg, privateKey)
+	if err != nil {
+		return nil, err
+	}
+	passwordHasher := security.NewPasswordHasher()
+	otpGenerator := security.NewOTPGenerator()
+	oAuthProvider := newGoogleOAuthProvider(cfg)
 	outboxRepository := messaging.NewOutboxRepository(gormDB)
+	authStateInvalidator := newAuthStateInvalidator(outboxRepository)
+	iUnitOfWork := db.NewGormUnitOfWork(gormDB)
+	dbRecorder := audit.NewDBRecorder(gormDB)
+	identityDeps := &IdentityDeps{
+		Accounts:          accountRepository,
+		AccountIdentities: accountIdentityRepository,
+		AccountInvites:    accountInviteRepository,
+		Branches:          branchRepository,
+		ChildProfiles:     childProfileRepository,
+		GuardianLinks:     guardianLinkRepository,
+		RoleGrants:        roleGrantRepository,
+		RefreshSessions:   refreshSessionRepository,
+		AuthState:         authStateStore,
+		OTP:               otpStore,
+		Registrations:     registrationStore,
+		PasswordResets:    passwordResetStore,
+		GuardianInvites:   guardianInviteStore,
+		InviteTokens:      accountInviteTokenStore,
+		Cooldowns:         cooldownStore,
+		Tokens:            tokenService,
+		Hasher:            passwordHasher,
+		OTPGenerator:      otpGenerator,
+		OAuth:             oAuthProvider,
+		Invalidator:       authStateInvalidator,
+		UnitOfWork:        iUnitOfWork,
+		Outbox:            outboxRepository,
+		Audit:             dbRecorder,
+	}
+	registerUseCase, err := newRegisterUseCase(cfg, identityDeps)
+	if err != nil {
+		return nil, err
+	}
+	loginUseCase, err := newLoginUseCase(identityDeps)
+	if err != nil {
+		return nil, err
+	}
+	googleUseCase, err := newGoogleUseCase(cfg, identityDeps)
+	if err != nil {
+		return nil, err
+	}
+	meUseCase, err := newMeUseCase(identityDeps)
+	if err != nil {
+		return nil, err
+	}
+	authCookieWriter := newAuthCookieWriter(cfg)
+	handler := newIdentityHandler(registerUseCase, loginUseCase, googleUseCase, meUseCase, authCookieWriter)
+	gatewayIdentityMiddleware := newGatewayIdentityMiddleware(cfg)
+	guard := newAuthGuard(gatewayIdentityMiddleware)
+	authRouter := router.NewAuthRouter(handler, guard)
+	sessionUseCase, err := newSessionUseCase(cfg, identityDeps)
+	if err != nil {
+		return nil, err
+	}
+	sessionHandler := newSessionHandler(sessionUseCase, authCookieWriter)
+	sessionRouter := router.NewSessionRouter(sessionHandler, guard)
+	passwordWriter, err := newPasswordWriter(identityDeps)
+	if err != nil {
+		return nil, err
+	}
+	passwordResetUseCase, err := newPasswordResetUseCase(cfg, identityDeps, passwordWriter)
+	if err != nil {
+		return nil, err
+	}
+	changePasswordUseCase, err := newChangePasswordUseCase(identityDeps, passwordWriter)
+	if err != nil {
+		return nil, err
+	}
+	passwordHandler := newPasswordHandler(passwordResetUseCase, changePasswordUseCase)
+	passwordRouter := router.NewPasswordRouter(passwordHandler, guard)
+	roleGrantUseCase, err := newRoleGrantUseCase(identityDeps)
+	if err != nil {
+		return nil, err
+	}
+	roleHandler := newRoleHandler(roleGrantUseCase)
+	branchUseCase, err := newBranchUseCase(identityDeps)
+	if err != nil {
+		return nil, err
+	}
+	branchHandler := newBranchHandler(branchUseCase)
+	roleBranchRouter := router.NewRoleBranchRouter(roleHandler, branchHandler, guard)
+	childUseCase, err := newChildUseCase(identityDeps)
+	if err != nil {
+		return nil, err
+	}
+	guardianLinkUseCase, err := newGuardianLinkUseCase(cfg, identityDeps)
+	if err != nil {
+		return nil, err
+	}
+	childHandler := newChildHandler(childUseCase, guardianLinkUseCase)
+	childRouter := router.NewChildRouter(childHandler, guard)
+	accountInviteUseCase, err := newAccountInviteUseCase(cfg, identityDeps)
+	if err != nil {
+		return nil, err
+	}
+	accountInviteHandler := newAccountInviteHandler(accountInviteUseCase)
+	accountInviteRouter := router.NewAccountInviteRouter(accountInviteHandler, guard)
+	adminAccountUseCase, err := newAdminAccountUseCase(identityDeps)
+	if err != nil {
+		return nil, err
+	}
+	adminAccountHandler := newAdminAccountHandler(adminAccountUseCase)
+	adminAccountRouter := router.NewAdminAccountRouter(adminAccountHandler, guard)
+	authStateProvider := newAuthStateProvider(identityDeps, log)
+	internalAuthStateHandler := newInternalAuthStateHandler(authStateProvider)
+	internalRouter := router.NewInternalRouter(internalAuthStateHandler)
+	v := newModuleRouters(authRouter, sessionRouter, passwordRouter, roleBranchRouter, childRouter, accountInviteRouter, adminAccountRouter, internalRouter)
+	engine := bootstrap.NewRouter(configConfig, log, v)
+	publicKey, err := newSigningPublicKey(cfg)
+	if err != nil {
+		return nil, err
+	}
+	server, err := newIdentityGRPCServer(cfg, identityDeps, publicKey)
+	if err != nil {
+		return nil, err
+	}
+	v2 := newGRPCRegistrars(server)
+	grpcServer, err := bootstrap.NewGRPCServer(v2)
+	if err != nil {
+		return nil, err
+	}
 	rabbitMQClient, err := messaging.NewRabbitMQClient(configConfig, log, outboxRepository)
 	if err != nil {
 		return nil, err
 	}
 	outboxGaugeProbe := messaging.NewOutboxGaugeProbe(configConfig, log)
-	outboxUseCase := usecase.NewOutboxUseCase(outboxRepository, rabbitMQClient, outboxGaugeProbe, configConfig, log)
+	outboxHandler := newAuthStateInvalidationHandler(authStateStore)
+	outboxHandlerRegistry := newOutboxHandlerRegistry(outboxHandler)
+	outboxUseCase := usecase.NewOutboxUseCase(outboxRepository, rabbitMQClient, outboxGaugeProbe, configConfig, log, outboxHandlerRegistry)
 	outboxListener, err := db.NewOutboxListener(configConfig, log)
 	if err != nil {
 		return nil, err
 	}
 	outboxWorker := worker.NewOutboxWorker(outboxUseCase, outboxListener, configConfig, log)
-	v3 := newModuleWorkers()
+	auditRetentionWorker := worker.NewAuditRetentionWorker(dbRecorder, configConfig, log)
+	v3 := newModuleWorkers(auditRetentionWorker)
 	workers := bootstrap.NewWorkers(outboxWorker, v3)
-	app := bootstrap.NewApp(configConfig, log, engine, server, workers)
+	app := bootstrap.NewApp(configConfig, log, engine, grpcServer, workers)
 	return app, nil
 }

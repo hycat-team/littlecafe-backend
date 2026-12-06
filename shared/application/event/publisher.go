@@ -14,9 +14,8 @@ type IRawMessagePublisher interface {
 	PublishDirect(ctx context.Context, topic string, payload []byte, headers map[string]any) error
 }
 
-// IOutboxGaugeProbe refreshes operational gauges (queue depth, dlq depth)
-// after the caller supplies the pending outbox count. Implemented by the
-// messaging infrastructure.
+// IOutboxGaugeProbe refreshes operational gauges after the caller supplies the
+// outbox health snapshot. Implemented by the messaging infrastructure.
 type IOutboxGaugeProbe interface {
-	ProbeGauges(ctx context.Context, pending int64)
+	ProbeGauges(ctx context.Context, pending, failed, pendingAgeSeconds int64)
 }

@@ -29,9 +29,19 @@ func NewWorkers(outbox *worker.OutboxWorker, modules []ModuleWorker) *Workers {
 // consuming when they are constructed (consumer registration is a side effect).
 func (w *Workers) Start(ctx context.Context) {
 	w.outbox.Start(ctx)
+	for _, module := range w.modules {
+		if starter, ok := module.(interface{ Start(context.Context) }); ok {
+			starter.Start(ctx)
+		}
+	}
 }
 
 // Stop signals every worker to stop.
 func (w *Workers) Stop() {
+	for _, module := range w.modules {
+		if stopper, ok := module.(interface{ Stop() }); ok {
+			stopper.Stop()
+		}
+	}
 	w.outbox.Stop()
 }

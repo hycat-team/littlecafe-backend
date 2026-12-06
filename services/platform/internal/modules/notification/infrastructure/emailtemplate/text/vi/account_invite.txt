@@ -1,0 +1,12 @@
+{{define "content"}}Xin chào,
+Bạn nhận được email này vì bạn được mời tham gia LittleCafe.
+
+{{.InviterName}} đã mời bạn với vai trò {{.Role}} tại chi nhánh {{.BranchName}}.
+
+Nhấn vào liên kết bên dưới để chấp nhận lời mời:
+
+{{.InviteURL}}
+
+Liên kết có hiệu lực trong {{.ExpiresIn}} và chỉ dùng một lần.
+
+Nếu bạn không nhận ra lời mời này, bạn có thể bỏ qua email này.{{end}}

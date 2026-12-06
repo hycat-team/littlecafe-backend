@@ -5,7 +5,33 @@ google:
     web_client_id: ${GOOGLE_WEB_CLIENT_ID:-}
     web_client_secret: ${GOOGLE_WEB_CLIENT_SECRET:-}
     redirect_uri: ${GOOGLE_OAUTH_CALLBACK_URL:-https://api.littlecafe.kids/api/v1/identity/oauth/google/callback}
+    # Comma-separated exact redirect URIs accepted by the BFF exchange flow.
+    redirect_uri_allowlist: ${GOOGLE_REDIRECT_URI_ALLOWLIST:-http://localhost:3000}
     state_ttl_minutes: 10
+
+identity:
+    access_token_ttl_seconds: 900
+    refresh_token_ttl_seconds: 2592000
+    otp:
+        length: 6
+        ttl_seconds: 900
+        resend_cooldown_seconds: 60
+        max_attempts: 5
+    registration:
+        ttl_seconds: 900
+    password_reset:
+        token_ttl_seconds: 900
+    invite:
+        account_ttl_hours: 72
+        account_resend_cooldown_seconds: 60
+        guardian_ttl_hours: 48
+    cookie:
+        access_name: access_token
+        refresh_name: refresh_token
+        refresh_path: /api/v1/identity/auth
+        secure: ${IDENTITY_COOKIE_SECURE:-true}
+        same_site: Lax
+        domain: ${IDENTITY_COOKIE_DOMAIN:-}
 
 # ES256 signing is owned by Commerce (Identity module); every other service
 # only loads the shared jwt.public_key_file.

@@ -2,15 +2,187 @@ asyncapi: 3.1.0
 info:
     title: LittleCafe domain events
     version: 0.1.0
-    description: Registry contract-first; bootstrap chưa công bố event nghiệp vụ.
+    description: >-
+      Registry contract-first. Identity publishes notification events consumed by
+      Platform/Notification; no other business events are published yet.
 servers:
     production:
         host: rabbitmq:5672
         protocol: amqp
         description: Kết nối nội bộ; credential lấy từ secret runtime.
-channels: {}
-operations: {}
+channels:
+    identityRegistrationOtpRequested:
+        address: identity.registration_otp.requested
+        description: >-
+          Registration OTP request. Platform consumes from
+          `platform.notification.identity` and resolves the recipient through
+          IdentityReadService.GetRegistrationContact.
+        messages:
+            IdentityRegistrationOtpRequested:
+                $ref: "#/components/messages/IdentityRegistrationOtpRequested"
+        bindings:
+            amqp:
+                exchange:
+                    name: littlecafe.events
+                    type: topic
+                    durable: true
+        x-consumer-queue: platform.notification.identity
+    identityPasswordResetOtpRequested:
+        address: identity.password_reset_otp.requested
+        description: >-
+          Password-reset OTP request for an ACTIVE account. Platform resolves the
+          recipient through IdentityReadService.GetAccountContact.
+        messages:
+            IdentityPasswordResetOtpRequested:
+                $ref: "#/components/messages/IdentityPasswordResetOtpRequested"
+        bindings:
+            amqp:
+                exchange:
+                    name: littlecafe.events
+                    type: topic
+                    durable: true
+        x-consumer-queue: platform.notification.identity
+    identityGoogleUnlinkOtpRequested:
+        address: identity.google_unlink_otp.requested
+        description: >-
+          Google unlink OTP request for an account with a local password. Platform
+          resolves the recipient through IdentityReadService.GetAccountContact.
+        messages:
+            IdentityGoogleUnlinkOtpRequested:
+                $ref: "#/components/messages/IdentityGoogleUnlinkOtpRequested"
+        bindings:
+            amqp:
+                exchange:
+                    name: littlecafe.events
+                    type: topic
+                    durable: true
+        x-consumer-queue: platform.notification.identity
+    identityAccountInviteCreated:
+        address: identity.account_invite.created
+        description: >-
+          Staff/Manager account invite created or resent. Platform resolves the
+          recipient through IdentityReadService.GetAccountInviteContact.
+        messages:
+            IdentityAccountInviteCreated:
+                $ref: "#/components/messages/IdentityAccountInviteCreated"
+        bindings:
+            amqp:
+                exchange:
+                    name: littlecafe.events
+                    type: topic
+                    durable: true
+        x-consumer-queue: platform.notification.identity
+operations:
+    publishIdentityRegistrationOtpRequested:
+        action: send
+        summary: Publish a registration OTP email request
+        description: >-
+          Emitted by Commerce/Identity on register or registration OTP resend. An
+          expired or deleted registration is a permanent consumer failure.
+        channel:
+            $ref: "#/channels/identityRegistrationOtpRequested"
+        messages:
+            - $ref: "#/channels/identityRegistrationOtpRequested/messages/IdentityRegistrationOtpRequested"
+    publishIdentityPasswordResetOtpRequested:
+        action: send
+        summary: Publish a password-reset OTP email request
+        description: >-
+          Emitted by Commerce/Identity only for ACTIVE accounts. Unknown or DISABLED
+          accounts do not produce an event.
+        channel:
+            $ref: "#/channels/identityPasswordResetOtpRequested"
+        messages:
+            - $ref: "#/channels/identityPasswordResetOtpRequested/messages/IdentityPasswordResetOtpRequested"
+    publishIdentityGoogleUnlinkOtpRequested:
+        action: send
+        summary: Publish a Google unlink OTP email request
+        description: >-
+          Emitted by Commerce/Identity only when the account has a local password
+          and has requested to unlink Google.
+        channel:
+            $ref: "#/channels/identityGoogleUnlinkOtpRequested"
+        messages:
+            - $ref: "#/channels/identityGoogleUnlinkOtpRequested/messages/IdentityGoogleUnlinkOtpRequested"
+    publishIdentityAccountInviteCreated:
+        action: send
+        summary: Publish an account invite email request
+        description: >-
+          Emitted by Commerce/Identity when an invite is created or resent. The same
+          inviteId is reused; expiresAt reflects the latest 72-hour window.
+        channel:
+            $ref: "#/channels/identityAccountInviteCreated"
+        messages:
+            - $ref: "#/channels/identityAccountInviteCreated/messages/IdentityAccountInviteCreated"
 components:
+    messages:
+        IdentityRegistrationOtpRequested:
+            name: IdentityRegistrationOtpRequested
+            title: Identity registration OTP requested
+            contentType: application/json
+            payload:
+                allOf:
+                    - $ref: "#/components/schemas/EventEnvelope"
+                    - type: object
+                      properties:
+                          eventType:
+                              const: identity.registration_otp.requested
+                          eventVersion:
+                              const: 1
+                          producer:
+                              const: commerce
+                          payload:
+                              $ref: "#/components/schemas/IdentityRegistrationOtpRequestedPayload"
+        IdentityPasswordResetOtpRequested:
+            name: IdentityPasswordResetOtpRequested
+            title: Identity password reset OTP requested
+            contentType: application/json
+            payload:
+                allOf:
+                    - $ref: "#/components/schemas/EventEnvelope"
+                    - type: object
+                      properties:
+                          eventType:
+                              const: identity.password_reset_otp.requested
+                          eventVersion:
+                              const: 1
+                          producer:
+                              const: commerce
+                          payload:
+                              $ref: "#/components/schemas/IdentityPasswordResetOtpRequestedPayload"
+        IdentityGoogleUnlinkOtpRequested:
+            name: IdentityGoogleUnlinkOtpRequested
+            title: Identity Google unlink OTP requested
+            contentType: application/json
+            payload:
+                allOf:
+                    - $ref: "#/components/schemas/EventEnvelope"
+                    - type: object
+                      properties:
+                          eventType:
+                              const: identity.google_unlink_otp.requested
+                          eventVersion:
+                              const: 1
+                          producer:
+                              const: commerce
+                          payload:
+                              $ref: "#/components/schemas/IdentityGoogleUnlinkOtpRequestedPayload"
+        IdentityAccountInviteCreated:
+            name: IdentityAccountInviteCreated
+            title: Identity account invite created
+            contentType: application/json
+            payload:
+                allOf:
+                    - $ref: "#/components/schemas/EventEnvelope"
+                    - type: object
+                      properties:
+                          eventType:
+                              const: identity.account_invite.created
+                          eventVersion:
+                              const: 1
+                          producer:
+                              const: commerce
+                          payload:
+                              $ref: "#/components/schemas/IdentityAccountInviteCreatedPayload"
     schemas:
         EventEnvelope:
             type: object
@@ -29,4 +201,76 @@ components:
                       Locale of the end user that triggered the event. Consumers use it to
                       render client-facing notifications; absent means the default `vi`.
                 payload: {type: object}
-
+        IdentityRegistrationOtpRequestedPayload:
+            type: object
+            required: [registrationId, otp, expiresAt]
+            properties:
+                registrationId:
+                    type: string
+                    format: uuid
+                otp:
+                    type: string
+                    pattern: "^[0-9]{6}$"
+                    description: >-
+                      Short-lived email credential; never logged or audited. Present only
+                      because Platform must render the email.
+                expiresAt:
+                    type: string
+                    format: date-time
+        IdentityPasswordResetOtpRequestedPayload:
+            type: object
+            required: [accountId, otp, expiresAt]
+            properties:
+                accountId:
+                    type: string
+                    format: uuid
+                otp:
+                    type: string
+                    pattern: "^[0-9]{6}$"
+                    description: >-
+                      Short-lived email credential; never logged or audited. Present only
+                      because Platform must render the email.
+                expiresAt:
+                    type: string
+                    format: date-time
+        IdentityGoogleUnlinkOtpRequestedPayload:
+            type: object
+            required: [accountId, otp, expiresAt]
+            properties:
+                accountId:
+                    type: string
+                    format: uuid
+                otp:
+                    type: string
+                    pattern: "^[0-9]{6}$"
+                    description: >-
+                      Short-lived email credential; never logged or audited. Present only
+                      because Platform must render the email.
+                expiresAt:
+                    type: string
+                    format: date-time
+        IdentityAccountInviteCreatedPayload:
+            type: object
+            required: [inviteId, token, expiresAt, role, branchId, invitedBy]
+            properties:
+                inviteId:
+                    type: string
+                    format: uuid
+                token:
+                    type: string
+                    description: >-
+                      One-time invite token; never logged or audited. Present only because
+                      Platform must build the invite email link.
+                expiresAt:
+                    type: string
+                    format: date-time
+                role:
+                    type: string
+                    enum: [STAFF, MANAGER]
+                branchId:
+                    type: string
+                    format: uuid
+                invitedBy:
+                    type: string
+                    format: uuid
+                    description: Inviter account id; Platform resolves the display name.

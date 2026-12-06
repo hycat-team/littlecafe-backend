@@ -9,6 +9,7 @@ import (
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/bootstrap"
 	commerceconfig "github.com/hycat-team/littlecafe-backend/services/commerce/internal/config"
 	sharedroot "github.com/hycat-team/littlecafe-backend/shared"
+	"github.com/hycat-team/littlecafe-backend/shared/infrastructure/caching"
 	"github.com/hycat-team/littlecafe-backend/shared/infrastructure/db"
 	"github.com/hycat-team/littlecafe-backend/shared/pkg/logger"
 )
@@ -19,7 +20,10 @@ func InitializeApp(cfg *commerceconfig.Config, log logger.Interface) (*bootstrap
 	wire.Build(
 		newSharedConfig,
 		db.NewPostgresConnection,
+		caching.NewRedisConnection,
 		sharedroot.ProviderSet,
+		newOutboxHandlerRegistry,
+		IdentityProviderSet,
 		newModuleRouters,
 		bootstrap.NewRouter,
 		newGRPCRegistrars,
