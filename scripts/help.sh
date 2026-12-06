@@ -14,7 +14,7 @@ Usage: make <target> [svc=...]
 Groups:
   dev        build, run, tooling, clean              make help-dev
   quality    formatting, tidy, vet, full gate        make help-quality
-  test       unit/race tests and coverage            make help-test
+  test       unit/race tests and layered coverage    make help-test
   env        SOPS env decrypt/encrypt/edit/check     make help-env
   contracts  OpenAPI, AsyncAPI, protobuf, docs       make help-contracts
   data       database migrations                     make help-data
@@ -60,8 +60,10 @@ group_test() {
 Tests and coverage
   make test                   run every workspace test
   make test-race              run every workspace test with the race detector
-  make test-cover             write coverage/coverage.out + business profile
-  make coverage-check         fail when business coverage is below 80%
+  make test-cover             write coverage/coverage.out
+  make coverage-report        write business/data-access profiles and layer report
+  make coverage-check         enforce global + layer coverage (DIFF_BASE=ref for diff)
+  make coverage-test          run coverage tooling tests
   make test-cover-html        write coverage/coverage.html
 EOF
 }

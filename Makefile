@@ -32,13 +32,19 @@ TEST_FLAGS ?=
 COVER_DIR ?= coverage
 COVER_PROFILE := $(COVER_DIR)/coverage.out
 COVER_BUSINESS_PROFILE := $(COVER_DIR)/coverage.business.out
+COVER_DATA_PROFILE := $(COVER_DIR)/coverage.data-access.out
+COVER_SUMMARY := $(COVER_DIR)/summary.md
 COVER_HTML := $(COVER_DIR)/coverage.html
 COVER_FLAGS ?= -covermode=atomic
 COVER_MIN ?= 80
-COVER_EXCLUDE ?= cmd/,internal/di/,internal/bootstrap/,database/migrations/,infrastructure/persistence/,shared/infrastructure/,contracts/openapi/,shared/provider.go,_gen.go,.pb.go
+COVER_RULES ?= scripts/coverage/layers.txt
+COVER_EXCLUDE ?= cmd/,internal/di/,internal/bootstrap/,database/migrations/,contracts/openapi/,shared/provider.go,_gen.go,.pb.go,_mock.go,mocks/,tests/
 COVER_PKGS := ./shared/... ./contracts/... ./services/commerce/... ./services/experience/... ./services/ai/... ./services/platform/...
+DIFF_BASE ?=
+COVER_DIFF_MIN ?=
 MODULES := shared contracts services/commerce services/experience services/ai services/platform
-COVER_FILTER_CMD := go run scripts/coverage/filter.go -in "$(COVER_PROFILE)" -out "$(COVER_BUSINESS_PROFILE)" -exclude "$(COVER_EXCLUDE)"
+COVER_FILTER_ARGS := -in "$(COVER_PROFILE)" -out "$(COVER_BUSINESS_PROFILE)" -out-data "$(COVER_DATA_PROFILE)" -rules "$(COVER_RULES)" -exclude "$(COVER_EXCLUDE)" -summary "$(COVER_SUMMARY)"
+COVER_DIFF_ARGS := $(if $(DIFF_BASE),-diff-base "$(DIFF_BASE)" $(if $(COVER_DIFF_MIN),-diff-min $(COVER_DIFF_MIN)))
 
 # SOPS runs from a local binary on developer machines; the VPS and CI set
 # SOPS_MODE=docker to use the pinned image instead.
@@ -78,7 +84,7 @@ unexport SVC_REQ
 .PHONY: help install-tools wire wire-all buf-gen buf-lint openapi-gen openapi-lint \
 	asyncapi-lint openapi-check docs-build docs-preview error-codes-check contract-lint \
 	gateway-policy generate generate-check fmt fmt-check tidy tidy-check vet test test-race test-cover \
-	test-cover-html coverage-check lint check team-check team-list team-test build build-all \
+	coverage-report coverage-test test-cover-html coverage-check lint check team-check team-list team-test build build-all \
 	run dev clean migrate-status migrate-up migrate-down migrate-create migrate-version \
 	docker-infra-up docker-dev-up docker-dev-stop docker-dev-down docker-prod-up \
 	docker-prod-stop docker-prod-down nginx-reload-local env-local env-local-refresh \
@@ -223,12 +229,18 @@ test-cover:
 	@$(MKDIR_COVER_CMD)
 	@go test $(TEST_FLAGS) $(COVER_FLAGS) -coverprofile="$(COVER_PROFILE)" $(COVER_PKGS)
 	@echo "Coverage profile: $(COVER_PROFILE)"
-	@$(COVER_FILTER_CMD)
+
+coverage-report: test-cover
+	@go run scripts/coverage/filter.go $(COVER_FILTER_ARGS)
 
 coverage-check: test-cover
-	@go run scripts/coverage/filter.go -in "$(COVER_PROFILE)" -out "$(COVER_BUSINESS_PROFILE)" -exclude "$(COVER_EXCLUDE)" -min $(COVER_MIN)
+	@go run scripts/coverage/filter.go $(COVER_FILTER_ARGS) -min $(COVER_MIN) $(COVER_DIFF_ARGS)
 
-test-cover-html: test-cover
+coverage-test:
+	@echo "Running coverage tooling tests..."
+	@go test scripts/coverage/filter.go scripts/coverage/filter_test.go
+
+test-cover-html: coverage-report
 	@go tool cover -html="$(COVER_BUSINESS_PROFILE)" -o "$(COVER_HTML)"
 	@echo "Coverage report: $(COVER_HTML)"
 
@@ -281,7 +293,7 @@ env-sops-test:
 
 lint: fmt-check vet
 
-check: fmt-check tidy-check generate-check vet test-race contract-lint build-all team-check coverage-check env-check
+check: fmt-check tidy-check generate-check vet test-race contract-lint build-all team-check coverage-test coverage-check env-check
 
 build:
 	$(SVC_REQ)

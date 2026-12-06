@@ -61,15 +61,34 @@ jobs:
                   "$(go env GOPATH)/bin/actionlint"
 
     test:
-        name: Unit tests, coverage and vet
+        name: Unit tests, layer coverage and vet
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v5
+              with:
+                  fetch-depth: 0
             - uses: ./.github/actions/setup-go-cached
               with:
                   go-version: ${{ env.GO_VERSION }}
-            - name: Enforce business statement coverage
-              run: make coverage-check TEST_FLAGS=-short
+            - name: Test coverage tooling
+              run: make coverage-test
+            - name: Enforce business, layer and diff coverage
+              env:
+                  BASE_SHA: ${{ github.event.pull_request.base.sha }}
+              shell: bash
+              run: |
+                  if [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then
+                    make coverage-check TEST_FLAGS=-short DIFF_BASE="${BASE_SHA}"
+                  else
+                    make coverage-check TEST_FLAGS=-short
+                  fi
+            - name: Coverage summary
+              if: always()
+              shell: bash
+              run: |
+                  if [ -f coverage/summary.md ]; then
+                    cat coverage/summary.md >> "$GITHUB_STEP_SUMMARY"
+                  fi
             - name: Go vet
               run: make vet
             - name: Check dependency boundaries

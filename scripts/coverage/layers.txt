@@ -1,0 +1,40 @@
+# Coverage layers for the LittleCafe workspace.
+# Format: kind|name|path-fragment|min-percent|diff-min-percent
+#
+# First matching primary layer wins. "sub" rules are reported and gated in
+# addition to the primary layer. Data access is reported separately until
+# DB-backed integration tests run in CI.
+
+# Excluded: entrypoints, wiring, generated code, and non-data adapters.
+exclude||/cmd/||
+exclude||/internal/di/||
+exclude||/internal/bootstrap/||
+exclude||/database/migrations/||
+exclude||/contracts/openapi/||
+exclude||/shared/infrastructure/media/||
+exclude||/shared/infrastructure/httptransport/||
+exclude||/shared/infrastructure/resilience/||
+exclude||/shared/provider.go||
+exclude||_gen.go||
+exclude||.pb.go||
+exclude||_mock.go||
+exclude||/mocks/||
+exclude||/tests/||
+
+# Data access: report-only in Phase 1; no absolute or diff gate until CI has DB.
+data|data-access|/infrastructure/persistence/||
+data|data-access|/shared/infrastructure/db/||
+data|data-access|/shared/infrastructure/repositories/||
+data|data-access|/shared/infrastructure/messaging/||
+data|data-access|/shared/infrastructure/caching/||
+data|data-access|/shared/infrastructure/audit/||
+
+# Business logic and delivery. Thresholds are current baselines; raise them as
+# the tests are backfilled instead of treating them as final targets.
+layer|domain|/domain/|90|80
+layer|application|/application/|78|80
+sub|usecase|/application/usecase/|77.5|80
+layer|shared-pkg|/shared/pkg/|85|80
+layer|presentation|/presentation/|70|70
+layer|delivery-contract|/contracts/grpcx/|70|70
+layer|adapter|/infrastructure/|65|65
