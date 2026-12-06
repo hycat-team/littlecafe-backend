@@ -137,7 +137,7 @@ và không phụ thuộc.
 - [x] T048 Record backend handoff decision: no gRPC/event/service-to-service surface change (reserve/release is internal application interface); do not create `backend-integration-guide.md`
 - [x] T049 Run `quickstart.md` scenarios possible with stubs; record blocked E2E paths
 - [x] T050 Run `make check` once at close-out; report non-applicable checks
-- [ ] T051 Ask developer whether to close spec; update `meta.json.status` only with approval
+- [x] T051 Ask developer whether to close spec; update `meta.json.status` only with approval — developer chose to keep `open` until Order merge and final rebase
 
 ---
 
