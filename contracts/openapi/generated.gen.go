@@ -62,6 +62,34 @@ const (
 	GuardianLinkStatusREVOKED GuardianLinkStatus = "REVOKED"
 )
 
+// Defines values for MenuItemStatus.
+const (
+	MenuItemStatusARCHIVED  MenuItemStatus = "ARCHIVED"
+	MenuItemStatusDRAFT     MenuItemStatus = "DRAFT"
+	MenuItemStatusPUBLISHED MenuItemStatus = "PUBLISHED"
+)
+
+// Defines values for OverrideStatus.
+const (
+	APPROVED   OverrideStatus = "APPROVED"
+	PROPOSED   OverrideStatus = "PROPOSED"
+	REJECTED   OverrideStatus = "REJECTED"
+	SUPERSEDED OverrideStatus = "SUPERSEDED"
+)
+
+// Defines values for PickupSlotStatus.
+const (
+	PickupSlotStatusARCHIVED  PickupSlotStatus = "ARCHIVED"
+	PickupSlotStatusDRAFT     PickupSlotStatus = "DRAFT"
+	PickupSlotStatusPUBLISHED PickupSlotStatus = "PUBLISHED"
+)
+
+// Defines values for PriceSource.
+const (
+	GLOBAL   PriceSource = "GLOBAL"
+	OVERRIDE PriceSource = "OVERRIDE"
+)
+
 // Defines values for RegistrationState.
 const (
 	EXPIRED RegistrationState = "EXPIRED"
@@ -89,8 +117,98 @@ const (
 
 // Defines values for AcceptLanguage.
 const (
-	En AcceptLanguage = "en"
-	Vi AcceptLanguage = "vi"
+	AcceptLanguageEn AcceptLanguage = "en"
+	AcceptLanguageVi AcceptLanguage = "vi"
+)
+
+// Defines values for ListMenuParamsAcceptLanguage.
+const (
+	ListMenuParamsAcceptLanguageEn ListMenuParamsAcceptLanguage = "en"
+	ListMenuParamsAcceptLanguageVi ListMenuParamsAcceptLanguage = "vi"
+)
+
+// Defines values for ListMenuItemsParamsAcceptLanguage.
+const (
+	ListMenuItemsParamsAcceptLanguageEn ListMenuItemsParamsAcceptLanguage = "en"
+	ListMenuItemsParamsAcceptLanguageVi ListMenuItemsParamsAcceptLanguage = "vi"
+)
+
+// Defines values for CreateMenuItemParamsAcceptLanguage.
+const (
+	CreateMenuItemParamsAcceptLanguageEn CreateMenuItemParamsAcceptLanguage = "en"
+	CreateMenuItemParamsAcceptLanguageVi CreateMenuItemParamsAcceptLanguage = "vi"
+)
+
+// Defines values for UpdateMenuItemParamsAcceptLanguage.
+const (
+	UpdateMenuItemParamsAcceptLanguageEn UpdateMenuItemParamsAcceptLanguage = "en"
+	UpdateMenuItemParamsAcceptLanguageVi UpdateMenuItemParamsAcceptLanguage = "vi"
+)
+
+// Defines values for ArchiveMenuItemParamsAcceptLanguage.
+const (
+	ArchiveMenuItemParamsAcceptLanguageEn ArchiveMenuItemParamsAcceptLanguage = "en"
+	ArchiveMenuItemParamsAcceptLanguageVi ArchiveMenuItemParamsAcceptLanguage = "vi"
+)
+
+// Defines values for ListBranchOverridesParamsAcceptLanguage.
+const (
+	ListBranchOverridesParamsAcceptLanguageEn ListBranchOverridesParamsAcceptLanguage = "en"
+	ListBranchOverridesParamsAcceptLanguageVi ListBranchOverridesParamsAcceptLanguage = "vi"
+)
+
+// Defines values for ProposeOverrideParamsAcceptLanguage.
+const (
+	ProposeOverrideParamsAcceptLanguageEn ProposeOverrideParamsAcceptLanguage = "en"
+	ProposeOverrideParamsAcceptLanguageVi ProposeOverrideParamsAcceptLanguage = "vi"
+)
+
+// Defines values for PublishMenuItemParamsAcceptLanguage.
+const (
+	PublishMenuItemParamsAcceptLanguageEn PublishMenuItemParamsAcceptLanguage = "en"
+	PublishMenuItemParamsAcceptLanguageVi PublishMenuItemParamsAcceptLanguage = "vi"
+)
+
+// Defines values for ApproveOverrideParamsAcceptLanguage.
+const (
+	ApproveOverrideParamsAcceptLanguageEn ApproveOverrideParamsAcceptLanguage = "en"
+	ApproveOverrideParamsAcceptLanguageVi ApproveOverrideParamsAcceptLanguage = "vi"
+)
+
+// Defines values for RejectOverrideParamsAcceptLanguage.
+const (
+	RejectOverrideParamsAcceptLanguageEn RejectOverrideParamsAcceptLanguage = "en"
+	RejectOverrideParamsAcceptLanguageVi RejectOverrideParamsAcceptLanguage = "vi"
+)
+
+// Defines values for ListPickupSlotsParamsAcceptLanguage.
+const (
+	ListPickupSlotsParamsAcceptLanguageEn ListPickupSlotsParamsAcceptLanguage = "en"
+	ListPickupSlotsParamsAcceptLanguageVi ListPickupSlotsParamsAcceptLanguage = "vi"
+)
+
+// Defines values for CreatePickupSlotParamsAcceptLanguage.
+const (
+	CreatePickupSlotParamsAcceptLanguageEn CreatePickupSlotParamsAcceptLanguage = "en"
+	CreatePickupSlotParamsAcceptLanguageVi CreatePickupSlotParamsAcceptLanguage = "vi"
+)
+
+// Defines values for UpdatePickupSlotParamsAcceptLanguage.
+const (
+	UpdatePickupSlotParamsAcceptLanguageEn UpdatePickupSlotParamsAcceptLanguage = "en"
+	UpdatePickupSlotParamsAcceptLanguageVi UpdatePickupSlotParamsAcceptLanguage = "vi"
+)
+
+// Defines values for ArchivePickupSlotParamsAcceptLanguage.
+const (
+	ArchivePickupSlotParamsAcceptLanguageEn ArchivePickupSlotParamsAcceptLanguage = "en"
+	ArchivePickupSlotParamsAcceptLanguageVi ArchivePickupSlotParamsAcceptLanguage = "vi"
+)
+
+// Defines values for PublishPickupSlotParamsAcceptLanguage.
+const (
+	PublishPickupSlotParamsAcceptLanguageEn PublishPickupSlotParamsAcceptLanguage = "en"
+	PublishPickupSlotParamsAcceptLanguageVi PublishPickupSlotParamsAcceptLanguage = "vi"
 )
 
 // AcceptAccountInviteRequest defines model for AcceptAccountInviteRequest.
@@ -226,6 +344,22 @@ type Branch struct {
 	UpdatedAt  time.Time          `json:"updatedAt"`
 }
 
+// BranchMenuOverride defines model for BranchMenuOverride.
+type BranchMenuOverride struct {
+	ApprovedAt   *time.Time          `json:"approvedAt,omitempty"`
+	ApprovedBy   *openapi_types.UUID `json:"approvedBy,omitempty"`
+	BranchId     openapi_types.UUID  `json:"branchId"`
+	CreatedAt    time.Time           `json:"createdAt"`
+	EffectiveAt  time.Time           `json:"effectiveAt"`
+	Id           openapi_types.UUID  `json:"id"`
+	MenuItemId   openapi_types.UUID  `json:"menuItemId"`
+	Price        int64               `json:"price"`
+	ProposedBy   *openapi_types.UUID `json:"proposedBy,omitempty"`
+	Status       OverrideStatus      `json:"status"`
+	SupersededAt *time.Time          `json:"supersededAt,omitempty"`
+	UpdatedAt    time.Time           `json:"updatedAt"`
+}
+
 // BranchPage defines model for BranchPage.
 type BranchPage struct {
 	// HasMore Whether another page exists.
@@ -324,6 +458,21 @@ type CreateChildRequest struct {
 	Nickname    string             `json:"nickname"`
 }
 
+// CreateMenuItemRequest defines model for CreateMenuItemRequest.
+type CreateMenuItemRequest struct {
+	Available *bool  `json:"available,omitempty"`
+	Name      string `json:"name"`
+	Price     int64  `json:"price"`
+}
+
+// CreatePickupSlotRequest defines model for CreatePickupSlotRequest.
+type CreatePickupSlotRequest struct {
+	BranchId openapi_types.UUID `json:"branchId"`
+	Capacity int                `json:"capacity"`
+	EndAt    time.Time          `json:"endAt"`
+	StartAt  time.Time          `json:"startAt"`
+}
+
 // CursorPage defines model for CursorPage.
 type CursorPage struct {
 	// HasMore Whether another page exists.
@@ -339,6 +488,15 @@ type CursorPage struct {
 // DisableBranchRequest defines model for DisableBranchRequest.
 type DisableBranchRequest struct {
 	Reason *string `json:"reason"`
+}
+
+// EffectiveMenuItem defines model for EffectiveMenuItem.
+type EffectiveMenuItem struct {
+	Available      bool               `json:"available"`
+	EffectivePrice int64              `json:"effectivePrice"`
+	MenuItemId     openapi_types.UUID `json:"menuItemId"`
+	Name           string             `json:"name"`
+	PriceSource    PriceSource        `json:"priceSource"`
 }
 
 // ForgotPasswordRequest defines model for ForgotPasswordRequest.
@@ -413,6 +571,129 @@ type LogoutRequest struct {
 	RefreshToken *string `json:"refreshToken,omitempty"`
 }
 
+// MenuItem defines model for MenuItem.
+type MenuItem struct {
+	ArchivedAt  *time.Time         `json:"archivedAt,omitempty"`
+	Available   bool               `json:"available"`
+	CreatedAt   time.Time          `json:"createdAt"`
+	Id          openapi_types.UUID `json:"id"`
+	Name        string             `json:"name"`
+	Price       int64              `json:"price"`
+	PublishedAt *time.Time         `json:"publishedAt,omitempty"`
+	Status      MenuItemStatus     `json:"status"`
+	UpdatedAt   time.Time          `json:"updatedAt"`
+}
+
+// MenuItemEnvelope defines model for MenuItemEnvelope.
+type MenuItemEnvelope struct {
+	Data MenuItem `json:"data"`
+
+	// Message Client-facing success message localized for the request locale.
+	Message string `json:"message"`
+}
+
+// MenuItemPageData defines model for MenuItemPageData.
+type MenuItemPageData struct {
+	HasMore    bool       `json:"hasMore"`
+	Items      []MenuItem `json:"items"`
+	NextCursor *string    `json:"nextCursor,omitempty"`
+}
+
+// MenuItemPageEnvelope defines model for MenuItemPageEnvelope.
+type MenuItemPageEnvelope struct {
+	Data MenuItemPageData `json:"data"`
+
+	// Message Client-facing success message localized for the request locale.
+	Message string `json:"message"`
+}
+
+// MenuItemStatus defines model for MenuItemStatus.
+type MenuItemStatus string
+
+// MenuPageData defines model for MenuPageData.
+type MenuPageData struct {
+	HasMore    bool                `json:"hasMore"`
+	Items      []EffectiveMenuItem `json:"items"`
+	NextCursor *string             `json:"nextCursor,omitempty"`
+}
+
+// MenuPageEnvelope defines model for MenuPageEnvelope.
+type MenuPageEnvelope struct {
+	Data MenuPageData `json:"data"`
+
+	// Message Client-facing success message localized for the request locale.
+	Message string `json:"message"`
+}
+
+// OverrideEnvelope defines model for OverrideEnvelope.
+type OverrideEnvelope struct {
+	Data BranchMenuOverride `json:"data"`
+
+	// Message Client-facing success message localized for the request locale.
+	Message string `json:"message"`
+}
+
+// OverridePageData defines model for OverridePageData.
+type OverridePageData struct {
+	HasMore    bool                 `json:"hasMore"`
+	Items      []BranchMenuOverride `json:"items"`
+	NextCursor *string              `json:"nextCursor,omitempty"`
+}
+
+// OverridePageEnvelope defines model for OverridePageEnvelope.
+type OverridePageEnvelope struct {
+	Data OverridePageData `json:"data"`
+
+	// Message Client-facing success message localized for the request locale.
+	Message string `json:"message"`
+}
+
+// OverrideStatus defines model for OverrideStatus.
+type OverrideStatus string
+
+// PickupSlot defines model for PickupSlot.
+type PickupSlot struct {
+	Available int                `json:"available"`
+	BranchId  openapi_types.UUID `json:"branchId"`
+	Capacity  int                `json:"capacity"`
+	CreatedAt time.Time          `json:"createdAt"`
+	EndAt     time.Time          `json:"endAt"`
+	Id        openapi_types.UUID `json:"id"`
+	Reserved  int                `json:"reserved"`
+	StartAt   time.Time          `json:"startAt"`
+	Status    PickupSlotStatus   `json:"status"`
+	UpdatedAt time.Time          `json:"updatedAt"`
+}
+
+// PickupSlotEnvelope defines model for PickupSlotEnvelope.
+type PickupSlotEnvelope struct {
+	Data PickupSlot `json:"data"`
+
+	// Message Client-facing success message localized for the request locale.
+	Message string `json:"message"`
+}
+
+// PickupSlotPageData defines model for PickupSlotPageData.
+type PickupSlotPageData struct {
+	HasMore    bool         `json:"hasMore"`
+	Items      []PickupSlot `json:"items"`
+	NextCursor *string      `json:"nextCursor,omitempty"`
+}
+
+// PickupSlotPageEnvelope defines model for PickupSlotPageEnvelope.
+type PickupSlotPageEnvelope struct {
+	Data PickupSlotPageData `json:"data"`
+
+	// Message Client-facing success message localized for the request locale.
+	Message string `json:"message"`
+}
+
+// PickupSlotStatus defines model for PickupSlotStatus.
+type PickupSlotStatus string
+
+// PriceSource defines model for PriceSource.
+type PriceSource string
+
 // ProblemDetails defines model for ProblemDetails.
 type ProblemDetails struct {
 	// Code Business error code registered in littlecafe-docs/api/error-codes.md. Omitted for generic errors.
@@ -434,6 +715,13 @@ type ProblemDetails struct {
 
 	// Type Problem type URI. LittleCafe uses `about:blank`.
 	Type string `json:"type"`
+}
+
+// ProposeOverrideRequest defines model for ProposeOverrideRequest.
+type ProposeOverrideRequest struct {
+	BranchId    openapi_types.UUID `json:"branchId"`
+	EffectiveAt time.Time          `json:"effectiveAt"`
+	Price       int64              `json:"price"`
 }
 
 // RefreshRequest defines model for RefreshRequest.
@@ -585,6 +873,20 @@ type UpdateChildRequest struct {
 	Nickname    *string             `json:"nickname,omitempty"`
 }
 
+// UpdateMenuItemRequest defines model for UpdateMenuItemRequest.
+type UpdateMenuItemRequest struct {
+	Available *bool   `json:"available,omitempty"`
+	Name      *string `json:"name,omitempty"`
+	Price     *int64  `json:"price,omitempty"`
+}
+
+// UpdatePickupSlotRequest defines model for UpdatePickupSlotRequest.
+type UpdatePickupSlotRequest struct {
+	Capacity *int       `json:"capacity,omitempty"`
+	EndAt    *time.Time `json:"endAt,omitempty"`
+	StartAt  *time.Time `json:"startAt,omitempty"`
+}
+
 // UpdateProfileRequest defines model for UpdateProfileRequest.
 type UpdateProfileRequest struct {
 	// DisplayName Omit or null to keep the current value.
@@ -636,6 +938,12 @@ type LimitParam = int
 // LinkIdParam defines model for LinkIdParam.
 type LinkIdParam = openapi_types.UUID
 
+// MenuItemId defines model for MenuItemId.
+type MenuItemId = openapi_types.UUID
+
+// OverrideId defines model for OverrideId.
+type OverrideId = openapi_types.UUID
+
 // PageParam defines model for PageParam.
 type PageParam = int
 
@@ -644,6 +952,9 @@ type PageSizeParam = int
 
 // RegistrationIdParam defines model for RegistrationIdParam.
 type RegistrationIdParam = openapi_types.UUID
+
+// SlotId defines model for SlotId.
+type SlotId = openapi_types.UUID
 
 // BadRequest defines model for BadRequest.
 type BadRequest = ProblemDetails
@@ -831,6 +1142,169 @@ type RevokeRoleGrantParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// ListMenuParams defines parameters for ListMenu.
+type ListMenuParams struct {
+	BranchId openapi_types.UUID `form:"branchId" json:"branchId"`
+	Limit    *int               `form:"limit,omitempty" json:"limit,omitempty"`
+	Cursor   *string            `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// AcceptLanguage Negotiates the language of client-facing messages (`title`, `detail`, `errors[].message`, success `message`). Missing or unsupported values fall back to the default locale `vi`.
+	AcceptLanguage *ListMenuParamsAcceptLanguage `json:"Accept-Language,omitempty"`
+}
+
+// ListMenuParamsAcceptLanguage defines parameters for ListMenu.
+type ListMenuParamsAcceptLanguage string
+
+// ListMenuItemsParams defines parameters for ListMenuItems.
+type ListMenuItemsParams struct {
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// AcceptLanguage Negotiates the language of client-facing messages (`title`, `detail`, `errors[].message`, success `message`). Missing or unsupported values fall back to the default locale `vi`.
+	AcceptLanguage *ListMenuItemsParamsAcceptLanguage `json:"Accept-Language,omitempty"`
+}
+
+// ListMenuItemsParamsAcceptLanguage defines parameters for ListMenuItems.
+type ListMenuItemsParamsAcceptLanguage string
+
+// CreateMenuItemParams defines parameters for CreateMenuItem.
+type CreateMenuItemParams struct {
+	// AcceptLanguage Negotiates the language of client-facing messages (`title`, `detail`, `errors[].message`, success `message`). Missing or unsupported values fall back to the default locale `vi`.
+	AcceptLanguage *CreateMenuItemParamsAcceptLanguage `json:"Accept-Language,omitempty"`
+
+	// IdempotencyKey Opaque client-generated key for important mutations. 16-128 characters. The same key with a different request payload returns 409. Required for order, booking, hold, payment, top-up, refund, withdrawal, and capacity mutations.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// CreateMenuItemParamsAcceptLanguage defines parameters for CreateMenuItem.
+type CreateMenuItemParamsAcceptLanguage string
+
+// UpdateMenuItemParams defines parameters for UpdateMenuItem.
+type UpdateMenuItemParams struct {
+	// AcceptLanguage Negotiates the language of client-facing messages (`title`, `detail`, `errors[].message`, success `message`). Missing or unsupported values fall back to the default locale `vi`.
+	AcceptLanguage *UpdateMenuItemParamsAcceptLanguage `json:"Accept-Language,omitempty"`
+
+	// IdempotencyKey Opaque client-generated key for important mutations. 16-128 characters. The same key with a different request payload returns 409. Required for order, booking, hold, payment, top-up, refund, withdrawal, and capacity mutations.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// UpdateMenuItemParamsAcceptLanguage defines parameters for UpdateMenuItem.
+type UpdateMenuItemParamsAcceptLanguage string
+
+// ArchiveMenuItemParams defines parameters for ArchiveMenuItem.
+type ArchiveMenuItemParams struct {
+	// AcceptLanguage Negotiates the language of client-facing messages (`title`, `detail`, `errors[].message`, success `message`). Missing or unsupported values fall back to the default locale `vi`.
+	AcceptLanguage *ArchiveMenuItemParamsAcceptLanguage `json:"Accept-Language,omitempty"`
+}
+
+// ArchiveMenuItemParamsAcceptLanguage defines parameters for ArchiveMenuItem.
+type ArchiveMenuItemParamsAcceptLanguage string
+
+// ListBranchOverridesParams defines parameters for ListBranchOverrides.
+type ListBranchOverridesParams struct {
+	BranchId openapi_types.UUID `form:"branchId" json:"branchId"`
+
+	// AcceptLanguage Negotiates the language of client-facing messages (`title`, `detail`, `errors[].message`, success `message`). Missing or unsupported values fall back to the default locale `vi`.
+	AcceptLanguage *ListBranchOverridesParamsAcceptLanguage `json:"Accept-Language,omitempty"`
+}
+
+// ListBranchOverridesParamsAcceptLanguage defines parameters for ListBranchOverrides.
+type ListBranchOverridesParamsAcceptLanguage string
+
+// ProposeOverrideParams defines parameters for ProposeOverride.
+type ProposeOverrideParams struct {
+	// AcceptLanguage Negotiates the language of client-facing messages (`title`, `detail`, `errors[].message`, success `message`). Missing or unsupported values fall back to the default locale `vi`.
+	AcceptLanguage *ProposeOverrideParamsAcceptLanguage `json:"Accept-Language,omitempty"`
+
+	// IdempotencyKey Opaque client-generated key for important mutations. 16-128 characters. The same key with a different request payload returns 409. Required for order, booking, hold, payment, top-up, refund, withdrawal, and capacity mutations.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// ProposeOverrideParamsAcceptLanguage defines parameters for ProposeOverride.
+type ProposeOverrideParamsAcceptLanguage string
+
+// PublishMenuItemParams defines parameters for PublishMenuItem.
+type PublishMenuItemParams struct {
+	// AcceptLanguage Negotiates the language of client-facing messages (`title`, `detail`, `errors[].message`, success `message`). Missing or unsupported values fall back to the default locale `vi`.
+	AcceptLanguage *PublishMenuItemParamsAcceptLanguage `json:"Accept-Language,omitempty"`
+}
+
+// PublishMenuItemParamsAcceptLanguage defines parameters for PublishMenuItem.
+type PublishMenuItemParamsAcceptLanguage string
+
+// ApproveOverrideParams defines parameters for ApproveOverride.
+type ApproveOverrideParams struct {
+	// AcceptLanguage Negotiates the language of client-facing messages (`title`, `detail`, `errors[].message`, success `message`). Missing or unsupported values fall back to the default locale `vi`.
+	AcceptLanguage *ApproveOverrideParamsAcceptLanguage `json:"Accept-Language,omitempty"`
+}
+
+// ApproveOverrideParamsAcceptLanguage defines parameters for ApproveOverride.
+type ApproveOverrideParamsAcceptLanguage string
+
+// RejectOverrideParams defines parameters for RejectOverride.
+type RejectOverrideParams struct {
+	// AcceptLanguage Negotiates the language of client-facing messages (`title`, `detail`, `errors[].message`, success `message`). Missing or unsupported values fall back to the default locale `vi`.
+	AcceptLanguage *RejectOverrideParamsAcceptLanguage `json:"Accept-Language,omitempty"`
+}
+
+// RejectOverrideParamsAcceptLanguage defines parameters for RejectOverride.
+type RejectOverrideParamsAcceptLanguage string
+
+// ListPickupSlotsParams defines parameters for ListPickupSlots.
+type ListPickupSlotsParams struct {
+	BranchId openapi_types.UUID `form:"branchId" json:"branchId"`
+	From     *time.Time         `form:"from,omitempty" json:"from,omitempty"`
+	To       *time.Time         `form:"to,omitempty" json:"to,omitempty"`
+
+	// AcceptLanguage Negotiates the language of client-facing messages (`title`, `detail`, `errors[].message`, success `message`). Missing or unsupported values fall back to the default locale `vi`.
+	AcceptLanguage *ListPickupSlotsParamsAcceptLanguage `json:"Accept-Language,omitempty"`
+}
+
+// ListPickupSlotsParamsAcceptLanguage defines parameters for ListPickupSlots.
+type ListPickupSlotsParamsAcceptLanguage string
+
+// CreatePickupSlotParams defines parameters for CreatePickupSlot.
+type CreatePickupSlotParams struct {
+	// AcceptLanguage Negotiates the language of client-facing messages (`title`, `detail`, `errors[].message`, success `message`). Missing or unsupported values fall back to the default locale `vi`.
+	AcceptLanguage *CreatePickupSlotParamsAcceptLanguage `json:"Accept-Language,omitempty"`
+
+	// IdempotencyKey Opaque client-generated key for important mutations. 16-128 characters. The same key with a different request payload returns 409. Required for order, booking, hold, payment, top-up, refund, withdrawal, and capacity mutations.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// CreatePickupSlotParamsAcceptLanguage defines parameters for CreatePickupSlot.
+type CreatePickupSlotParamsAcceptLanguage string
+
+// UpdatePickupSlotParams defines parameters for UpdatePickupSlot.
+type UpdatePickupSlotParams struct {
+	// AcceptLanguage Negotiates the language of client-facing messages (`title`, `detail`, `errors[].message`, success `message`). Missing or unsupported values fall back to the default locale `vi`.
+	AcceptLanguage *UpdatePickupSlotParamsAcceptLanguage `json:"Accept-Language,omitempty"`
+
+	// IdempotencyKey Opaque client-generated key for important mutations. 16-128 characters. The same key with a different request payload returns 409. Required for order, booking, hold, payment, top-up, refund, withdrawal, and capacity mutations.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// UpdatePickupSlotParamsAcceptLanguage defines parameters for UpdatePickupSlot.
+type UpdatePickupSlotParamsAcceptLanguage string
+
+// ArchivePickupSlotParams defines parameters for ArchivePickupSlot.
+type ArchivePickupSlotParams struct {
+	// AcceptLanguage Negotiates the language of client-facing messages (`title`, `detail`, `errors[].message`, success `message`). Missing or unsupported values fall back to the default locale `vi`.
+	AcceptLanguage *ArchivePickupSlotParamsAcceptLanguage `json:"Accept-Language,omitempty"`
+}
+
+// ArchivePickupSlotParamsAcceptLanguage defines parameters for ArchivePickupSlot.
+type ArchivePickupSlotParamsAcceptLanguage string
+
+// PublishPickupSlotParams defines parameters for PublishPickupSlot.
+type PublishPickupSlotParams struct {
+	// AcceptLanguage Negotiates the language of client-facing messages (`title`, `detail`, `errors[].message`, success `message`). Missing or unsupported values fall back to the default locale `vi`.
+	AcceptLanguage *PublishPickupSlotParamsAcceptLanguage `json:"Accept-Language,omitempty"`
+}
+
+// PublishPickupSlotParamsAcceptLanguage defines parameters for PublishPickupSlot.
+type PublishPickupSlotParamsAcceptLanguage string
+
 // CreateAccountInviteJSONRequestBody defines body for CreateAccountInvite for application/json ContentType.
 type CreateAccountInviteJSONRequestBody = CreateAccountInviteRequest
 
@@ -905,6 +1379,21 @@ type GrantRoleJSONRequestBody = GrantRoleRequest
 
 // RevokeRoleGrantJSONRequestBody defines body for RevokeRoleGrant for application/json ContentType.
 type RevokeRoleGrantJSONRequestBody = RevokeRoleGrantRequest
+
+// CreateMenuItemJSONRequestBody defines body for CreateMenuItem for application/json ContentType.
+type CreateMenuItemJSONRequestBody = CreateMenuItemRequest
+
+// UpdateMenuItemJSONRequestBody defines body for UpdateMenuItem for application/json ContentType.
+type UpdateMenuItemJSONRequestBody = UpdateMenuItemRequest
+
+// ProposeOverrideJSONRequestBody defines body for ProposeOverride for application/json ContentType.
+type ProposeOverrideJSONRequestBody = ProposeOverrideRequest
+
+// CreatePickupSlotJSONRequestBody defines body for CreatePickupSlot for application/json ContentType.
+type CreatePickupSlotJSONRequestBody = CreatePickupSlotRequest
+
+// UpdatePickupSlotJSONRequestBody defines body for UpdatePickupSlot for application/json ContentType.
+type UpdatePickupSlotJSONRequestBody = UpdatePickupSlotRequest
 
 // AsConfirmRegistrationOtpRequest0 returns the union data inside the ConfirmRegistrationOtpRequest as a ConfirmRegistrationOtpRequest0
 func (t ConfirmRegistrationOtpRequest) AsConfirmRegistrationOtpRequest0() (ConfirmRegistrationOtpRequest0, error) {
@@ -1278,6 +1767,51 @@ type ServerInterface interface {
 	// Revoke an active role grant
 	// (POST /identity/role-grants/{grantId}/revoke)
 	RevokeRoleGrant(c *gin.Context, grantId GrantIdParam, params RevokeRoleGrantParams)
+
+	// (GET /order/menu)
+	ListMenu(c *gin.Context, params ListMenuParams)
+
+	// (GET /order/menu-items)
+	ListMenuItems(c *gin.Context, params ListMenuItemsParams)
+
+	// (POST /order/menu-items)
+	CreateMenuItem(c *gin.Context, params CreateMenuItemParams)
+
+	// (PATCH /order/menu-items/{menuItemId})
+	UpdateMenuItem(c *gin.Context, menuItemId MenuItemId, params UpdateMenuItemParams)
+
+	// (POST /order/menu-items/{menuItemId}/archive)
+	ArchiveMenuItem(c *gin.Context, menuItemId MenuItemId, params ArchiveMenuItemParams)
+
+	// (GET /order/menu-items/{menuItemId}/overrides)
+	ListBranchOverrides(c *gin.Context, menuItemId MenuItemId, params ListBranchOverridesParams)
+
+	// (POST /order/menu-items/{menuItemId}/overrides)
+	ProposeOverride(c *gin.Context, menuItemId MenuItemId, params ProposeOverrideParams)
+
+	// (POST /order/menu-items/{menuItemId}/publish)
+	PublishMenuItem(c *gin.Context, menuItemId MenuItemId, params PublishMenuItemParams)
+
+	// (POST /order/menu-overrides/{overrideId}/approve)
+	ApproveOverride(c *gin.Context, overrideId OverrideId, params ApproveOverrideParams)
+
+	// (POST /order/menu-overrides/{overrideId}/reject)
+	RejectOverride(c *gin.Context, overrideId OverrideId, params RejectOverrideParams)
+
+	// (GET /order/pickup-slots)
+	ListPickupSlots(c *gin.Context, params ListPickupSlotsParams)
+
+	// (POST /order/pickup-slots)
+	CreatePickupSlot(c *gin.Context, params CreatePickupSlotParams)
+
+	// (PATCH /order/pickup-slots/{slotId})
+	UpdatePickupSlot(c *gin.Context, slotId SlotId, params UpdatePickupSlotParams)
+
+	// (POST /order/pickup-slots/{slotId}/archive)
+	ArchivePickupSlot(c *gin.Context, slotId SlotId, params ArchivePickupSlotParams)
+
+	// (POST /order/pickup-slots/{slotId}/publish)
+	PublishPickupSlot(c *gin.Context, slotId SlotId, params PublishPickupSlotParams)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -2846,6 +3380,944 @@ func (siw *ServerInterfaceWrapper) RevokeRoleGrant(c *gin.Context) {
 	siw.Handler.RevokeRoleGrant(c, grantId, params)
 }
 
+// ListMenu operation middleware
+func (siw *ServerInterfaceWrapper) ListMenu(c *gin.Context) {
+
+	var err error
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListMenuParams
+
+	// ------------- Required query parameter "branchId" -------------
+
+	if paramValue := c.Query("branchId"); paramValue != "" {
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Query argument branchId is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	err = runtime.BindQueryParameter("form", true, true, "branchId", c.Request.URL.Query(), &params.BranchId)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter branchId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "limit", c.Request.URL.Query(), &params.Limit)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter limit: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "cursor", c.Request.URL.Query(), &params.Cursor)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter cursor: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "Accept-Language" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Accept-Language")]; found {
+		var AcceptLanguage ListMenuParamsAcceptLanguage
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Accept-Language, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Accept-Language", valueList[0], &AcceptLanguage, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Accept-Language: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.AcceptLanguage = &AcceptLanguage
+
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ListMenu(c, params)
+}
+
+// ListMenuItems operation middleware
+func (siw *ServerInterfaceWrapper) ListMenuItems(c *gin.Context) {
+
+	var err error
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListMenuItemsParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "limit", c.Request.URL.Query(), &params.Limit)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter limit: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "cursor", c.Request.URL.Query(), &params.Cursor)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter cursor: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "Accept-Language" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Accept-Language")]; found {
+		var AcceptLanguage ListMenuItemsParamsAcceptLanguage
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Accept-Language, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Accept-Language", valueList[0], &AcceptLanguage, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Accept-Language: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.AcceptLanguage = &AcceptLanguage
+
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ListMenuItems(c, params)
+}
+
+// CreateMenuItem operation middleware
+func (siw *ServerInterfaceWrapper) CreateMenuItem(c *gin.Context) {
+
+	var err error
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateMenuItemParams
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "Accept-Language" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Accept-Language")]; found {
+		var AcceptLanguage CreateMenuItemParamsAcceptLanguage
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Accept-Language, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Accept-Language", valueList[0], &AcceptLanguage, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Accept-Language: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.AcceptLanguage = &AcceptLanguage
+
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Idempotency-Key, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Idempotency-Key: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter Idempotency-Key is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreateMenuItem(c, params)
+}
+
+// UpdateMenuItem operation middleware
+func (siw *ServerInterfaceWrapper) UpdateMenuItem(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "menuItemId" -------------
+	var menuItemId MenuItemId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "menuItemId", c.Param("menuItemId"), &menuItemId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter menuItemId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateMenuItemParams
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "Accept-Language" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Accept-Language")]; found {
+		var AcceptLanguage UpdateMenuItemParamsAcceptLanguage
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Accept-Language, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Accept-Language", valueList[0], &AcceptLanguage, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Accept-Language: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.AcceptLanguage = &AcceptLanguage
+
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Idempotency-Key, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Idempotency-Key: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter Idempotency-Key is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.UpdateMenuItem(c, menuItemId, params)
+}
+
+// ArchiveMenuItem operation middleware
+func (siw *ServerInterfaceWrapper) ArchiveMenuItem(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "menuItemId" -------------
+	var menuItemId MenuItemId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "menuItemId", c.Param("menuItemId"), &menuItemId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter menuItemId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ArchiveMenuItemParams
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "Accept-Language" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Accept-Language")]; found {
+		var AcceptLanguage ArchiveMenuItemParamsAcceptLanguage
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Accept-Language, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Accept-Language", valueList[0], &AcceptLanguage, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Accept-Language: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.AcceptLanguage = &AcceptLanguage
+
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ArchiveMenuItem(c, menuItemId, params)
+}
+
+// ListBranchOverrides operation middleware
+func (siw *ServerInterfaceWrapper) ListBranchOverrides(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "menuItemId" -------------
+	var menuItemId MenuItemId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "menuItemId", c.Param("menuItemId"), &menuItemId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter menuItemId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListBranchOverridesParams
+
+	// ------------- Required query parameter "branchId" -------------
+
+	if paramValue := c.Query("branchId"); paramValue != "" {
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Query argument branchId is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	err = runtime.BindQueryParameter("form", true, true, "branchId", c.Request.URL.Query(), &params.BranchId)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter branchId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "Accept-Language" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Accept-Language")]; found {
+		var AcceptLanguage ListBranchOverridesParamsAcceptLanguage
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Accept-Language, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Accept-Language", valueList[0], &AcceptLanguage, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Accept-Language: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.AcceptLanguage = &AcceptLanguage
+
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ListBranchOverrides(c, menuItemId, params)
+}
+
+// ProposeOverride operation middleware
+func (siw *ServerInterfaceWrapper) ProposeOverride(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "menuItemId" -------------
+	var menuItemId MenuItemId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "menuItemId", c.Param("menuItemId"), &menuItemId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter menuItemId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProposeOverrideParams
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "Accept-Language" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Accept-Language")]; found {
+		var AcceptLanguage ProposeOverrideParamsAcceptLanguage
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Accept-Language, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Accept-Language", valueList[0], &AcceptLanguage, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Accept-Language: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.AcceptLanguage = &AcceptLanguage
+
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Idempotency-Key, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Idempotency-Key: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter Idempotency-Key is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ProposeOverride(c, menuItemId, params)
+}
+
+// PublishMenuItem operation middleware
+func (siw *ServerInterfaceWrapper) PublishMenuItem(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "menuItemId" -------------
+	var menuItemId MenuItemId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "menuItemId", c.Param("menuItemId"), &menuItemId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter menuItemId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PublishMenuItemParams
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "Accept-Language" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Accept-Language")]; found {
+		var AcceptLanguage PublishMenuItemParamsAcceptLanguage
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Accept-Language, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Accept-Language", valueList[0], &AcceptLanguage, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Accept-Language: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.AcceptLanguage = &AcceptLanguage
+
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.PublishMenuItem(c, menuItemId, params)
+}
+
+// ApproveOverride operation middleware
+func (siw *ServerInterfaceWrapper) ApproveOverride(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "overrideId" -------------
+	var overrideId OverrideId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "overrideId", c.Param("overrideId"), &overrideId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter overrideId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ApproveOverrideParams
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "Accept-Language" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Accept-Language")]; found {
+		var AcceptLanguage ApproveOverrideParamsAcceptLanguage
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Accept-Language, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Accept-Language", valueList[0], &AcceptLanguage, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Accept-Language: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.AcceptLanguage = &AcceptLanguage
+
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ApproveOverride(c, overrideId, params)
+}
+
+// RejectOverride operation middleware
+func (siw *ServerInterfaceWrapper) RejectOverride(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "overrideId" -------------
+	var overrideId OverrideId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "overrideId", c.Param("overrideId"), &overrideId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter overrideId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RejectOverrideParams
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "Accept-Language" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Accept-Language")]; found {
+		var AcceptLanguage RejectOverrideParamsAcceptLanguage
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Accept-Language, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Accept-Language", valueList[0], &AcceptLanguage, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Accept-Language: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.AcceptLanguage = &AcceptLanguage
+
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.RejectOverride(c, overrideId, params)
+}
+
+// ListPickupSlots operation middleware
+func (siw *ServerInterfaceWrapper) ListPickupSlots(c *gin.Context) {
+
+	var err error
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListPickupSlotsParams
+
+	// ------------- Required query parameter "branchId" -------------
+
+	if paramValue := c.Query("branchId"); paramValue != "" {
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Query argument branchId is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	err = runtime.BindQueryParameter("form", true, true, "branchId", c.Request.URL.Query(), &params.BranchId)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter branchId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "from" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "from", c.Request.URL.Query(), &params.From)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter from: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "to" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "to", c.Request.URL.Query(), &params.To)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter to: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "Accept-Language" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Accept-Language")]; found {
+		var AcceptLanguage ListPickupSlotsParamsAcceptLanguage
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Accept-Language, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Accept-Language", valueList[0], &AcceptLanguage, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Accept-Language: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.AcceptLanguage = &AcceptLanguage
+
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ListPickupSlots(c, params)
+}
+
+// CreatePickupSlot operation middleware
+func (siw *ServerInterfaceWrapper) CreatePickupSlot(c *gin.Context) {
+
+	var err error
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreatePickupSlotParams
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "Accept-Language" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Accept-Language")]; found {
+		var AcceptLanguage CreatePickupSlotParamsAcceptLanguage
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Accept-Language, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Accept-Language", valueList[0], &AcceptLanguage, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Accept-Language: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.AcceptLanguage = &AcceptLanguage
+
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Idempotency-Key, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Idempotency-Key: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter Idempotency-Key is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreatePickupSlot(c, params)
+}
+
+// UpdatePickupSlot operation middleware
+func (siw *ServerInterfaceWrapper) UpdatePickupSlot(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "slotId" -------------
+	var slotId SlotId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "slotId", c.Param("slotId"), &slotId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter slotId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdatePickupSlotParams
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "Accept-Language" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Accept-Language")]; found {
+		var AcceptLanguage UpdatePickupSlotParamsAcceptLanguage
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Accept-Language, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Accept-Language", valueList[0], &AcceptLanguage, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Accept-Language: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.AcceptLanguage = &AcceptLanguage
+
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Idempotency-Key, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Idempotency-Key: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter Idempotency-Key is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.UpdatePickupSlot(c, slotId, params)
+}
+
+// ArchivePickupSlot operation middleware
+func (siw *ServerInterfaceWrapper) ArchivePickupSlot(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "slotId" -------------
+	var slotId SlotId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "slotId", c.Param("slotId"), &slotId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter slotId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ArchivePickupSlotParams
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "Accept-Language" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Accept-Language")]; found {
+		var AcceptLanguage ArchivePickupSlotParamsAcceptLanguage
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Accept-Language, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Accept-Language", valueList[0], &AcceptLanguage, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Accept-Language: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.AcceptLanguage = &AcceptLanguage
+
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ArchivePickupSlot(c, slotId, params)
+}
+
+// PublishPickupSlot operation middleware
+func (siw *ServerInterfaceWrapper) PublishPickupSlot(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "slotId" -------------
+	var slotId SlotId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "slotId", c.Param("slotId"), &slotId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter slotId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	c.Set(BearerAuthScopes, []string{})
+
+	c.Set(AccessTokenCookieScopes, []string{})
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PublishPickupSlotParams
+
+	headers := c.Request.Header
+
+	// ------------- Optional header parameter "Accept-Language" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Accept-Language")]; found {
+		var AcceptLanguage PublishPickupSlotParamsAcceptLanguage
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Accept-Language, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Accept-Language", valueList[0], &AcceptLanguage, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Accept-Language: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.AcceptLanguage = &AcceptLanguage
+
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.PublishPickupSlot(c, slotId, params)
+}
+
 // GinServerOptions provides options for the Gin server.
 type GinServerOptions struct {
 	BaseURL      string
@@ -2919,6 +4391,21 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.GET(options.BaseURL+"/identity/role-grants", wrapper.ListRoleGrants)
 	router.POST(options.BaseURL+"/identity/role-grants", wrapper.GrantRole)
 	router.POST(options.BaseURL+"/identity/role-grants/:grantId/revoke", wrapper.RevokeRoleGrant)
+	router.GET(options.BaseURL+"/order/menu", wrapper.ListMenu)
+	router.GET(options.BaseURL+"/order/menu-items", wrapper.ListMenuItems)
+	router.POST(options.BaseURL+"/order/menu-items", wrapper.CreateMenuItem)
+	router.PATCH(options.BaseURL+"/order/menu-items/:menuItemId", wrapper.UpdateMenuItem)
+	router.POST(options.BaseURL+"/order/menu-items/:menuItemId/archive", wrapper.ArchiveMenuItem)
+	router.GET(options.BaseURL+"/order/menu-items/:menuItemId/overrides", wrapper.ListBranchOverrides)
+	router.POST(options.BaseURL+"/order/menu-items/:menuItemId/overrides", wrapper.ProposeOverride)
+	router.POST(options.BaseURL+"/order/menu-items/:menuItemId/publish", wrapper.PublishMenuItem)
+	router.POST(options.BaseURL+"/order/menu-overrides/:overrideId/approve", wrapper.ApproveOverride)
+	router.POST(options.BaseURL+"/order/menu-overrides/:overrideId/reject", wrapper.RejectOverride)
+	router.GET(options.BaseURL+"/order/pickup-slots", wrapper.ListPickupSlots)
+	router.POST(options.BaseURL+"/order/pickup-slots", wrapper.CreatePickupSlot)
+	router.PATCH(options.BaseURL+"/order/pickup-slots/:slotId", wrapper.UpdatePickupSlot)
+	router.POST(options.BaseURL+"/order/pickup-slots/:slotId/archive", wrapper.ArchivePickupSlot)
+	router.POST(options.BaseURL+"/order/pickup-slots/:slotId/publish", wrapper.PublishPickupSlot)
 }
 
 type BadRequestApplicationProblemPlusJSONResponse ProblemDetails
@@ -5935,6 +7422,1431 @@ func (response RevokeRoleGrant409ApplicationProblemPlusJSONResponse) VisitRevoke
 	return json.NewEncoder(w).Encode(response)
 }
 
+type ListMenuRequestObject struct {
+	Params ListMenuParams
+}
+
+type ListMenuResponseObject interface {
+	VisitListMenuResponse(w http.ResponseWriter) error
+}
+
+type ListMenu200JSONResponse MenuPageEnvelope
+
+func (response ListMenu200JSONResponse) VisitListMenuResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ListMenu400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListMenu400ApplicationProblemPlusJSONResponse) VisitListMenuResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ListMenu401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ListMenu401ApplicationProblemPlusJSONResponse) VisitListMenuResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ListMenu403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListMenu403ApplicationProblemPlusJSONResponse) VisitListMenuResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ListMenu429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response ListMenu429ApplicationProblemPlusJSONResponse) VisitListMenuResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("RateLimit-Limit", fmt.Sprint(response.Headers.RateLimitLimit))
+	w.Header().Set("RateLimit-Remaining", fmt.Sprint(response.Headers.RateLimitRemaining))
+	w.Header().Set("RateLimit-Reset", fmt.Sprint(response.Headers.RateLimitReset))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ListMenu500ApplicationProblemPlusJSONResponse struct {
+	InternalErrorApplicationProblemPlusJSONResponse
+}
+
+func (response ListMenu500ApplicationProblemPlusJSONResponse) VisitListMenuResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ListMenuItemsRequestObject struct {
+	Params ListMenuItemsParams
+}
+
+type ListMenuItemsResponseObject interface {
+	VisitListMenuItemsResponse(w http.ResponseWriter) error
+}
+
+type ListMenuItems200JSONResponse MenuItemPageEnvelope
+
+func (response ListMenuItems200JSONResponse) VisitListMenuItemsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ListMenuItems400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListMenuItems400ApplicationProblemPlusJSONResponse) VisitListMenuItemsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ListMenuItems401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ListMenuItems401ApplicationProblemPlusJSONResponse) VisitListMenuItemsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ListMenuItems403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListMenuItems403ApplicationProblemPlusJSONResponse) VisitListMenuItemsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ListMenuItems429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response ListMenuItems429ApplicationProblemPlusJSONResponse) VisitListMenuItemsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("RateLimit-Limit", fmt.Sprint(response.Headers.RateLimitLimit))
+	w.Header().Set("RateLimit-Remaining", fmt.Sprint(response.Headers.RateLimitRemaining))
+	w.Header().Set("RateLimit-Reset", fmt.Sprint(response.Headers.RateLimitReset))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ListMenuItems500ApplicationProblemPlusJSONResponse struct {
+	InternalErrorApplicationProblemPlusJSONResponse
+}
+
+func (response ListMenuItems500ApplicationProblemPlusJSONResponse) VisitListMenuItemsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreateMenuItemRequestObject struct {
+	Params CreateMenuItemParams
+	Body   *CreateMenuItemJSONRequestBody
+}
+
+type CreateMenuItemResponseObject interface {
+	VisitCreateMenuItemResponse(w http.ResponseWriter) error
+}
+
+type CreateMenuItem201ResponseHeaders struct {
+	Location string
+}
+
+type CreateMenuItem201JSONResponse struct {
+	Body    MenuItemEnvelope
+	Headers CreateMenuItem201ResponseHeaders
+}
+
+func (response CreateMenuItem201JSONResponse) VisitCreateMenuItemResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Location", fmt.Sprint(response.Headers.Location))
+	w.WriteHeader(201)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type CreateMenuItem400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateMenuItem400ApplicationProblemPlusJSONResponse) VisitCreateMenuItemResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreateMenuItem401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateMenuItem401ApplicationProblemPlusJSONResponse) VisitCreateMenuItemResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type CreateMenuItem403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateMenuItem403ApplicationProblemPlusJSONResponse) VisitCreateMenuItemResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreateMenuItem409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response CreateMenuItem409ApplicationProblemPlusJSONResponse) VisitCreateMenuItemResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreateMenuItem429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response CreateMenuItem429ApplicationProblemPlusJSONResponse) VisitCreateMenuItemResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("RateLimit-Limit", fmt.Sprint(response.Headers.RateLimitLimit))
+	w.Header().Set("RateLimit-Remaining", fmt.Sprint(response.Headers.RateLimitRemaining))
+	w.Header().Set("RateLimit-Reset", fmt.Sprint(response.Headers.RateLimitReset))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type CreateMenuItem500ApplicationProblemPlusJSONResponse struct {
+	InternalErrorApplicationProblemPlusJSONResponse
+}
+
+func (response CreateMenuItem500ApplicationProblemPlusJSONResponse) VisitCreateMenuItemResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateMenuItemRequestObject struct {
+	MenuItemId MenuItemId `json:"menuItemId"`
+	Params     UpdateMenuItemParams
+	Body       *UpdateMenuItemJSONRequestBody
+}
+
+type UpdateMenuItemResponseObject interface {
+	VisitUpdateMenuItemResponse(w http.ResponseWriter) error
+}
+
+type UpdateMenuItem200JSONResponse MenuItemEnvelope
+
+func (response UpdateMenuItem200JSONResponse) VisitUpdateMenuItemResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateMenuItem400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateMenuItem400ApplicationProblemPlusJSONResponse) VisitUpdateMenuItemResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateMenuItem401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateMenuItem401ApplicationProblemPlusJSONResponse) VisitUpdateMenuItemResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type UpdateMenuItem403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateMenuItem403ApplicationProblemPlusJSONResponse) VisitUpdateMenuItemResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateMenuItem404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateMenuItem404ApplicationProblemPlusJSONResponse) VisitUpdateMenuItemResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateMenuItem409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateMenuItem409ApplicationProblemPlusJSONResponse) VisitUpdateMenuItemResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateMenuItem429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateMenuItem429ApplicationProblemPlusJSONResponse) VisitUpdateMenuItemResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("RateLimit-Limit", fmt.Sprint(response.Headers.RateLimitLimit))
+	w.Header().Set("RateLimit-Remaining", fmt.Sprint(response.Headers.RateLimitRemaining))
+	w.Header().Set("RateLimit-Reset", fmt.Sprint(response.Headers.RateLimitReset))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type UpdateMenuItem500ApplicationProblemPlusJSONResponse struct {
+	InternalErrorApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateMenuItem500ApplicationProblemPlusJSONResponse) VisitUpdateMenuItemResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ArchiveMenuItemRequestObject struct {
+	MenuItemId MenuItemId `json:"menuItemId"`
+	Params     ArchiveMenuItemParams
+}
+
+type ArchiveMenuItemResponseObject interface {
+	VisitArchiveMenuItemResponse(w http.ResponseWriter) error
+}
+
+type ArchiveMenuItem200JSONResponse MenuItemEnvelope
+
+func (response ArchiveMenuItem200JSONResponse) VisitArchiveMenuItemResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ArchiveMenuItem400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ArchiveMenuItem400ApplicationProblemPlusJSONResponse) VisitArchiveMenuItemResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ArchiveMenuItem401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ArchiveMenuItem401ApplicationProblemPlusJSONResponse) VisitArchiveMenuItemResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ArchiveMenuItem403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ArchiveMenuItem403ApplicationProblemPlusJSONResponse) VisitArchiveMenuItemResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ArchiveMenuItem404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ArchiveMenuItem404ApplicationProblemPlusJSONResponse) VisitArchiveMenuItemResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ArchiveMenuItem409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response ArchiveMenuItem409ApplicationProblemPlusJSONResponse) VisitArchiveMenuItemResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ArchiveMenuItem429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response ArchiveMenuItem429ApplicationProblemPlusJSONResponse) VisitArchiveMenuItemResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("RateLimit-Limit", fmt.Sprint(response.Headers.RateLimitLimit))
+	w.Header().Set("RateLimit-Remaining", fmt.Sprint(response.Headers.RateLimitRemaining))
+	w.Header().Set("RateLimit-Reset", fmt.Sprint(response.Headers.RateLimitReset))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ArchiveMenuItem500ApplicationProblemPlusJSONResponse struct {
+	InternalErrorApplicationProblemPlusJSONResponse
+}
+
+func (response ArchiveMenuItem500ApplicationProblemPlusJSONResponse) VisitArchiveMenuItemResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ListBranchOverridesRequestObject struct {
+	MenuItemId MenuItemId `json:"menuItemId"`
+	Params     ListBranchOverridesParams
+}
+
+type ListBranchOverridesResponseObject interface {
+	VisitListBranchOverridesResponse(w http.ResponseWriter) error
+}
+
+type ListBranchOverrides200JSONResponse OverridePageEnvelope
+
+func (response ListBranchOverrides200JSONResponse) VisitListBranchOverridesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ListBranchOverrides400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListBranchOverrides400ApplicationProblemPlusJSONResponse) VisitListBranchOverridesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ListBranchOverrides401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ListBranchOverrides401ApplicationProblemPlusJSONResponse) VisitListBranchOverridesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ListBranchOverrides403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListBranchOverrides403ApplicationProblemPlusJSONResponse) VisitListBranchOverridesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ListBranchOverrides404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListBranchOverrides404ApplicationProblemPlusJSONResponse) VisitListBranchOverridesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ListBranchOverrides429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response ListBranchOverrides429ApplicationProblemPlusJSONResponse) VisitListBranchOverridesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("RateLimit-Limit", fmt.Sprint(response.Headers.RateLimitLimit))
+	w.Header().Set("RateLimit-Remaining", fmt.Sprint(response.Headers.RateLimitRemaining))
+	w.Header().Set("RateLimit-Reset", fmt.Sprint(response.Headers.RateLimitReset))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ListBranchOverrides500ApplicationProblemPlusJSONResponse struct {
+	InternalErrorApplicationProblemPlusJSONResponse
+}
+
+func (response ListBranchOverrides500ApplicationProblemPlusJSONResponse) VisitListBranchOverridesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ProposeOverrideRequestObject struct {
+	MenuItemId MenuItemId `json:"menuItemId"`
+	Params     ProposeOverrideParams
+	Body       *ProposeOverrideJSONRequestBody
+}
+
+type ProposeOverrideResponseObject interface {
+	VisitProposeOverrideResponse(w http.ResponseWriter) error
+}
+
+type ProposeOverride201ResponseHeaders struct {
+	Location string
+}
+
+type ProposeOverride201JSONResponse struct {
+	Body    OverrideEnvelope
+	Headers ProposeOverride201ResponseHeaders
+}
+
+func (response ProposeOverride201JSONResponse) VisitProposeOverrideResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Location", fmt.Sprint(response.Headers.Location))
+	w.WriteHeader(201)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ProposeOverride400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ProposeOverride400ApplicationProblemPlusJSONResponse) VisitProposeOverrideResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ProposeOverride401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ProposeOverride401ApplicationProblemPlusJSONResponse) VisitProposeOverrideResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ProposeOverride403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ProposeOverride403ApplicationProblemPlusJSONResponse) VisitProposeOverrideResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ProposeOverride404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ProposeOverride404ApplicationProblemPlusJSONResponse) VisitProposeOverrideResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ProposeOverride409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response ProposeOverride409ApplicationProblemPlusJSONResponse) VisitProposeOverrideResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ProposeOverride429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response ProposeOverride429ApplicationProblemPlusJSONResponse) VisitProposeOverrideResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("RateLimit-Limit", fmt.Sprint(response.Headers.RateLimitLimit))
+	w.Header().Set("RateLimit-Remaining", fmt.Sprint(response.Headers.RateLimitRemaining))
+	w.Header().Set("RateLimit-Reset", fmt.Sprint(response.Headers.RateLimitReset))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ProposeOverride500ApplicationProblemPlusJSONResponse struct {
+	InternalErrorApplicationProblemPlusJSONResponse
+}
+
+func (response ProposeOverride500ApplicationProblemPlusJSONResponse) VisitProposeOverrideResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type PublishMenuItemRequestObject struct {
+	MenuItemId MenuItemId `json:"menuItemId"`
+	Params     PublishMenuItemParams
+}
+
+type PublishMenuItemResponseObject interface {
+	VisitPublishMenuItemResponse(w http.ResponseWriter) error
+}
+
+type PublishMenuItem200JSONResponse MenuItemEnvelope
+
+func (response PublishMenuItem200JSONResponse) VisitPublishMenuItemResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type PublishMenuItem400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response PublishMenuItem400ApplicationProblemPlusJSONResponse) VisitPublishMenuItemResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type PublishMenuItem401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response PublishMenuItem401ApplicationProblemPlusJSONResponse) VisitPublishMenuItemResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type PublishMenuItem403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response PublishMenuItem403ApplicationProblemPlusJSONResponse) VisitPublishMenuItemResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type PublishMenuItem404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response PublishMenuItem404ApplicationProblemPlusJSONResponse) VisitPublishMenuItemResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type PublishMenuItem409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response PublishMenuItem409ApplicationProblemPlusJSONResponse) VisitPublishMenuItemResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type PublishMenuItem429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response PublishMenuItem429ApplicationProblemPlusJSONResponse) VisitPublishMenuItemResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("RateLimit-Limit", fmt.Sprint(response.Headers.RateLimitLimit))
+	w.Header().Set("RateLimit-Remaining", fmt.Sprint(response.Headers.RateLimitRemaining))
+	w.Header().Set("RateLimit-Reset", fmt.Sprint(response.Headers.RateLimitReset))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type PublishMenuItem500ApplicationProblemPlusJSONResponse struct {
+	InternalErrorApplicationProblemPlusJSONResponse
+}
+
+func (response PublishMenuItem500ApplicationProblemPlusJSONResponse) VisitPublishMenuItemResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ApproveOverrideRequestObject struct {
+	OverrideId OverrideId `json:"overrideId"`
+	Params     ApproveOverrideParams
+}
+
+type ApproveOverrideResponseObject interface {
+	VisitApproveOverrideResponse(w http.ResponseWriter) error
+}
+
+type ApproveOverride200JSONResponse OverrideEnvelope
+
+func (response ApproveOverride200JSONResponse) VisitApproveOverrideResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ApproveOverride400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ApproveOverride400ApplicationProblemPlusJSONResponse) VisitApproveOverrideResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ApproveOverride401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ApproveOverride401ApplicationProblemPlusJSONResponse) VisitApproveOverrideResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ApproveOverride403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ApproveOverride403ApplicationProblemPlusJSONResponse) VisitApproveOverrideResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ApproveOverride404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ApproveOverride404ApplicationProblemPlusJSONResponse) VisitApproveOverrideResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ApproveOverride409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response ApproveOverride409ApplicationProblemPlusJSONResponse) VisitApproveOverrideResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ApproveOverride429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response ApproveOverride429ApplicationProblemPlusJSONResponse) VisitApproveOverrideResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("RateLimit-Limit", fmt.Sprint(response.Headers.RateLimitLimit))
+	w.Header().Set("RateLimit-Remaining", fmt.Sprint(response.Headers.RateLimitRemaining))
+	w.Header().Set("RateLimit-Reset", fmt.Sprint(response.Headers.RateLimitReset))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ApproveOverride500ApplicationProblemPlusJSONResponse struct {
+	InternalErrorApplicationProblemPlusJSONResponse
+}
+
+func (response ApproveOverride500ApplicationProblemPlusJSONResponse) VisitApproveOverrideResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RejectOverrideRequestObject struct {
+	OverrideId OverrideId `json:"overrideId"`
+	Params     RejectOverrideParams
+}
+
+type RejectOverrideResponseObject interface {
+	VisitRejectOverrideResponse(w http.ResponseWriter) error
+}
+
+type RejectOverride200JSONResponse OverrideEnvelope
+
+func (response RejectOverride200JSONResponse) VisitRejectOverrideResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RejectOverride400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response RejectOverride400ApplicationProblemPlusJSONResponse) VisitRejectOverrideResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RejectOverride401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response RejectOverride401ApplicationProblemPlusJSONResponse) VisitRejectOverrideResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type RejectOverride403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response RejectOverride403ApplicationProblemPlusJSONResponse) VisitRejectOverrideResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RejectOverride404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response RejectOverride404ApplicationProblemPlusJSONResponse) VisitRejectOverrideResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RejectOverride409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response RejectOverride409ApplicationProblemPlusJSONResponse) VisitRejectOverrideResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RejectOverride429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response RejectOverride429ApplicationProblemPlusJSONResponse) VisitRejectOverrideResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("RateLimit-Limit", fmt.Sprint(response.Headers.RateLimitLimit))
+	w.Header().Set("RateLimit-Remaining", fmt.Sprint(response.Headers.RateLimitRemaining))
+	w.Header().Set("RateLimit-Reset", fmt.Sprint(response.Headers.RateLimitReset))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type RejectOverride500ApplicationProblemPlusJSONResponse struct {
+	InternalErrorApplicationProblemPlusJSONResponse
+}
+
+func (response RejectOverride500ApplicationProblemPlusJSONResponse) VisitRejectOverrideResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ListPickupSlotsRequestObject struct {
+	Params ListPickupSlotsParams
+}
+
+type ListPickupSlotsResponseObject interface {
+	VisitListPickupSlotsResponse(w http.ResponseWriter) error
+}
+
+type ListPickupSlots200JSONResponse PickupSlotPageEnvelope
+
+func (response ListPickupSlots200JSONResponse) VisitListPickupSlotsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ListPickupSlots400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListPickupSlots400ApplicationProblemPlusJSONResponse) VisitListPickupSlotsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ListPickupSlots401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ListPickupSlots401ApplicationProblemPlusJSONResponse) VisitListPickupSlotsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ListPickupSlots403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListPickupSlots403ApplicationProblemPlusJSONResponse) VisitListPickupSlotsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ListPickupSlots429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response ListPickupSlots429ApplicationProblemPlusJSONResponse) VisitListPickupSlotsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("RateLimit-Limit", fmt.Sprint(response.Headers.RateLimitLimit))
+	w.Header().Set("RateLimit-Remaining", fmt.Sprint(response.Headers.RateLimitRemaining))
+	w.Header().Set("RateLimit-Reset", fmt.Sprint(response.Headers.RateLimitReset))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ListPickupSlots500ApplicationProblemPlusJSONResponse struct {
+	InternalErrorApplicationProblemPlusJSONResponse
+}
+
+func (response ListPickupSlots500ApplicationProblemPlusJSONResponse) VisitListPickupSlotsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreatePickupSlotRequestObject struct {
+	Params CreatePickupSlotParams
+	Body   *CreatePickupSlotJSONRequestBody
+}
+
+type CreatePickupSlotResponseObject interface {
+	VisitCreatePickupSlotResponse(w http.ResponseWriter) error
+}
+
+type CreatePickupSlot201ResponseHeaders struct {
+	Location string
+}
+
+type CreatePickupSlot201JSONResponse struct {
+	Body    PickupSlotEnvelope
+	Headers CreatePickupSlot201ResponseHeaders
+}
+
+func (response CreatePickupSlot201JSONResponse) VisitCreatePickupSlotResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Location", fmt.Sprint(response.Headers.Location))
+	w.WriteHeader(201)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type CreatePickupSlot400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreatePickupSlot400ApplicationProblemPlusJSONResponse) VisitCreatePickupSlotResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreatePickupSlot401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response CreatePickupSlot401ApplicationProblemPlusJSONResponse) VisitCreatePickupSlotResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type CreatePickupSlot403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreatePickupSlot403ApplicationProblemPlusJSONResponse) VisitCreatePickupSlotResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreatePickupSlot409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response CreatePickupSlot409ApplicationProblemPlusJSONResponse) VisitCreatePickupSlotResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreatePickupSlot429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response CreatePickupSlot429ApplicationProblemPlusJSONResponse) VisitCreatePickupSlotResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("RateLimit-Limit", fmt.Sprint(response.Headers.RateLimitLimit))
+	w.Header().Set("RateLimit-Remaining", fmt.Sprint(response.Headers.RateLimitRemaining))
+	w.Header().Set("RateLimit-Reset", fmt.Sprint(response.Headers.RateLimitReset))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type CreatePickupSlot500ApplicationProblemPlusJSONResponse struct {
+	InternalErrorApplicationProblemPlusJSONResponse
+}
+
+func (response CreatePickupSlot500ApplicationProblemPlusJSONResponse) VisitCreatePickupSlotResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdatePickupSlotRequestObject struct {
+	SlotId SlotId `json:"slotId"`
+	Params UpdatePickupSlotParams
+	Body   *UpdatePickupSlotJSONRequestBody
+}
+
+type UpdatePickupSlotResponseObject interface {
+	VisitUpdatePickupSlotResponse(w http.ResponseWriter) error
+}
+
+type UpdatePickupSlot200JSONResponse PickupSlotEnvelope
+
+func (response UpdatePickupSlot200JSONResponse) VisitUpdatePickupSlotResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdatePickupSlot400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response UpdatePickupSlot400ApplicationProblemPlusJSONResponse) VisitUpdatePickupSlotResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdatePickupSlot401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdatePickupSlot401ApplicationProblemPlusJSONResponse) VisitUpdatePickupSlotResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type UpdatePickupSlot403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response UpdatePickupSlot403ApplicationProblemPlusJSONResponse) VisitUpdatePickupSlotResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdatePickupSlot404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response UpdatePickupSlot404ApplicationProblemPlusJSONResponse) VisitUpdatePickupSlotResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdatePickupSlot409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response UpdatePickupSlot409ApplicationProblemPlusJSONResponse) VisitUpdatePickupSlotResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdatePickupSlot429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response UpdatePickupSlot429ApplicationProblemPlusJSONResponse) VisitUpdatePickupSlotResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("RateLimit-Limit", fmt.Sprint(response.Headers.RateLimitLimit))
+	w.Header().Set("RateLimit-Remaining", fmt.Sprint(response.Headers.RateLimitRemaining))
+	w.Header().Set("RateLimit-Reset", fmt.Sprint(response.Headers.RateLimitReset))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type UpdatePickupSlot500ApplicationProblemPlusJSONResponse struct {
+	InternalErrorApplicationProblemPlusJSONResponse
+}
+
+func (response UpdatePickupSlot500ApplicationProblemPlusJSONResponse) VisitUpdatePickupSlotResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ArchivePickupSlotRequestObject struct {
+	SlotId SlotId `json:"slotId"`
+	Params ArchivePickupSlotParams
+}
+
+type ArchivePickupSlotResponseObject interface {
+	VisitArchivePickupSlotResponse(w http.ResponseWriter) error
+}
+
+type ArchivePickupSlot200JSONResponse PickupSlotEnvelope
+
+func (response ArchivePickupSlot200JSONResponse) VisitArchivePickupSlotResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ArchivePickupSlot400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ArchivePickupSlot400ApplicationProblemPlusJSONResponse) VisitArchivePickupSlotResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ArchivePickupSlot401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ArchivePickupSlot401ApplicationProblemPlusJSONResponse) VisitArchivePickupSlotResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ArchivePickupSlot403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ArchivePickupSlot403ApplicationProblemPlusJSONResponse) VisitArchivePickupSlotResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ArchivePickupSlot404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ArchivePickupSlot404ApplicationProblemPlusJSONResponse) VisitArchivePickupSlotResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ArchivePickupSlot409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response ArchivePickupSlot409ApplicationProblemPlusJSONResponse) VisitArchivePickupSlotResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ArchivePickupSlot429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response ArchivePickupSlot429ApplicationProblemPlusJSONResponse) VisitArchivePickupSlotResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("RateLimit-Limit", fmt.Sprint(response.Headers.RateLimitLimit))
+	w.Header().Set("RateLimit-Remaining", fmt.Sprint(response.Headers.RateLimitRemaining))
+	w.Header().Set("RateLimit-Reset", fmt.Sprint(response.Headers.RateLimitReset))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ArchivePickupSlot500ApplicationProblemPlusJSONResponse struct {
+	InternalErrorApplicationProblemPlusJSONResponse
+}
+
+func (response ArchivePickupSlot500ApplicationProblemPlusJSONResponse) VisitArchivePickupSlotResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type PublishPickupSlotRequestObject struct {
+	SlotId SlotId `json:"slotId"`
+	Params PublishPickupSlotParams
+}
+
+type PublishPickupSlotResponseObject interface {
+	VisitPublishPickupSlotResponse(w http.ResponseWriter) error
+}
+
+type PublishPickupSlot200JSONResponse PickupSlotEnvelope
+
+func (response PublishPickupSlot200JSONResponse) VisitPublishPickupSlotResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type PublishPickupSlot400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response PublishPickupSlot400ApplicationProblemPlusJSONResponse) VisitPublishPickupSlotResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type PublishPickupSlot401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response PublishPickupSlot401ApplicationProblemPlusJSONResponse) VisitPublishPickupSlotResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type PublishPickupSlot403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response PublishPickupSlot403ApplicationProblemPlusJSONResponse) VisitPublishPickupSlotResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type PublishPickupSlot404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response PublishPickupSlot404ApplicationProblemPlusJSONResponse) VisitPublishPickupSlotResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type PublishPickupSlot409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response PublishPickupSlot409ApplicationProblemPlusJSONResponse) VisitPublishPickupSlotResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type PublishPickupSlot429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response PublishPickupSlot429ApplicationProblemPlusJSONResponse) VisitPublishPickupSlotResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("RateLimit-Limit", fmt.Sprint(response.Headers.RateLimitLimit))
+	w.Header().Set("RateLimit-Remaining", fmt.Sprint(response.Headers.RateLimitRemaining))
+	w.Header().Set("RateLimit-Reset", fmt.Sprint(response.Headers.RateLimitReset))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type PublishPickupSlot500ApplicationProblemPlusJSONResponse struct {
+	InternalErrorApplicationProblemPlusJSONResponse
+}
+
+func (response PublishPickupSlot500ApplicationProblemPlusJSONResponse) VisitPublishPickupSlotResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// List Staff and Manager invites
@@ -6075,6 +8987,51 @@ type StrictServerInterface interface {
 	// Revoke an active role grant
 	// (POST /identity/role-grants/{grantId}/revoke)
 	RevokeRoleGrant(ctx context.Context, request RevokeRoleGrantRequestObject) (RevokeRoleGrantResponseObject, error)
+
+	// (GET /order/menu)
+	ListMenu(ctx context.Context, request ListMenuRequestObject) (ListMenuResponseObject, error)
+
+	// (GET /order/menu-items)
+	ListMenuItems(ctx context.Context, request ListMenuItemsRequestObject) (ListMenuItemsResponseObject, error)
+
+	// (POST /order/menu-items)
+	CreateMenuItem(ctx context.Context, request CreateMenuItemRequestObject) (CreateMenuItemResponseObject, error)
+
+	// (PATCH /order/menu-items/{menuItemId})
+	UpdateMenuItem(ctx context.Context, request UpdateMenuItemRequestObject) (UpdateMenuItemResponseObject, error)
+
+	// (POST /order/menu-items/{menuItemId}/archive)
+	ArchiveMenuItem(ctx context.Context, request ArchiveMenuItemRequestObject) (ArchiveMenuItemResponseObject, error)
+
+	// (GET /order/menu-items/{menuItemId}/overrides)
+	ListBranchOverrides(ctx context.Context, request ListBranchOverridesRequestObject) (ListBranchOverridesResponseObject, error)
+
+	// (POST /order/menu-items/{menuItemId}/overrides)
+	ProposeOverride(ctx context.Context, request ProposeOverrideRequestObject) (ProposeOverrideResponseObject, error)
+
+	// (POST /order/menu-items/{menuItemId}/publish)
+	PublishMenuItem(ctx context.Context, request PublishMenuItemRequestObject) (PublishMenuItemResponseObject, error)
+
+	// (POST /order/menu-overrides/{overrideId}/approve)
+	ApproveOverride(ctx context.Context, request ApproveOverrideRequestObject) (ApproveOverrideResponseObject, error)
+
+	// (POST /order/menu-overrides/{overrideId}/reject)
+	RejectOverride(ctx context.Context, request RejectOverrideRequestObject) (RejectOverrideResponseObject, error)
+
+	// (GET /order/pickup-slots)
+	ListPickupSlots(ctx context.Context, request ListPickupSlotsRequestObject) (ListPickupSlotsResponseObject, error)
+
+	// (POST /order/pickup-slots)
+	CreatePickupSlot(ctx context.Context, request CreatePickupSlotRequestObject) (CreatePickupSlotResponseObject, error)
+
+	// (PATCH /order/pickup-slots/{slotId})
+	UpdatePickupSlot(ctx context.Context, request UpdatePickupSlotRequestObject) (UpdatePickupSlotResponseObject, error)
+
+	// (POST /order/pickup-slots/{slotId}/archive)
+	ArchivePickupSlot(ctx context.Context, request ArchivePickupSlotRequestObject) (ArchivePickupSlotResponseObject, error)
+
+	// (POST /order/pickup-slots/{slotId}/publish)
+	PublishPickupSlot(ctx context.Context, request PublishPickupSlotRequestObject) (PublishPickupSlotResponseObject, error)
 }
 
 type StrictHandlerFunc = strictgin.StrictGinHandlerFunc
@@ -7497,6 +10454,461 @@ func (sh *strictHandler) RevokeRoleGrant(ctx *gin.Context, grantId GrantIdParam,
 		ctx.Status(http.StatusInternalServerError)
 	} else if validResponse, ok := response.(RevokeRoleGrantResponseObject); ok {
 		if err := validResponse.VisitRevokeRoleGrantResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListMenu operation middleware
+func (sh *strictHandler) ListMenu(ctx *gin.Context, params ListMenuParams) {
+	var request ListMenuRequestObject
+
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ListMenu(ctx, request.(ListMenuRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListMenu")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(ListMenuResponseObject); ok {
+		if err := validResponse.VisitListMenuResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListMenuItems operation middleware
+func (sh *strictHandler) ListMenuItems(ctx *gin.Context, params ListMenuItemsParams) {
+	var request ListMenuItemsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ListMenuItems(ctx, request.(ListMenuItemsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListMenuItems")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(ListMenuItemsResponseObject); ok {
+		if err := validResponse.VisitListMenuItemsResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateMenuItem operation middleware
+func (sh *strictHandler) CreateMenuItem(ctx *gin.Context, params CreateMenuItemParams) {
+	var request CreateMenuItemRequestObject
+
+	request.Params = params
+
+	var body CreateMenuItemJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Status(http.StatusBadRequest)
+		ctx.Error(err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateMenuItem(ctx, request.(CreateMenuItemRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateMenuItem")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(CreateMenuItemResponseObject); ok {
+		if err := validResponse.VisitCreateMenuItemResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateMenuItem operation middleware
+func (sh *strictHandler) UpdateMenuItem(ctx *gin.Context, menuItemId MenuItemId, params UpdateMenuItemParams) {
+	var request UpdateMenuItemRequestObject
+
+	request.MenuItemId = menuItemId
+	request.Params = params
+
+	var body UpdateMenuItemJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Status(http.StatusBadRequest)
+		ctx.Error(err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateMenuItem(ctx, request.(UpdateMenuItemRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateMenuItem")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(UpdateMenuItemResponseObject); ok {
+		if err := validResponse.VisitUpdateMenuItemResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ArchiveMenuItem operation middleware
+func (sh *strictHandler) ArchiveMenuItem(ctx *gin.Context, menuItemId MenuItemId, params ArchiveMenuItemParams) {
+	var request ArchiveMenuItemRequestObject
+
+	request.MenuItemId = menuItemId
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ArchiveMenuItem(ctx, request.(ArchiveMenuItemRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ArchiveMenuItem")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(ArchiveMenuItemResponseObject); ok {
+		if err := validResponse.VisitArchiveMenuItemResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListBranchOverrides operation middleware
+func (sh *strictHandler) ListBranchOverrides(ctx *gin.Context, menuItemId MenuItemId, params ListBranchOverridesParams) {
+	var request ListBranchOverridesRequestObject
+
+	request.MenuItemId = menuItemId
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ListBranchOverrides(ctx, request.(ListBranchOverridesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListBranchOverrides")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(ListBranchOverridesResponseObject); ok {
+		if err := validResponse.VisitListBranchOverridesResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ProposeOverride operation middleware
+func (sh *strictHandler) ProposeOverride(ctx *gin.Context, menuItemId MenuItemId, params ProposeOverrideParams) {
+	var request ProposeOverrideRequestObject
+
+	request.MenuItemId = menuItemId
+	request.Params = params
+
+	var body ProposeOverrideJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Status(http.StatusBadRequest)
+		ctx.Error(err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ProposeOverride(ctx, request.(ProposeOverrideRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ProposeOverride")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(ProposeOverrideResponseObject); ok {
+		if err := validResponse.VisitProposeOverrideResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PublishMenuItem operation middleware
+func (sh *strictHandler) PublishMenuItem(ctx *gin.Context, menuItemId MenuItemId, params PublishMenuItemParams) {
+	var request PublishMenuItemRequestObject
+
+	request.MenuItemId = menuItemId
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.PublishMenuItem(ctx, request.(PublishMenuItemRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PublishMenuItem")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(PublishMenuItemResponseObject); ok {
+		if err := validResponse.VisitPublishMenuItemResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ApproveOverride operation middleware
+func (sh *strictHandler) ApproveOverride(ctx *gin.Context, overrideId OverrideId, params ApproveOverrideParams) {
+	var request ApproveOverrideRequestObject
+
+	request.OverrideId = overrideId
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ApproveOverride(ctx, request.(ApproveOverrideRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ApproveOverride")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(ApproveOverrideResponseObject); ok {
+		if err := validResponse.VisitApproveOverrideResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RejectOverride operation middleware
+func (sh *strictHandler) RejectOverride(ctx *gin.Context, overrideId OverrideId, params RejectOverrideParams) {
+	var request RejectOverrideRequestObject
+
+	request.OverrideId = overrideId
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.RejectOverride(ctx, request.(RejectOverrideRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RejectOverride")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(RejectOverrideResponseObject); ok {
+		if err := validResponse.VisitRejectOverrideResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListPickupSlots operation middleware
+func (sh *strictHandler) ListPickupSlots(ctx *gin.Context, params ListPickupSlotsParams) {
+	var request ListPickupSlotsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ListPickupSlots(ctx, request.(ListPickupSlotsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListPickupSlots")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(ListPickupSlotsResponseObject); ok {
+		if err := validResponse.VisitListPickupSlotsResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreatePickupSlot operation middleware
+func (sh *strictHandler) CreatePickupSlot(ctx *gin.Context, params CreatePickupSlotParams) {
+	var request CreatePickupSlotRequestObject
+
+	request.Params = params
+
+	var body CreatePickupSlotJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Status(http.StatusBadRequest)
+		ctx.Error(err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.CreatePickupSlot(ctx, request.(CreatePickupSlotRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreatePickupSlot")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(CreatePickupSlotResponseObject); ok {
+		if err := validResponse.VisitCreatePickupSlotResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdatePickupSlot operation middleware
+func (sh *strictHandler) UpdatePickupSlot(ctx *gin.Context, slotId SlotId, params UpdatePickupSlotParams) {
+	var request UpdatePickupSlotRequestObject
+
+	request.SlotId = slotId
+	request.Params = params
+
+	var body UpdatePickupSlotJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Status(http.StatusBadRequest)
+		ctx.Error(err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdatePickupSlot(ctx, request.(UpdatePickupSlotRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdatePickupSlot")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(UpdatePickupSlotResponseObject); ok {
+		if err := validResponse.VisitUpdatePickupSlotResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ArchivePickupSlot operation middleware
+func (sh *strictHandler) ArchivePickupSlot(ctx *gin.Context, slotId SlotId, params ArchivePickupSlotParams) {
+	var request ArchivePickupSlotRequestObject
+
+	request.SlotId = slotId
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ArchivePickupSlot(ctx, request.(ArchivePickupSlotRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ArchivePickupSlot")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(ArchivePickupSlotResponseObject); ok {
+		if err := validResponse.VisitArchivePickupSlotResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PublishPickupSlot operation middleware
+func (sh *strictHandler) PublishPickupSlot(ctx *gin.Context, slotId SlotId, params PublishPickupSlotParams) {
+	var request PublishPickupSlotRequestObject
+
+	request.SlotId = slotId
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.PublishPickupSlot(ctx, request.(PublishPickupSlotRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PublishPickupSlot")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(PublishPickupSlotResponseObject); ok {
+		if err := validResponse.VisitPublishPickupSlotResponse(ctx.Writer); err != nil {
 			ctx.Error(err)
 		}
 	} else if response != nil {

@@ -1,0 +1,11 @@
+{
+  "owner": "mavil",
+  "number": 2,
+  "slug": "menu-catalog",
+  "branch": "feat/menu-catalog",
+  "kind": "feat",
+  "status": "open",
+  "services": ["commerce"],
+  "description": "Menu catalog (published menu, price, pickup slots)",
+  "opened_at": "2026-12-04"
+}

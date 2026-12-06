@@ -1560,6 +1560,557 @@ paths:
                   status: 400
                 - code: IDENTITY_0008
                   status: 403
+    /order/menu:
+        get:
+            operationId: listMenu
+            tags: [Menu]
+            security:
+                - bearerAuth: []
+                - accessTokenCookie: []
+            parameters:
+                - $ref: "#/components/parameters/AcceptLanguage"
+                - name: branchId
+                  in: query
+                  required: true
+                  schema:
+                    type: string
+                    format: uuid
+                - name: limit
+                  in: query
+                  required: false
+                  schema:
+                    type: integer
+                    minimum: 1
+                    maximum: 100
+                    default: 20
+                - name: cursor
+                  in: query
+                  required: false
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: Effective published menu for a branch
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/MenuPageEnvelope"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "429":
+                    $ref: "#/components/responses/TooManyRequests"
+                "500":
+                    $ref: "#/components/responses/InternalError"
+    /order/pickup-slots:
+        get:
+            operationId: listPickupSlots
+            tags: [Menu]
+            security:
+                - bearerAuth: []
+                - accessTokenCookie: []
+            parameters:
+                - $ref: "#/components/parameters/AcceptLanguage"
+                - name: branchId
+                  in: query
+                  required: true
+                  schema:
+                    type: string
+                    format: uuid
+                - name: from
+                  in: query
+                  required: false
+                  schema:
+                    type: string
+                    format: date-time
+                - name: to
+                  in: query
+                  required: false
+                  schema:
+                    type: string
+                    format: date-time
+            responses:
+                "200":
+                    description: Published pickup slots for a branch
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/PickupSlotPageEnvelope"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "429":
+                    $ref: "#/components/responses/TooManyRequests"
+                "500":
+                    $ref: "#/components/responses/InternalError"
+        post:
+            operationId: createPickupSlot
+            tags: [Menu]
+            x-error-codes: [ORDER_0008]
+            security:
+                - bearerAuth: []
+                - accessTokenCookie: []
+            parameters:
+                - $ref: "#/components/parameters/AcceptLanguage"
+                - $ref: "#/components/parameters/IdempotencyKey"
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/CreatePickupSlotRequest"
+            responses:
+                "201":
+                    description: Pickup slot created
+                    headers:
+                        Location:
+                            $ref: "#/components/headers/Location"
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/PickupSlotEnvelope"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "409":
+                    $ref: "#/components/responses/Conflict"
+                "429":
+                    $ref: "#/components/responses/TooManyRequests"
+                "500":
+                    $ref: "#/components/responses/InternalError"
+    /order/pickup-slots/{slotId}:
+        patch:
+            operationId: updatePickupSlot
+            tags: [Menu]
+            x-error-codes: [ORDER_0008]
+            security:
+                - bearerAuth: []
+                - accessTokenCookie: []
+            parameters:
+                - $ref: "#/components/parameters/AcceptLanguage"
+                - $ref: "#/components/parameters/SlotId"
+                - $ref: "#/components/parameters/IdempotencyKey"
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/UpdatePickupSlotRequest"
+            responses:
+                "200":
+                    description: Pickup slot updated
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/PickupSlotEnvelope"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "409":
+                    $ref: "#/components/responses/Conflict"
+                "429":
+                    $ref: "#/components/responses/TooManyRequests"
+                "500":
+                    $ref: "#/components/responses/InternalError"
+    /order/pickup-slots/{slotId}/publish:
+        post:
+            operationId: publishPickupSlot
+            tags: [Menu]
+            x-error-codes: [ORDER_0009]
+            security:
+                - bearerAuth: []
+                - accessTokenCookie: []
+            parameters:
+                - $ref: "#/components/parameters/AcceptLanguage"
+                - $ref: "#/components/parameters/SlotId"
+            responses:
+                "200":
+                    description: Pickup slot published
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/PickupSlotEnvelope"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "409":
+                    $ref: "#/components/responses/Conflict"
+                "429":
+                    $ref: "#/components/responses/TooManyRequests"
+                "500":
+                    $ref: "#/components/responses/InternalError"
+    /order/pickup-slots/{slotId}/archive:
+        post:
+            operationId: archivePickupSlot
+            tags: [Menu]
+            x-error-codes: [ORDER_0009]
+            security:
+                - bearerAuth: []
+                - accessTokenCookie: []
+            parameters:
+                - $ref: "#/components/parameters/AcceptLanguage"
+                - $ref: "#/components/parameters/SlotId"
+            responses:
+                "200":
+                    description: Pickup slot archived
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/PickupSlotEnvelope"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "409":
+                    $ref: "#/components/responses/Conflict"
+                "429":
+                    $ref: "#/components/responses/TooManyRequests"
+                "500":
+                    $ref: "#/components/responses/InternalError"
+    /order/menu-items:
+        get:
+            operationId: listMenuItems
+            tags: [Menu]
+            security:
+                - bearerAuth: []
+                - accessTokenCookie: []
+            parameters:
+                - $ref: "#/components/parameters/AcceptLanguage"
+                - name: limit
+                  in: query
+                  required: false
+                  schema:
+                    type: integer
+                    minimum: 1
+                    maximum: 100
+                    default: 20
+                - name: cursor
+                  in: query
+                  required: false
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: Menu item page
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/MenuItemPageEnvelope"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "429":
+                    $ref: "#/components/responses/TooManyRequests"
+                "500":
+                    $ref: "#/components/responses/InternalError"
+        post:
+            operationId: createMenuItem
+            tags: [Menu]
+            x-error-codes: [ORDER_0005]
+            security:
+                - bearerAuth: []
+                - accessTokenCookie: []
+            parameters:
+                - $ref: "#/components/parameters/AcceptLanguage"
+                - $ref: "#/components/parameters/IdempotencyKey"
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/CreateMenuItemRequest"
+            responses:
+                "201":
+                    description: Menu item created
+                    headers:
+                        Location:
+                            $ref: "#/components/headers/Location"
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/MenuItemEnvelope"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "409":
+                    $ref: "#/components/responses/Conflict"
+                "429":
+                    $ref: "#/components/responses/TooManyRequests"
+                "500":
+                    $ref: "#/components/responses/InternalError"
+    /order/menu-items/{menuItemId}:
+        patch:
+            operationId: updateMenuItem
+            tags: [Menu]
+            x-error-codes: [ORDER_0005]
+            security:
+                - bearerAuth: []
+                - accessTokenCookie: []
+            parameters:
+                - $ref: "#/components/parameters/AcceptLanguage"
+                - $ref: "#/components/parameters/MenuItemId"
+                - $ref: "#/components/parameters/IdempotencyKey"
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/UpdateMenuItemRequest"
+            responses:
+                "200":
+                    description: Menu item updated
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/MenuItemEnvelope"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "409":
+                    $ref: "#/components/responses/Conflict"
+                "429":
+                    $ref: "#/components/responses/TooManyRequests"
+                "500":
+                    $ref: "#/components/responses/InternalError"
+    /order/menu-items/{menuItemId}/publish:
+        post:
+            operationId: publishMenuItem
+            tags: [Menu]
+            x-error-codes: [ORDER_0005]
+            security:
+                - bearerAuth: []
+                - accessTokenCookie: []
+            parameters:
+                - $ref: "#/components/parameters/AcceptLanguage"
+                - $ref: "#/components/parameters/MenuItemId"
+            responses:
+                "200":
+                    description: Menu item published
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/MenuItemEnvelope"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "409":
+                    $ref: "#/components/responses/Conflict"
+                "429":
+                    $ref: "#/components/responses/TooManyRequests"
+                "500":
+                    $ref: "#/components/responses/InternalError"
+    /order/menu-items/{menuItemId}/archive:
+        post:
+            operationId: archiveMenuItem
+            tags: [Menu]
+            x-error-codes: [ORDER_0005]
+            security:
+                - bearerAuth: []
+                - accessTokenCookie: []
+            parameters:
+                - $ref: "#/components/parameters/AcceptLanguage"
+                - $ref: "#/components/parameters/MenuItemId"
+            responses:
+                "200":
+                    description: Menu item archived
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/MenuItemEnvelope"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "409":
+                    $ref: "#/components/responses/Conflict"
+                "429":
+                    $ref: "#/components/responses/TooManyRequests"
+                "500":
+                    $ref: "#/components/responses/InternalError"
+    /order/menu-items/{menuItemId}/overrides:
+        get:
+            operationId: listBranchOverrides
+            tags: [Menu]
+            security:
+                - bearerAuth: []
+                - accessTokenCookie: []
+            parameters:
+                - $ref: "#/components/parameters/AcceptLanguage"
+                - $ref: "#/components/parameters/MenuItemId"
+                - name: branchId
+                  in: query
+                  required: true
+                  schema:
+                    type: string
+                    format: uuid
+            responses:
+                "200":
+                    description: Override page
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/OverridePageEnvelope"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "429":
+                    $ref: "#/components/responses/TooManyRequests"
+                "500":
+                    $ref: "#/components/responses/InternalError"
+        post:
+            operationId: proposeOverride
+            tags: [Menu]
+            x-error-codes: [ORDER_0006]
+            security:
+                - bearerAuth: []
+                - accessTokenCookie: []
+            parameters:
+                - $ref: "#/components/parameters/AcceptLanguage"
+                - $ref: "#/components/parameters/MenuItemId"
+                - $ref: "#/components/parameters/IdempotencyKey"
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/ProposeOverrideRequest"
+            responses:
+                "201":
+                    description: Override proposed
+                    headers:
+                        Location:
+                            $ref: "#/components/headers/Location"
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/OverrideEnvelope"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "409":
+                    $ref: "#/components/responses/Conflict"
+                "429":
+                    $ref: "#/components/responses/TooManyRequests"
+                "500":
+                    $ref: "#/components/responses/InternalError"
+    /order/menu-overrides/{overrideId}/approve:
+        post:
+            operationId: approveOverride
+            tags: [Menu]
+            x-error-codes: [ORDER_0006]
+            security:
+                - bearerAuth: []
+                - accessTokenCookie: []
+            parameters:
+                - $ref: "#/components/parameters/AcceptLanguage"
+                - $ref: "#/components/parameters/OverrideId"
+            responses:
+                "200":
+                    description: Override approved
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/OverrideEnvelope"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "409":
+                    $ref: "#/components/responses/Conflict"
+                "429":
+                    $ref: "#/components/responses/TooManyRequests"
+                "500":
+                    $ref: "#/components/responses/InternalError"
+    /order/menu-overrides/{overrideId}/reject:
+        post:
+            operationId: rejectOverride
+            tags: [Menu]
+            x-error-codes: [ORDER_0006]
+            security:
+                - bearerAuth: []
+                - accessTokenCookie: []
+            parameters:
+                - $ref: "#/components/parameters/AcceptLanguage"
+                - $ref: "#/components/parameters/OverrideId"
+            responses:
+                "200":
+                    description: Override rejected
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/OverrideEnvelope"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "409":
+                    $ref: "#/components/responses/Conflict"
+                "429":
+                    $ref: "#/components/responses/TooManyRequests"
+                "500":
+                    $ref: "#/components/responses/InternalError"
+
 security:
     - bearerAuth: []
     - accessTokenCookie: []
@@ -1691,6 +2242,28 @@ components:
                 minimum: 1
                 maximum: 100
                 default: 20
+        MenuItemId:
+            name: menuItemId
+            in: path
+            required: true
+            schema:
+                type: string
+                format: uuid
+        OverrideId:
+            name: overrideId
+            in: path
+            required: true
+            schema:
+                type: string
+                format: uuid
+        SlotId:
+            name: slotId
+            in: path
+            required: true
+            schema:
+                type: string
+                format: uuid
+
     headers:
         Content-Language:
             description: Locale used to render the response.
@@ -1742,6 +2315,7 @@ components:
             description: HTTP-date when the deprecated operation will be removed.
             schema:
                 type: string
+
     securitySchemes:
         bearerAuth:
             type: http
@@ -1755,6 +2329,7 @@ components:
             type: apiKey
             in: cookie
             name: refresh_token
+
     schemas:
         ValidationErrorItem:
             type: object
@@ -2600,6 +3175,307 @@ components:
                           type: array
                           items:
                               $ref: "#/components/schemas/ChildSummary"
+        MenuItemStatus:
+            type: string
+            enum: [DRAFT, PUBLISHED, ARCHIVED]
+        OverrideStatus:
+            type: string
+            enum: [PROPOSED, APPROVED, REJECTED, SUPERSEDED]
+        PickupSlotStatus:
+            type: string
+            enum: [DRAFT, PUBLISHED, ARCHIVED]
+        PriceSource:
+            type: string
+            enum: [GLOBAL, OVERRIDE]
+        MenuItem:
+            type: object
+            required: [id, name, price, status, available, createdAt, updatedAt]
+            properties:
+                id:
+                    type: string
+                    format: uuid
+                name:
+                    type: string
+                price:
+                    type: integer
+                    format: int64
+                    minimum: 0
+                status:
+                    $ref: "#/components/schemas/MenuItemStatus"
+                available:
+                    type: boolean
+                publishedAt:
+                    type: string
+                    format: date-time
+                archivedAt:
+                    type: string
+                    format: date-time
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+        EffectiveMenuItem:
+            type: object
+            required: [menuItemId, name, effectivePrice, priceSource, available]
+            properties:
+                menuItemId:
+                    type: string
+                    format: uuid
+                name:
+                    type: string
+                effectivePrice:
+                    type: integer
+                    format: int64
+                    minimum: 0
+                priceSource:
+                    $ref: "#/components/schemas/PriceSource"
+                available:
+                    type: boolean
+        BranchMenuOverride:
+            type: object
+            required: [id, menuItemId, branchId, price, effectiveAt, status, createdAt, updatedAt]
+            properties:
+                id:
+                    type: string
+                    format: uuid
+                menuItemId:
+                    type: string
+                    format: uuid
+                branchId:
+                    type: string
+                    format: uuid
+                price:
+                    type: integer
+                    format: int64
+                    minimum: 0
+                effectiveAt:
+                    type: string
+                    format: date-time
+                status:
+                    $ref: "#/components/schemas/OverrideStatus"
+                proposedBy:
+                    type: string
+                    format: uuid
+                approvedBy:
+                    type: string
+                    format: uuid
+                approvedAt:
+                    type: string
+                    format: date-time
+                supersededAt:
+                    type: string
+                    format: date-time
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+        PickupSlot:
+            type: object
+            required: [id, branchId, startAt, endAt, capacity, reserved, available, status, createdAt, updatedAt]
+            properties:
+                id:
+                    type: string
+                    format: uuid
+                branchId:
+                    type: string
+                    format: uuid
+                startAt:
+                    type: string
+                    format: date-time
+                endAt:
+                    type: string
+                    format: date-time
+                capacity:
+                    type: integer
+                    minimum: 0
+                reserved:
+                    type: integer
+                    minimum: 0
+                available:
+                    type: integer
+                    minimum: 0
+                status:
+                    $ref: "#/components/schemas/PickupSlotStatus"
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+        MenuPageData:
+            type: object
+            required: [items, hasMore]
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: "#/components/schemas/EffectiveMenuItem"
+                nextCursor:
+                    type: string
+                hasMore:
+                    type: boolean
+        MenuPageEnvelope:
+            allOf:
+                - $ref: "#/components/schemas/SuccessResponse"
+                - type: object
+                  required: [data]
+                  properties:
+                      data:
+                          $ref: "#/components/schemas/MenuPageData"
+        MenuItemPageData:
+            type: object
+            required: [items, hasMore]
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: "#/components/schemas/MenuItem"
+                nextCursor:
+                    type: string
+                hasMore:
+                    type: boolean
+        MenuItemPageEnvelope:
+            allOf:
+                - $ref: "#/components/schemas/SuccessResponse"
+                - type: object
+                  required: [data]
+                  properties:
+                      data:
+                          $ref: "#/components/schemas/MenuItemPageData"
+        OverridePageData:
+            type: object
+            required: [items, hasMore]
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: "#/components/schemas/BranchMenuOverride"
+                nextCursor:
+                    type: string
+                hasMore:
+                    type: boolean
+        OverridePageEnvelope:
+            allOf:
+                - $ref: "#/components/schemas/SuccessResponse"
+                - type: object
+                  required: [data]
+                  properties:
+                      data:
+                          $ref: "#/components/schemas/OverridePageData"
+        PickupSlotPageData:
+            type: object
+            required: [items, hasMore]
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: "#/components/schemas/PickupSlot"
+                nextCursor:
+                    type: string
+                hasMore:
+                    type: boolean
+        PickupSlotPageEnvelope:
+            allOf:
+                - $ref: "#/components/schemas/SuccessResponse"
+                - type: object
+                  required: [data]
+                  properties:
+                      data:
+                          $ref: "#/components/schemas/PickupSlotPageData"
+        MenuItemEnvelope:
+            allOf:
+                - $ref: "#/components/schemas/SuccessResponse"
+                - type: object
+                  required: [data]
+                  properties:
+                      data:
+                          $ref: "#/components/schemas/MenuItem"
+        OverrideEnvelope:
+            allOf:
+                - $ref: "#/components/schemas/SuccessResponse"
+                - type: object
+                  required: [data]
+                  properties:
+                      data:
+                          $ref: "#/components/schemas/BranchMenuOverride"
+        PickupSlotEnvelope:
+            allOf:
+                - $ref: "#/components/schemas/SuccessResponse"
+                - type: object
+                  required: [data]
+                  properties:
+                      data:
+                          $ref: "#/components/schemas/PickupSlot"
+        CreateMenuItemRequest:
+            type: object
+            required: [name, price]
+            properties:
+                name:
+                    type: string
+                price:
+                    type: integer
+                    format: int64
+                    minimum: 0
+                available:
+                    type: boolean
+        UpdateMenuItemRequest:
+            type: object
+            properties:
+                name:
+                    type: string
+                price:
+                    type: integer
+                    format: int64
+                    minimum: 0
+                available:
+                    type: boolean
+        ProposeOverrideRequest:
+            type: object
+            required: [branchId, price, effectiveAt]
+            properties:
+                branchId:
+                    type: string
+                    format: uuid
+                price:
+                    type: integer
+                    format: int64
+                    minimum: 0
+                effectiveAt:
+                    type: string
+                    format: date-time
+        CreatePickupSlotRequest:
+            type: object
+            required: [branchId, startAt, endAt, capacity]
+            properties:
+                branchId:
+                    type: string
+                    format: uuid
+                startAt:
+                    type: string
+                    format: date-time
+                endAt:
+                    type: string
+                    format: date-time
+                capacity:
+                    type: integer
+                    minimum: 0
+        UpdatePickupSlotRequest:
+            type: object
+            properties:
+                startAt:
+                    type: string
+                    format: date-time
+                endAt:
+                    type: string
+                    format: date-time
+                capacity:
+                    type: integer
+                    minimum: 0
+
     responses:
         BadRequest:
             description: Request validation failed.
