@@ -224,6 +224,10 @@ test-race:
 	done
 	@echo Go race tests finished.
 
+certs-test:
+	@echo "Running certificate lifecycle tests..."
+	@bash deployments/scripts/tests/certs_test.sh
+
 test-cover:
 	@echo "Running Go statement coverage (all workspace modules)..."
 	@$(MKDIR_COVER_CMD)

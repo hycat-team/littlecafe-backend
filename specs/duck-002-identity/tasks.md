@@ -318,17 +318,29 @@
 - T110/T112: `make check` passed with `TEST_DATABASE_DSN`; `generate-check`, `contract-lint`, Wire regeneration and build are green.
 - T113-T115: system-design docs updated with the Identity implementation sections.
 - T116-T119: both handoff guides are `READY_FOR_*`; counts recorded (46 routes, 60 schemas, 9 enums; 8 RPCs, 4 events, 1 queue, 15 messages, 13 enum values).
-- T120: `deferred.md` has 8 entries; none invalidates a checked task.
+- T120: `deferred.md` had 8 entries at close-out; D-07 was resolved on 2026-12-06 (7 remain); none invalidates a checked task.
 - T121: i18n bundle parity test, Identity error-code test and `make team-check` passed.
-- T122: **BLOCKED** — no staging access on this machine; owner duck; unblock by providing staging credentials and running quickstart §5-12.
+- T122: was **BLOCKED** on 2026-12-05 (no staging access); resolved on 2026-12-06 — see "Staging validation (2026-12-06)" below.
 - T122: local targeted E2E rerun passed on 2026-12-05 (audit persistence, PII-free logs, PKCE, mTLS contact authorization, inbox dedupe, VI/EN emails, retention); 4 emails sent, 34/50 events total.
-- T123: **BLOCKED** — no staging/load tooling; owner duck; unblock by running the 100-concurrent/p95 ≤300 ms profile from quickstart §13.
+- T123: was **BLOCKED** on 2026-12-05 (no staging/load tooling); resolved on 2026-12-06 — see "Staging validation (2026-12-06)" below.
 - T124: PII tests added in identity usecase (`pii_redaction_test.go`) and Platform worker (`pii_redaction_test.go`); audit/error-handler shared tests stay the canonical shared coverage.
 - T125: retention policy documented and D-08 implemented (`AuditRetentionWorker`, `admin.audit_cleanup_interval_minutes`, `admin.audit_cleanup_batch_size`); financial 5y and backup 30d remain ops/future.
 - T126: `make check` passed once with a disposable PostgreSQL (`TEST_DATABASE_DSN`), business coverage 80.1% after the E2E fix.
 - T127: the only barrier-only shared change is `shared/infrastructure/messaging/topology.go` (identity queue binding) plus test-only goose table names; both are orchestrator-owned and recorded.
 - Docs exception: the developer approved editing `.specify/templates/overrides/tasks-template.md` and `docs/development/speckit-overrides/tasks.md` on `feat/identity` for the docs-task guard only; managed `.specify/templates/tasks-template.md` was not edited.
 - No `make check` was run inside a phase loop.
+
+### Staging validation (2026-12-06)
+
+- T122: **PASS** — staging quickstart §5–§11 executed end-to-end against `staging-api.littlecafe.kids:8443`; 205/205 checks passed. Account/branch/child/guardian-link/invite/session flows, password reset, Google unlink, four notification templates (`RegistrationOtp`, `ForgotPasswordOtp`, `GoogleUnlinkOtp`, `AccountInvite`), VI/EN locales, audit actions and PII-free outbox/audit/log checks all passed.
+- T122 email evidence: real Brevo delivery to the dedicated UAT mailbox; registration, password-reset and account-invite subjects were confirmed in the inbox.
+- T122 staging fixes (operational): the staging mTLS set only had the legacy `service-client` cert, so Platform could not load `platform-client.crt`; rotated with the current `deployments/scripts/rotate-mtls-certs.sh` to per-service server/client certs, then restarted Platform, Commerce, Experience and AI. Nginx must be reloaded after a Commerce recreate so its cached upstream address is refreshed.
+- T122 repo change: staging runtime `mem_limit` raised from 96m to 128m in `deployments/docker-compose.staging.yml` (Commerce, Experience, Platform, AI; matching production), preventing Commerce restarts during the UAT run.
+- T123: **PASS** — k6 (`grafana/k6@sha256:3d8e5c7f1d53ec59408c2ffbd9943602a0985ffcbd4a2430ec00f3ffca89796e`) on the staging VPS, host-network target `127.0.0.1:8443`; 100 constant VUs for 3 minutes with 6–8s think time plus login at 0.1 req/s. Result: 2,785 requests, 13.30 req/s, 0% failures, p95 18.42 ms overall, p95 15.93 ms for reads, 0 Commerce restarts. The profile stays under the gateway `limit_req` 20 r/s; a 1s think-time profile produced 503s and was discarded as a tooling artifact.
+- T123 residual: the one-off setup login reached 5.04 s during cold start; it is outside the 100-VU p95 and should be revisited if login latency becomes a product concern.
+- Seed-admin hardening (2026-12-06): `identity.admin.seed` audit row is written in the same transaction, the success log no longer includes the email, and `services/commerce/cmd/seed-admin/main_test.go` covers create/idempotent/existing-account/audit-failure/hasher-failure paths.
+- mTLS lifecycle automation (2026-12-06): added stable-CA `ensure-certs.sh`, `certs-check.sh`, `cert-rollout.sh`, `certs-maintenance.sh`, `bootstrap-ca.sh`, shell tests and a weekly `certs-maintenance` workflow. Staging forced-renewal + force-recreate passed; production pre-provisioned all four per-service client certs (`commerce-client`, `experience-client`, `ai-client`, `platform-client`) from the existing CA without restarting services. See `docs/operations/certificates.md`.
+- Evidence files on staging: `deployments/uat/e2e-summary.txt`, `deployments/uat/summary.json`, `deployments/uat/k6.log`; local scoped command: `go test -race ./services/commerce/cmd/seed-admin/...`.
 
 ---
 

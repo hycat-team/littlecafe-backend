@@ -144,6 +144,26 @@ jobs:
             - name: Validate staging Compose
               run: docker compose -f deployments/docker-compose.staging.yml --env-file .env.staging --env-file .env.staging.deploy config --quiet
 
+    certs:
+        name: Certificate automation
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v5
+            - name: Install certificate test tools
+              run: sudo apt-get update && sudo apt-get install -y jq openssl
+            - name: Validate certificate scripts
+              shell: bash
+              run: |
+                  bash -n deployments/scripts/certs-lib.sh
+                  bash -n deployments/scripts/bootstrap-ca.sh
+                  bash -n deployments/scripts/ensure-certs.sh
+                  bash -n deployments/scripts/certs-check.sh
+                  bash -n deployments/scripts/cert-rollout.sh
+                  bash -n deployments/scripts/certs-maintenance.sh
+                  bash -n deployments/scripts/tests/certs_test.sh
+            - name: Run certificate lifecycle tests
+              run: bash deployments/scripts/tests/certs_test.sh
+
     contracts:
         name: Contract lint and drift
         runs-on: ubuntu-latest

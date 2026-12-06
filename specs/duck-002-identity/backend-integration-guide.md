@@ -36,7 +36,7 @@ Service-to-service reads use gRPC only. The only internal HTTP call is the edge 
 ### 2.2 Call behavior
 
 - Address: Commerce gRPC port (`GRPC_PORT`, default `9090`); Platform uses `notification.identity_grpc_address` (`commerce:9090` in Compose).
-- mTLS is mandatory in shared environments; each service presents its own `<service>-client.crt/.key` + `ca.crt` through `GRPC_CLIENT_TLS_CA_FILE`, `GRPC_CLIENT_TLS_CERT_FILE`, `GRPC_CLIENT_TLS_KEY_FILE`, `GRPC_CLIENT_TLS_SERVER_NAME`. Server credentials stay on `GRPC_TLS_*`. Local development may use plaintext when `GRPC_MTLS_REQUIRED=false` and `SERVER_ENV=development`; the client sends `x-littlecafe-service` and the server accepts it only in that mode.
+- mTLS is mandatory in shared environments; each service presents its own `<service>-client.crt/.key` + `ca.crt` through `GRPC_CLIENT_TLS_CA_FILE`, `GRPC_CLIENT_TLS_CERT_FILE`, `GRPC_CLIENT_TLS_KEY_FILE`. The TLS server name is derived from the dial authority; there is no server-name env. Server credentials stay on `GRPC_TLS_*`. Local development may use plaintext when `GRPC_MTLS_REQUIRED=false` and `SERVER_ENV=development`; the client sends `x-littlecafe-service` and the server accepts it only in that mode.
 - Contact RPCs (`GetAccountContact`, `GetAccountInviteContact`, `GetRegistrationContact`) are authorized only for caller `platform`. Other read RPCs accept the four registered services.
 - User-scoped `GetChildProfile` forwards the end-user access token in metadata `x-littlecafe-jwt`; the server validates ES256 `iss/aud` and requires an active GuardianLink for the JWT subject. Admin has no child read path.
 - Locale: `x-littlecafe-locale` is propagated by `grpcx` interceptors.

@@ -31,6 +31,7 @@ tag/dispatch (prod) hoặc push develop (staging)
   -> deploy-release.sh (một SSH, một writer .env.deploy):
        - backup .env.deploy -> .env.deploy.prev
        - ghi image digest atomic
+       - ensure-certs.sh + certs-check.sh (mTLS từ CA ổn định)
        - compose pull service được chọn
        - up -d --wait postgres redis rabbitmq
        - db-init (idempotent)
@@ -79,7 +80,7 @@ docker compose --env-file .env.production --env-file .env.deploy \
 
 ## 5. Certificate
 
-Nginx mount `TLS_DIR` read-only tại `/etc/nginx/tls`; cert phải tồn tại trước khi nginx start. Cấp lần đầu bằng `issue-certs.sh`, gia hạn bằng `renew-certs.sh` qua cron. Chi tiết cert/JWT/mTLS: [`certificates.md`](certificates.md).
+Nginx mount `TLS_DIR` read-only tại `/etc/nginx/tls`; cert phải tồn tại trước khi nginx start. Cấp lần đầu bằng `issue-certs.sh`, gia hạn bằng `renew-certs.sh` qua cron. mTLS dùng CA ổn định, `ensure-certs.sh` tự cấp/renew leaf, `certs-check.sh` preflight; scheduled maintenance ở `.github/workflows/certs-maintenance.yml`. Chi tiết cert/JWT/mTLS: [`certificates.md`](certificates.md).
 
 ## 6. Production
 

@@ -55,7 +55,7 @@ make docker-dev-up      # infra + services + nginx
 curl -fsS http://localhost:8080/api/v1/health
 ```
 
-Dừng: `make docker-dev-down`; chỉ `down -v` khi muốn xóa DB local. mTLS chỉ khi cần: [`../operations/certificates.md`](../operations/certificates.md).
+Dừng: `make docker-dev-down`; chỉ `down -v` khi muốn xóa DB local. mTLS chỉ khi cần: xem [`../operations/certificates.md`](../operations/certificates.md).
 
 ## 5. Trước khi push
 
@@ -68,7 +68,7 @@ Dừng: `make docker-dev-down`; chỉ `down -v` khi muốn xóa DB local. mTLS c
 | Trùng port | dừng stack khác hoặc đổi port trong `deployments/docker-compose.yml` |
 | DB local sai password | volume giữ password cũ: `down -v` rồi `make docker-infra-up` |
 | Login thiếu key | kiểm tra `jwt-*.pem` trong `CERTS_DIR` (§3) |
-| mTLS lỗi | local mặc định tắt; chỉ bật khi đã cấu hình `GRPC_TLS_*` |
+| mTLS lỗi | local mặc định tắt; xem [`../operations/certificates.md`](../operations/certificates.md) |
 | Docker build lỗi context | chạy từ repo root |
 
 Lỗi SOPS: [`sops-keys.md`](sops-keys.md) §8.

@@ -10,7 +10,7 @@ import (
 	"google.golang.org/grpc/credentials"
 )
 
-type MTLSFiles struct{ CAFile, CertFile, KeyFile, ServerName string }
+type MTLSFiles struct{ CAFile, CertFile, KeyFile string }
 
 func loadPool(path string) (*x509.CertPool, error) {
 	raw, err := os.ReadFile(path)
@@ -33,7 +33,7 @@ func ClientTransportCredentials(files MTLSFiles) (credentials.TransportCredentia
 	if err != nil {
 		return nil, fmt.Errorf("grpcx: load client certificate: %w", err)
 	}
-	return credentials.NewTLS(&tls.Config{MinVersion: tls.VersionTLS13, RootCAs: pool, Certificates: []tls.Certificate{cert}, ServerName: files.ServerName}), nil
+	return credentials.NewTLS(&tls.Config{MinVersion: tls.VersionTLS13, RootCAs: pool, Certificates: []tls.Certificate{cert}}), nil
 }
 
 func ServerOption(files MTLSFiles) (grpc.ServerOption, error) {

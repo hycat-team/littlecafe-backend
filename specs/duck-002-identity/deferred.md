@@ -46,9 +46,4 @@ Công việc phát hiện khi làm Identity nhưng **không thuộc feature này
 - **Điều kiện gỡ**: feature quản trị branch/permission riêng.
 - **Ảnh hưởng task đã tick**: không.
 
-### D-07 - Staging E2E và load test SC-008
-
-- **Vấn đề**: chưa có quyền truy cập staging/credentials để chạy quickstart và load test p95 ≤ 300 ms / 100 concurrent.
-- **Vì sao ngoài phạm vi**: phụ thuộc môi trường staging và dữ liệu thật.
-- **Điều kiện gỡ**: cấp quyền staging, chạy T122/T123 theo quickstart.
-- **Ảnh hưởng task đã tick**: T122/T123 ghi BLOCKED, không ảnh hưởng code.
+> D-07 (staging E2E and SC-008 load test) was resolved on 2026-12-06; see `tasks.md` §Staging validation and `quickstart.md` §13/§16. It is no longer a deferred item.

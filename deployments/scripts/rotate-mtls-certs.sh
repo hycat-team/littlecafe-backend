@@ -1,4 +1,6 @@
 #!/usr/bin/env sh
+# Full CA rotation/emergency only. Normal deploy and leaf renewal use
+# bootstrap-ca.sh once + ensure-certs.sh on every deploy/scheduled maintenance.
 set -eu
 
 if [ "$#" -ne 1 ]; then

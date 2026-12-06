@@ -109,10 +109,9 @@ func (c *identityContactClient) resolve() (identityv1.IdentityReadServiceClient,
 		return c.client, nil
 	}
 	files := grpcx.MTLSFiles{
-		CAFile:     os.Getenv("GRPC_CLIENT_TLS_CA_FILE"),
-		CertFile:   os.Getenv("GRPC_CLIENT_TLS_CERT_FILE"),
-		KeyFile:    os.Getenv("GRPC_CLIENT_TLS_KEY_FILE"),
-		ServerName: os.Getenv("GRPC_CLIENT_TLS_SERVER_NAME"),
+		CAFile:   os.Getenv("GRPC_CLIENT_TLS_CA_FILE"),
+		CertFile: os.Getenv("GRPC_CLIENT_TLS_CERT_FILE"),
+		KeyFile:  os.Getenv("GRPC_CLIENT_TLS_KEY_FILE"),
 	}
 	if files.CAFile == "" || files.CertFile == "" || files.KeyFile == "" {
 		mtlsRequired := strings.EqualFold(os.Getenv("GRPC_MTLS_REQUIRED"), "true")

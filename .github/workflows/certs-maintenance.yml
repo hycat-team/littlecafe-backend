@@ -1,0 +1,100 @@
+name: Certificate maintenance
+
+on:
+    schedule:
+        - cron: "0 3 * * 1"
+    workflow_dispatch:
+        inputs:
+            environment:
+                description: Environment to maintain
+                required: true
+                default: staging
+                type: choice
+                options:
+                    - staging
+                    - production
+                    - both
+
+permissions:
+    contents: read
+
+concurrency:
+    group: certificate-maintenance
+    cancel-in-progress: false
+
+jobs:
+    staging:
+        name: Maintain staging certificates
+        if: github.event_name == 'schedule' || github.event.inputs.environment == 'staging' || github.event.inputs.environment == 'both'
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        environment: staging
+        steps:
+            - uses: actions/checkout@v5
+            - name: Prepare SSH
+              shell: bash
+              run: |
+                  install -m 700 -d ~/.ssh
+                  printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_ed25519
+                  chmod 600 ~/.ssh/id_ed25519
+                  printf '%s\n' "${{ secrets.DEPLOY_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+                  chmod 600 ~/.ssh/known_hosts
+            - name: Sync certificate scripts
+              shell: bash
+              run: |
+                  tar -C deployments/scripts -czf /tmp/littlecafe-certs.tar.gz \
+                    certs-lib.sh bootstrap-ca.sh ensure-certs.sh certs-check.sh cert-rollout.sh certs-maintenance.sh
+                  scp -P "${{ secrets.DEPLOY_PORT }}" /tmp/littlecafe-certs.tar.gz \
+                    "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/tmp/littlecafe-certs.tar.gz"
+                  ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=6 \
+                    -p "${{ secrets.DEPLOY_PORT }}" \
+                    "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+                    "mkdir -p /opt/littlecafe-staging/deployments/uat/cert-automation/scripts && \
+                     tar -xzf /tmp/littlecafe-certs.tar.gz -C /opt/littlecafe-staging/deployments/uat/cert-automation/scripts && \
+                     chmod 700 /opt/littlecafe-staging/deployments/uat/cert-automation/scripts/*.sh && \
+                     rm -f /tmp/littlecafe-certs.tar.gz"
+            - name: Ensure and roll staging certificates
+              shell: bash
+              run: |
+                  ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=6 \
+                    -p "${{ secrets.DEPLOY_PORT }}" \
+                    "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+                    "cd /opt/littlecafe-staging && bash /opt/littlecafe-staging/deployments/uat/cert-automation/scripts/certs-maintenance.sh deployments/docker-compose.staging.yml .env.staging .env.staging.deploy"
+
+    production:
+        name: Maintain production certificates
+        if: github.event_name == 'schedule' || github.event.inputs.environment == 'production' || github.event.inputs.environment == 'both'
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        environment: production
+        steps:
+            - uses: actions/checkout@v5
+            - name: Prepare SSH
+              shell: bash
+              run: |
+                  install -m 700 -d ~/.ssh
+                  printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_ed25519
+                  chmod 600 ~/.ssh/id_ed25519
+                  printf '%s\n' "${{ secrets.DEPLOY_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+                  chmod 600 ~/.ssh/known_hosts
+            - name: Sync certificate scripts
+              shell: bash
+              run: |
+                  tar -C deployments/scripts -czf /tmp/littlecafe-certs.tar.gz \
+                    certs-lib.sh bootstrap-ca.sh ensure-certs.sh certs-check.sh cert-rollout.sh certs-maintenance.sh
+                  scp -P "${{ secrets.DEPLOY_PORT }}" /tmp/littlecafe-certs.tar.gz \
+                    "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/tmp/littlecafe-certs.tar.gz"
+                  ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=6 \
+                    -p "${{ secrets.DEPLOY_PORT }}" \
+                    "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+                    "mkdir -p /opt/littlecafe/deployments/uat/cert-automation/scripts && \
+                     tar -xzf /tmp/littlecafe-certs.tar.gz -C /opt/littlecafe/deployments/uat/cert-automation/scripts && \
+                     chmod 700 /opt/littlecafe/deployments/uat/cert-automation/scripts/*.sh && \
+                     rm -f /tmp/littlecafe-certs.tar.gz"
+            - name: Ensure and roll production certificates
+              shell: bash
+              run: |
+                  ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=6 \
+                    -p "${{ secrets.DEPLOY_PORT }}" \
+                    "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+                    "cd /opt/littlecafe && bash /opt/littlecafe/deployments/uat/cert-automation/scripts/certs-maintenance.sh deployments/docker-compose.prod.yml .env.production .env.deploy"
