@@ -68,7 +68,7 @@ func (uc *ProposeOverrideUseCase) Execute(ctx context.Context, actor dto.Actor, 
 	if err := uc.menu.CreateOverride(ctx, override); err != nil {
 		return nil, err
 	}
-	if err := recordAudit(ctx, uc.audit, actor.AccountID, "menu_override.proposed", "menu_override", override.ID.String(), map[string]any{
+	if err := recordMenuAudit(ctx, uc.audit, actor.AccountID, "menu_override.proposed", "menu_override", override.ID.String(), map[string]any{
 		"branchId":    input.BranchID.String(),
 		"menuItemId":  input.MenuItemID.String(),
 		"price":       input.Price,

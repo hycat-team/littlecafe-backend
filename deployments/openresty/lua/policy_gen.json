@@ -120,6 +120,20 @@
       "pattern": "^/api/v1/identity/branches/[^/]+$",
       "mode": "public",
       "operationId": "getBranch"
+    },
+    {
+      "method": "GET",
+      "path": "/order/menu",
+      "pattern": "^/api/v1/order/menu$",
+      "mode": "public",
+      "operationId": "listMenu"
+    },
+    {
+      "method": "GET",
+      "path": "/order/pickup-slots",
+      "pattern": "^/api/v1/order/pickup-slots$",
+      "mode": "public",
+      "operationId": "listPickupSlots"
     }
   ]
 }

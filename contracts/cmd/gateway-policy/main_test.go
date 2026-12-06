@@ -108,6 +108,8 @@ func TestPolicyPublicSurface(t *testing.T) {
 		"POST /identity/auth/reset-password":                "public",
 		"GET /identity/branches":                            "optional",
 		"GET /identity/branches/{branchId}":                 "public",
+		"GET /order/menu":                                   "public",
+		"GET /order/pickup-slots":                           "public",
 	}
 
 	got := make(map[string]string, len(doc.Operations))

@@ -24,6 +24,7 @@ func InitializeApp(cfg *commerceconfig.Config, log logger.Interface) (*bootstrap
 		sharedroot.ProviderSet,
 		newOutboxHandlerRegistry,
 		IdentityProviderSet,
+		MenuProviderSet,
 		newModuleRouters,
 		bootstrap.NewRouter,
 		newGRPCRegistrars,

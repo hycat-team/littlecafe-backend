@@ -1195,6 +1195,9 @@ type UpdateMenuItemParamsAcceptLanguage string
 type ArchiveMenuItemParams struct {
 	// AcceptLanguage Negotiates the language of client-facing messages (`title`, `detail`, `errors[].message`, success `message`). Missing or unsupported values fall back to the default locale `vi`.
 	AcceptLanguage *ArchiveMenuItemParamsAcceptLanguage `json:"Accept-Language,omitempty"`
+
+	// IdempotencyKey Opaque client-generated key for important mutations. 16-128 characters. The same key with a different request payload returns 409. Required for order, booking, hold, payment, top-up, refund, withdrawal, and capacity mutations.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
 // ArchiveMenuItemParamsAcceptLanguage defines parameters for ArchiveMenuItem.
@@ -1227,6 +1230,9 @@ type ProposeOverrideParamsAcceptLanguage string
 type PublishMenuItemParams struct {
 	// AcceptLanguage Negotiates the language of client-facing messages (`title`, `detail`, `errors[].message`, success `message`). Missing or unsupported values fall back to the default locale `vi`.
 	AcceptLanguage *PublishMenuItemParamsAcceptLanguage `json:"Accept-Language,omitempty"`
+
+	// IdempotencyKey Opaque client-generated key for important mutations. 16-128 characters. The same key with a different request payload returns 409. Required for order, booking, hold, payment, top-up, refund, withdrawal, and capacity mutations.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
 // PublishMenuItemParamsAcceptLanguage defines parameters for PublishMenuItem.
@@ -1236,6 +1242,9 @@ type PublishMenuItemParamsAcceptLanguage string
 type ApproveOverrideParams struct {
 	// AcceptLanguage Negotiates the language of client-facing messages (`title`, `detail`, `errors[].message`, success `message`). Missing or unsupported values fall back to the default locale `vi`.
 	AcceptLanguage *ApproveOverrideParamsAcceptLanguage `json:"Accept-Language,omitempty"`
+
+	// IdempotencyKey Opaque client-generated key for important mutations. 16-128 characters. The same key with a different request payload returns 409. Required for order, booking, hold, payment, top-up, refund, withdrawal, and capacity mutations.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
 // ApproveOverrideParamsAcceptLanguage defines parameters for ApproveOverride.
@@ -1245,6 +1254,9 @@ type ApproveOverrideParamsAcceptLanguage string
 type RejectOverrideParams struct {
 	// AcceptLanguage Negotiates the language of client-facing messages (`title`, `detail`, `errors[].message`, success `message`). Missing or unsupported values fall back to the default locale `vi`.
 	AcceptLanguage *RejectOverrideParamsAcceptLanguage `json:"Accept-Language,omitempty"`
+
+	// IdempotencyKey Opaque client-generated key for important mutations. 16-128 characters. The same key with a different request payload returns 409. Required for order, booking, hold, payment, top-up, refund, withdrawal, and capacity mutations.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
 // RejectOverrideParamsAcceptLanguage defines parameters for RejectOverride.
@@ -1291,6 +1303,9 @@ type UpdatePickupSlotParamsAcceptLanguage string
 type ArchivePickupSlotParams struct {
 	// AcceptLanguage Negotiates the language of client-facing messages (`title`, `detail`, `errors[].message`, success `message`). Missing or unsupported values fall back to the default locale `vi`.
 	AcceptLanguage *ArchivePickupSlotParamsAcceptLanguage `json:"Accept-Language,omitempty"`
+
+	// IdempotencyKey Opaque client-generated key for important mutations. 16-128 characters. The same key with a different request payload returns 409. Required for order, booking, hold, payment, top-up, refund, withdrawal, and capacity mutations.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
 // ArchivePickupSlotParamsAcceptLanguage defines parameters for ArchivePickupSlot.
@@ -1300,6 +1315,9 @@ type ArchivePickupSlotParamsAcceptLanguage string
 type PublishPickupSlotParams struct {
 	// AcceptLanguage Negotiates the language of client-facing messages (`title`, `detail`, `errors[].message`, success `message`). Missing or unsupported values fall back to the default locale `vi`.
 	AcceptLanguage *PublishPickupSlotParamsAcceptLanguage `json:"Accept-Language,omitempty"`
+
+	// IdempotencyKey Opaque client-generated key for important mutations. 16-128 characters. The same key with a different request payload returns 409. Required for order, booking, hold, payment, top-up, refund, withdrawal, and capacity mutations.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
 // PublishPickupSlotParamsAcceptLanguage defines parameters for PublishPickupSlot.
@@ -1767,49 +1785,49 @@ type ServerInterface interface {
 	// Revoke an active role grant
 	// (POST /identity/role-grants/{grantId}/revoke)
 	RevokeRoleGrant(c *gin.Context, grantId GrantIdParam, params RevokeRoleGrantParams)
-
+	// List the effective published menu for a branch
 	// (GET /order/menu)
 	ListMenu(c *gin.Context, params ListMenuParams)
-
+	// List global menu items
 	// (GET /order/menu-items)
 	ListMenuItems(c *gin.Context, params ListMenuItemsParams)
-
+	// Create a global menu item
 	// (POST /order/menu-items)
 	CreateMenuItem(c *gin.Context, params CreateMenuItemParams)
-
+	// Update a global menu item
 	// (PATCH /order/menu-items/{menuItemId})
 	UpdateMenuItem(c *gin.Context, menuItemId MenuItemId, params UpdateMenuItemParams)
-
+	// Archive a global menu item
 	// (POST /order/menu-items/{menuItemId}/archive)
 	ArchiveMenuItem(c *gin.Context, menuItemId MenuItemId, params ArchiveMenuItemParams)
-
+	// List branch price overrides
 	// (GET /order/menu-items/{menuItemId}/overrides)
 	ListBranchOverrides(c *gin.Context, menuItemId MenuItemId, params ListBranchOverridesParams)
-
+	// Propose a branch price override
 	// (POST /order/menu-items/{menuItemId}/overrides)
 	ProposeOverride(c *gin.Context, menuItemId MenuItemId, params ProposeOverrideParams)
-
+	// Publish a global menu item
 	// (POST /order/menu-items/{menuItemId}/publish)
 	PublishMenuItem(c *gin.Context, menuItemId MenuItemId, params PublishMenuItemParams)
-
+	// Approve a branch price override
 	// (POST /order/menu-overrides/{overrideId}/approve)
 	ApproveOverride(c *gin.Context, overrideId OverrideId, params ApproveOverrideParams)
-
+	// Reject a branch price override
 	// (POST /order/menu-overrides/{overrideId}/reject)
 	RejectOverride(c *gin.Context, overrideId OverrideId, params RejectOverrideParams)
-
+	// List published pickup slots for a branch
 	// (GET /order/pickup-slots)
 	ListPickupSlots(c *gin.Context, params ListPickupSlotsParams)
-
+	// Create a pickup slot
 	// (POST /order/pickup-slots)
 	CreatePickupSlot(c *gin.Context, params CreatePickupSlotParams)
-
+	// Update a pickup slot
 	// (PATCH /order/pickup-slots/{slotId})
 	UpdatePickupSlot(c *gin.Context, slotId SlotId, params UpdatePickupSlotParams)
-
+	// Archive a pickup slot
 	// (POST /order/pickup-slots/{slotId}/archive)
 	ArchivePickupSlot(c *gin.Context, slotId SlotId, params ArchivePickupSlotParams)
-
+	// Publish a pickup slot
 	// (POST /order/pickup-slots/{slotId}/publish)
 	PublishPickupSlot(c *gin.Context, slotId SlotId, params PublishPickupSlotParams)
 }
@@ -3385,10 +3403,6 @@ func (siw *ServerInterfaceWrapper) ListMenu(c *gin.Context) {
 
 	var err error
 
-	c.Set(BearerAuthScopes, []string{})
-
-	c.Set(AccessTokenCookieScopes, []string{})
-
 	// Parameter object where we will unmarshal all parameters from the context
 	var params ListMenuParams
 
@@ -3694,6 +3708,28 @@ func (siw *ServerInterfaceWrapper) ArchiveMenuItem(c *gin.Context) {
 
 	}
 
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Idempotency-Key, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Idempotency-Key: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter Idempotency-Key is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
 	for _, middleware := range siw.HandlerMiddlewares {
 		middleware(c)
 		if c.IsAborted() {
@@ -3887,6 +3923,28 @@ func (siw *ServerInterfaceWrapper) PublishMenuItem(c *gin.Context) {
 
 	}
 
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Idempotency-Key, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Idempotency-Key: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter Idempotency-Key is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
 	for _, middleware := range siw.HandlerMiddlewares {
 		middleware(c)
 		if c.IsAborted() {
@@ -3937,6 +3995,28 @@ func (siw *ServerInterfaceWrapper) ApproveOverride(c *gin.Context) {
 
 		params.AcceptLanguage = &AcceptLanguage
 
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Idempotency-Key, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Idempotency-Key: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter Idempotency-Key is required, but not found"), http.StatusBadRequest)
+		return
 	}
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -3991,6 +4071,28 @@ func (siw *ServerInterfaceWrapper) RejectOverride(c *gin.Context) {
 
 	}
 
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Idempotency-Key, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Idempotency-Key: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter Idempotency-Key is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
 	for _, middleware := range siw.HandlerMiddlewares {
 		middleware(c)
 		if c.IsAborted() {
@@ -4005,10 +4107,6 @@ func (siw *ServerInterfaceWrapper) RejectOverride(c *gin.Context) {
 func (siw *ServerInterfaceWrapper) ListPickupSlots(c *gin.Context) {
 
 	var err error
-
-	c.Set(BearerAuthScopes, []string{})
-
-	c.Set(AccessTokenCookieScopes, []string{})
 
 	// Parameter object where we will unmarshal all parameters from the context
 	var params ListPickupSlotsParams
@@ -4256,6 +4354,28 @@ func (siw *ServerInterfaceWrapper) ArchivePickupSlot(c *gin.Context) {
 
 	}
 
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Idempotency-Key, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Idempotency-Key: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter Idempotency-Key is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
 	for _, middleware := range siw.HandlerMiddlewares {
 		middleware(c)
 		if c.IsAborted() {
@@ -4306,6 +4426,28 @@ func (siw *ServerInterfaceWrapper) PublishPickupSlot(c *gin.Context) {
 
 		params.AcceptLanguage = &AcceptLanguage
 
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for Idempotency-Key, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter Idempotency-Key: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter Idempotency-Key is required, but not found"), http.StatusBadRequest)
+		return
 	}
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -8987,49 +9129,49 @@ type StrictServerInterface interface {
 	// Revoke an active role grant
 	// (POST /identity/role-grants/{grantId}/revoke)
 	RevokeRoleGrant(ctx context.Context, request RevokeRoleGrantRequestObject) (RevokeRoleGrantResponseObject, error)
-
+	// List the effective published menu for a branch
 	// (GET /order/menu)
 	ListMenu(ctx context.Context, request ListMenuRequestObject) (ListMenuResponseObject, error)
-
+	// List global menu items
 	// (GET /order/menu-items)
 	ListMenuItems(ctx context.Context, request ListMenuItemsRequestObject) (ListMenuItemsResponseObject, error)
-
+	// Create a global menu item
 	// (POST /order/menu-items)
 	CreateMenuItem(ctx context.Context, request CreateMenuItemRequestObject) (CreateMenuItemResponseObject, error)
-
+	// Update a global menu item
 	// (PATCH /order/menu-items/{menuItemId})
 	UpdateMenuItem(ctx context.Context, request UpdateMenuItemRequestObject) (UpdateMenuItemResponseObject, error)
-
+	// Archive a global menu item
 	// (POST /order/menu-items/{menuItemId}/archive)
 	ArchiveMenuItem(ctx context.Context, request ArchiveMenuItemRequestObject) (ArchiveMenuItemResponseObject, error)
-
+	// List branch price overrides
 	// (GET /order/menu-items/{menuItemId}/overrides)
 	ListBranchOverrides(ctx context.Context, request ListBranchOverridesRequestObject) (ListBranchOverridesResponseObject, error)
-
+	// Propose a branch price override
 	// (POST /order/menu-items/{menuItemId}/overrides)
 	ProposeOverride(ctx context.Context, request ProposeOverrideRequestObject) (ProposeOverrideResponseObject, error)
-
+	// Publish a global menu item
 	// (POST /order/menu-items/{menuItemId}/publish)
 	PublishMenuItem(ctx context.Context, request PublishMenuItemRequestObject) (PublishMenuItemResponseObject, error)
-
+	// Approve a branch price override
 	// (POST /order/menu-overrides/{overrideId}/approve)
 	ApproveOverride(ctx context.Context, request ApproveOverrideRequestObject) (ApproveOverrideResponseObject, error)
-
+	// Reject a branch price override
 	// (POST /order/menu-overrides/{overrideId}/reject)
 	RejectOverride(ctx context.Context, request RejectOverrideRequestObject) (RejectOverrideResponseObject, error)
-
+	// List published pickup slots for a branch
 	// (GET /order/pickup-slots)
 	ListPickupSlots(ctx context.Context, request ListPickupSlotsRequestObject) (ListPickupSlotsResponseObject, error)
-
+	// Create a pickup slot
 	// (POST /order/pickup-slots)
 	CreatePickupSlot(ctx context.Context, request CreatePickupSlotRequestObject) (CreatePickupSlotResponseObject, error)
-
+	// Update a pickup slot
 	// (PATCH /order/pickup-slots/{slotId})
 	UpdatePickupSlot(ctx context.Context, request UpdatePickupSlotRequestObject) (UpdatePickupSlotResponseObject, error)
-
+	// Archive a pickup slot
 	// (POST /order/pickup-slots/{slotId}/archive)
 	ArchivePickupSlot(ctx context.Context, request ArchivePickupSlotRequestObject) (ArchivePickupSlotResponseObject, error)
-
+	// Publish a pickup slot
 	// (POST /order/pickup-slots/{slotId}/publish)
 	PublishPickupSlot(ctx context.Context, request PublishPickupSlotRequestObject) (PublishPickupSlotResponseObject, error)
 }

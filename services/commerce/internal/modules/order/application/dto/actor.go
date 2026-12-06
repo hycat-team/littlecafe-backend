@@ -37,3 +37,20 @@ func (a Actor) HasBranchRole(role roleslug.RoleSlug, branchID uuid.UUID) bool {
 	}
 	return false
 }
+
+// BranchIDs returns the distinct branch ids granted to the actor.
+func (a Actor) BranchIDs() []uuid.UUID {
+	seen := make(map[uuid.UUID]struct{}, len(a.Grants))
+	out := make([]uuid.UUID, 0, len(a.Grants))
+	for _, grant := range a.Grants {
+		if grant.BranchID == nil {
+			continue
+		}
+		if _, ok := seen[*grant.BranchID]; ok {
+			continue
+		}
+		seen[*grant.BranchID] = struct{}{}
+		out = append(out, *grant.BranchID)
+	}
+	return out
+}

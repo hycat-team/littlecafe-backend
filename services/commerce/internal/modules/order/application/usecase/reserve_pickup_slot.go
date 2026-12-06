@@ -40,7 +40,7 @@ func (uc *ReservePickupSlotUseCase) Execute(ctx context.Context, input dto.Reser
 		}
 		return nil, err
 	}
-	if err := recordAudit(ctx, uc.audit, uuid.Nil, "pickup_slot.reserved", "pickup_slot", input.SlotID.String(), map[string]any{
+	if err := recordMenuAudit(ctx, uc.audit, uuid.Nil, "pickup_slot.reserved", "pickup_slot", input.SlotID.String(), map[string]any{
 		"orderId": input.OrderID.String(),
 	}); err != nil {
 		return nil, err

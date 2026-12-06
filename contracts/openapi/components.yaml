@@ -1563,10 +1563,9 @@ paths:
     /order/menu:
         get:
             operationId: listMenu
+            summary: List the effective published menu for a branch
             tags: [Menu]
-            security:
-                - bearerAuth: []
-                - accessTokenCookie: []
+            security: []
             parameters:
                 - $ref: "#/components/parameters/AcceptLanguage"
                 - name: branchId
@@ -1608,10 +1607,9 @@ paths:
     /order/pickup-slots:
         get:
             operationId: listPickupSlots
+            summary: List published pickup slots for a branch
             tags: [Menu]
-            security:
-                - bearerAuth: []
-                - accessTokenCookie: []
+            security: []
             parameters:
                 - $ref: "#/components/parameters/AcceptLanguage"
                 - name: branchId
@@ -1651,6 +1649,7 @@ paths:
                     $ref: "#/components/responses/InternalError"
         post:
             operationId: createPickupSlot
+            summary: Create a pickup slot
             tags: [Menu]
             x-error-codes: [ORDER_0008]
             security:
@@ -1690,6 +1689,7 @@ paths:
     /order/pickup-slots/{slotId}:
         patch:
             operationId: updatePickupSlot
+            summary: Update a pickup slot
             tags: [Menu]
             x-error-codes: [ORDER_0008]
             security:
@@ -1729,6 +1729,7 @@ paths:
     /order/pickup-slots/{slotId}/publish:
         post:
             operationId: publishPickupSlot
+            summary: Publish a pickup slot
             tags: [Menu]
             x-error-codes: [ORDER_0009]
             security:
@@ -1736,6 +1737,7 @@ paths:
                 - accessTokenCookie: []
             parameters:
                 - $ref: "#/components/parameters/AcceptLanguage"
+                - $ref: "#/components/parameters/IdempotencyKey"
                 - $ref: "#/components/parameters/SlotId"
             responses:
                 "200":
@@ -1761,6 +1763,7 @@ paths:
     /order/pickup-slots/{slotId}/archive:
         post:
             operationId: archivePickupSlot
+            summary: Archive a pickup slot
             tags: [Menu]
             x-error-codes: [ORDER_0009]
             security:
@@ -1768,6 +1771,7 @@ paths:
                 - accessTokenCookie: []
             parameters:
                 - $ref: "#/components/parameters/AcceptLanguage"
+                - $ref: "#/components/parameters/IdempotencyKey"
                 - $ref: "#/components/parameters/SlotId"
             responses:
                 "200":
@@ -1793,6 +1797,7 @@ paths:
     /order/menu-items:
         get:
             operationId: listMenuItems
+            summary: List global menu items
             tags: [Menu]
             security:
                 - bearerAuth: []
@@ -1831,6 +1836,7 @@ paths:
                     $ref: "#/components/responses/InternalError"
         post:
             operationId: createMenuItem
+            summary: Create a global menu item
             tags: [Menu]
             x-error-codes: [ORDER_0005]
             security:
@@ -1870,6 +1876,7 @@ paths:
     /order/menu-items/{menuItemId}:
         patch:
             operationId: updateMenuItem
+            summary: Update a global menu item
             tags: [Menu]
             x-error-codes: [ORDER_0005]
             security:
@@ -1909,6 +1916,7 @@ paths:
     /order/menu-items/{menuItemId}/publish:
         post:
             operationId: publishMenuItem
+            summary: Publish a global menu item
             tags: [Menu]
             x-error-codes: [ORDER_0005]
             security:
@@ -1916,6 +1924,7 @@ paths:
                 - accessTokenCookie: []
             parameters:
                 - $ref: "#/components/parameters/AcceptLanguage"
+                - $ref: "#/components/parameters/IdempotencyKey"
                 - $ref: "#/components/parameters/MenuItemId"
             responses:
                 "200":
@@ -1941,6 +1950,7 @@ paths:
     /order/menu-items/{menuItemId}/archive:
         post:
             operationId: archiveMenuItem
+            summary: Archive a global menu item
             tags: [Menu]
             x-error-codes: [ORDER_0005]
             security:
@@ -1948,6 +1958,7 @@ paths:
                 - accessTokenCookie: []
             parameters:
                 - $ref: "#/components/parameters/AcceptLanguage"
+                - $ref: "#/components/parameters/IdempotencyKey"
                 - $ref: "#/components/parameters/MenuItemId"
             responses:
                 "200":
@@ -1973,6 +1984,7 @@ paths:
     /order/menu-items/{menuItemId}/overrides:
         get:
             operationId: listBranchOverrides
+            summary: List branch price overrides
             tags: [Menu]
             security:
                 - bearerAuth: []
@@ -2007,6 +2019,7 @@ paths:
                     $ref: "#/components/responses/InternalError"
         post:
             operationId: proposeOverride
+            summary: Propose a branch price override
             tags: [Menu]
             x-error-codes: [ORDER_0006]
             security:
@@ -2049,6 +2062,7 @@ paths:
     /order/menu-overrides/{overrideId}/approve:
         post:
             operationId: approveOverride
+            summary: Approve a branch price override
             tags: [Menu]
             x-error-codes: [ORDER_0006]
             security:
@@ -2056,6 +2070,7 @@ paths:
                 - accessTokenCookie: []
             parameters:
                 - $ref: "#/components/parameters/AcceptLanguage"
+                - $ref: "#/components/parameters/IdempotencyKey"
                 - $ref: "#/components/parameters/OverrideId"
             responses:
                 "200":
@@ -2081,6 +2096,7 @@ paths:
     /order/menu-overrides/{overrideId}/reject:
         post:
             operationId: rejectOverride
+            summary: Reject a branch price override
             tags: [Menu]
             x-error-codes: [ORDER_0006]
             security:
@@ -2088,6 +2104,7 @@ paths:
                 - accessTokenCookie: []
             parameters:
                 - $ref: "#/components/parameters/AcceptLanguage"
+                - $ref: "#/components/parameters/IdempotencyKey"
                 - $ref: "#/components/parameters/OverrideId"
             responses:
                 "200":

@@ -47,7 +47,7 @@ func (uc *CreateMenuItemUseCase) Execute(ctx context.Context, actor dto.Actor, i
 	if err := uc.menu.CreateItem(ctx, item); err != nil {
 		return nil, err
 	}
-	if err := recordAudit(ctx, uc.audit, actor.AccountID, "menu_item.created", "menu_item", item.ID.String(), map[string]any{
+	if err := recordMenuAudit(ctx, uc.audit, actor.AccountID, "menu_item.created", "menu_item", item.ID.String(), map[string]any{
 		"price": item.Price,
 	}); err != nil {
 		return nil, err

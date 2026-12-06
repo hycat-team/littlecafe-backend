@@ -57,7 +57,7 @@ func (uc *UpdatePickupSlotUseCase) Execute(ctx context.Context, actor dto.Actor,
 	if err := uc.slots.UpdateSlot(ctx, slot); err != nil {
 		return nil, err
 	}
-	if err := recordAudit(ctx, uc.audit, actor.AccountID, "pickup_slot.updated", "pickup_slot", slot.ID.String(), nil); err != nil {
+	if err := recordMenuAudit(ctx, uc.audit, actor.AccountID, "pickup_slot.updated", "pickup_slot", slot.ID.String(), nil); err != nil {
 		return nil, err
 	}
 	return mapper.ToPickupSlotOutput(slot), nil

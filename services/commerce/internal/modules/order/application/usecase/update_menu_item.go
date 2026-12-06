@@ -59,7 +59,7 @@ func (uc *UpdateMenuItemUseCase) Execute(ctx context.Context, actor dto.Actor, i
 	if err := uc.menu.UpdateItem(ctx, item); err != nil {
 		return nil, err
 	}
-	if err := recordAudit(ctx, uc.audit, actor.AccountID, "menu_item.updated", "menu_item", item.ID.String(), nil); err != nil {
+	if err := recordMenuAudit(ctx, uc.audit, actor.AccountID, "menu_item.updated", "menu_item", item.ID.String(), nil); err != nil {
 		return nil, err
 	}
 	return mapper.ToMenuItemOutput(item), nil

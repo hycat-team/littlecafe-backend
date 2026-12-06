@@ -47,7 +47,7 @@ func (uc *RejectOverrideUseCase) Execute(ctx context.Context, actor dto.Actor, i
 	if err := uc.menu.UpdateOverride(ctx, override); err != nil {
 		return nil, err
 	}
-	if err := recordAudit(ctx, uc.audit, actor.AccountID, "menu_override.rejected", "menu_override", override.ID.String(), nil); err != nil {
+	if err := recordMenuAudit(ctx, uc.audit, actor.AccountID, "menu_override.rejected", "menu_override", override.ID.String(), nil); err != nil {
 		return nil, err
 	}
 	return mapper.ToOverrideOutput(override), nil

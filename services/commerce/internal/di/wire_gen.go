@@ -12,7 +12,12 @@ import (
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/infrastructure/persistence"
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/infrastructure/security"
 	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/presentation/router"
-	"github.com/hycat-team/littlecafe-backend/shared/application/usecase"
+	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/order/application/usecase"
+	"github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/order/infrastructure/adapters"
+	persistence2 "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/order/infrastructure/persistence"
+	router2 "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/order/presentation/router"
+	worker2 "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/order/presentation/worker"
+	usecase2 "github.com/hycat-team/littlecafe-backend/shared/application/usecase"
 	"github.com/hycat-team/littlecafe-backend/shared/infrastructure/audit"
 	"github.com/hycat-team/littlecafe-backend/shared/infrastructure/caching"
 	"github.com/hycat-team/littlecafe-backend/shared/infrastructure/db"
@@ -168,7 +173,32 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 	authStateProvider := newAuthStateProvider(identityDeps, log)
 	internalAuthStateHandler := newInternalAuthStateHandler(authStateProvider)
 	internalRouter := router.NewInternalRouter(internalAuthStateHandler)
-	v := newModuleRouters(authRouter, sessionRouter, passwordRouter, roleBranchRouter, childRouter, accountInviteRouter, adminAccountRouter, internalRouter)
+	menuRepositoryImpl := persistence2.NewMenuRepository(gormDB)
+	branchReader := adapters.NewBranchReaderAdapter(branchRepository)
+	listMenuUseCase := usecase.NewListMenuUseCase(menuRepositoryImpl, branchReader)
+	pickupSlotRepositoryImpl := persistence2.NewPickupSlotRepository(gormDB)
+	listPickupSlotsUseCase := usecase.NewListPickupSlotsUseCase(pickupSlotRepositoryImpl, branchReader)
+	menuPublicHandler := newMenuPublicHandler(listMenuUseCase, listPickupSlotsUseCase)
+	listMenuItemsUseCase := usecase.NewListMenuItemsUseCase(menuRepositoryImpl)
+	createMenuItemUseCase := usecase.NewCreateMenuItemUseCase(menuRepositoryImpl, dbRecorder)
+	updateMenuItemUseCase := usecase.NewUpdateMenuItemUseCase(menuRepositoryImpl, dbRecorder)
+	publishMenuItemUseCase := usecase.NewPublishMenuItemUseCase(menuRepositoryImpl, dbRecorder)
+	archiveMenuItemUseCase := usecase.NewArchiveMenuItemUseCase(menuRepositoryImpl, dbRecorder)
+	menuAdminHandler := newMenuAdminHandler(listMenuItemsUseCase, createMenuItemUseCase, updateMenuItemUseCase, publishMenuItemUseCase, archiveMenuItemUseCase)
+	listOverridesUseCase := usecase.NewListOverridesUseCase(menuRepositoryImpl)
+	proposeOverrideUseCase := usecase.NewProposeOverrideUseCase(menuRepositoryImpl, dbRecorder)
+	approveOverrideUseCase := usecase.NewApproveOverrideUseCase(menuRepositoryImpl, iUnitOfWork, dbRecorder)
+	rejectOverrideUseCase := usecase.NewRejectOverrideUseCase(menuRepositoryImpl, dbRecorder)
+	menuOverrideHandler := newMenuOverrideHandler(listOverridesUseCase, proposeOverrideUseCase, approveOverrideUseCase, rejectOverrideUseCase)
+	createPickupSlotUseCase := usecase.NewCreatePickupSlotUseCase(pickupSlotRepositoryImpl, dbRecorder)
+	updatePickupSlotUseCase := usecase.NewUpdatePickupSlotUseCase(pickupSlotRepositoryImpl, dbRecorder)
+	publishPickupSlotUseCase := usecase.NewPublishPickupSlotUseCase(pickupSlotRepositoryImpl, dbRecorder)
+	archivePickupSlotUseCase := usecase.NewArchivePickupSlotUseCase(pickupSlotRepositoryImpl, dbRecorder)
+	menuPickupSlotHandler := newMenuPickupSlotHandler(createPickupSlotUseCase, updatePickupSlotUseCase, publishPickupSlotUseCase, archivePickupSlotUseCase)
+	store := caching.NewRedisIdempotencyStore(client)
+	idempotencyMiddleware := newMenuIdempotencyMiddleware(cfg, store)
+	menuRouter := router2.NewMenuRouter(menuPublicHandler, menuAdminHandler, menuOverrideHandler, menuPickupSlotHandler, guard, idempotencyMiddleware)
+	v := newModuleRouters(authRouter, sessionRouter, passwordRouter, roleBranchRouter, childRouter, accountInviteRouter, adminAccountRouter, internalRouter, menuRouter)
 	engine := bootstrap.NewRouter(configConfig, log, v)
 	publicKey, err := newSigningPublicKey(cfg)
 	if err != nil {
@@ -190,14 +220,15 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 	outboxGaugeProbe := messaging.NewOutboxGaugeProbe(configConfig, log)
 	outboxHandler := newAuthStateInvalidationHandler(authStateStore)
 	outboxHandlerRegistry := newOutboxHandlerRegistry(outboxHandler)
-	outboxUseCase := usecase.NewOutboxUseCase(outboxRepository, rabbitMQClient, outboxGaugeProbe, configConfig, log, outboxHandlerRegistry)
+	outboxUseCase := usecase2.NewOutboxUseCase(outboxRepository, rabbitMQClient, outboxGaugeProbe, configConfig, log, outboxHandlerRegistry)
 	outboxListener, err := db.NewOutboxListener(configConfig, log)
 	if err != nil {
 		return nil, err
 	}
 	outboxWorker := worker.NewOutboxWorker(outboxUseCase, outboxListener, configConfig, log)
 	auditRetentionWorker := worker.NewAuditRetentionWorker(dbRecorder, configConfig, log)
-	v3 := newModuleWorkers(auditRetentionWorker)
+	pickupSlotExpiryWorker := worker2.NewPickupSlotExpiryWorker(pickupSlotRepositoryImpl)
+	v3 := newModuleWorkers(auditRetentionWorker, pickupSlotExpiryWorker)
 	workers := bootstrap.NewWorkers(outboxWorker, v3)
 	app := bootstrap.NewApp(configConfig, log, engine, grpcServer, workers)
 	return app, nil

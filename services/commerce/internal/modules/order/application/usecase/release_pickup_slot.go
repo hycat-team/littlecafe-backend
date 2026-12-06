@@ -28,5 +28,5 @@ func (uc *ReleasePickupSlotUseCase) Execute(ctx context.Context, input dto.Relea
 	if err := uc.slots.Release(ctx, input.OrderID); err != nil {
 		return err
 	}
-	return recordAudit(ctx, uc.audit, uuid.Nil, "pickup_slot.released", "pickup_slot", input.OrderID.String(), nil)
+	return recordMenuAudit(ctx, uc.audit, uuid.Nil, "pickup_slot.released", "pickup_slot", input.OrderID.String(), nil)
 }

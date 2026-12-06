@@ -25,7 +25,7 @@ func canProposeOverride(actor dto.Actor, branchID uuid.UUID) bool {
 }
 
 // recordAudit writes one audit entry when a recorder is configured.
-func recordAudit(
+func recordMenuAudit(
 	ctx context.Context,
 	recorder audit.Recorder,
 	actorID uuid.UUID,

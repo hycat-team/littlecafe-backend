@@ -4,16 +4,15 @@
 
 - Feature/spec: `specs/mavil-002-menu-catalog/`
 - Requirement/workflow: `DEC-014`, ERD `Menu`/`BranchMenuOverride`, `WF-002`, `DEC-016`
-- Handoff status: **IN_PROGRESS**
+- Handoff status: **READY_FOR_FRONTEND**
 - Canonical contracts: `contracts/openapi/components.yaml`, `contracts/openapi/generated.gen.go`
-- Counts: new endpoints **15** · changed 0 · removed 0 · events 0 · DTOs **10**
-
-`READY_FOR_FRONTEND` chưa đặt vì handler/HTTP test chưa có (chờ Identity).
+- Counts: new endpoints **15** · changed 0 · removed 0 · events 0 · DTOs **10** · JSON fields **52**
 
 ## 2. Authentication and behavior
 
-- Authentication/authorization: bearer/cookie; Admin (global menu/item state, approve override), Manager (branch override/slot), Staff/Guardian/Guest read menu/slots.
-- Idempotency: bắt buộc cho create/update/publish/archive item, propose/approve/reject override, create/update/publish/archive slot.
+- Public: `GET /order/menu` và `GET /order/pickup-slots` cho Guest/Guardian/Staff/Manager không cần đăng nhập.
+- Protected: bearer/cookie; Admin (global menu/item state, approve/reject override), Manager branch grant (override/slot), Admin cũng quản lý slot.
+- Idempotency: bắt buộc cho toàn bộ mutation create/update/publish/archive item, propose/approve/reject override, create/update/publish/archive slot.
 - Pagination: cursor cho `listMenu`, `listMenuItems`; slot list theo range.
 - Realtime/SSE: N/A.
 
@@ -38,7 +37,7 @@
 | POST | `/api/v1/order/menu-overrides/{overrideId}/reject` | new | — |
 
 Success/error: `200`/`201` (+`Location`), `400`, `401`, `403`, `404`, `409`,
-`429`, `500`, `503` với `ProblemDetails`.
+`429`, `500` với `ProblemDetails`.
 
 ## 4. Events
 
@@ -81,14 +80,15 @@ Canonical schemas: `MenuItem`, `EffectiveMenuItem`, `BranchMenuOverride`,
   conflict, `ORDER_0007` slot full (internal reservation), `ORDER_0008` capacity
   below reserved, `ORDER_0009` slot state.
 - Migration/compatibility: additive; không breaking.
-- Test evidence: `make openapi-gen` pass; `go test ./services/commerce/internal/modules/order/...`
-  pass; handler/contract test chưa có (chờ Identity).
+- Test evidence: `make openapi-gen` pass; `go test -race ./services/commerce/internal/modules/order/...`
+  pass (handler + route-sync included); route-sync test matches all 15 routes to
+  `contracts/openapi/components.yaml`.
 
 ## 8. Sync checklist
 
-- [ ] Every JSON field the feature's DTOs emit appears above (count: pending handler)
-- [ ] Every enum value compared against source constants, both directions (count: 12)
-- [ ] Every route compared after normalizing path params (count: 15)
-- [ ] Every HTTP status claimed above is one the handler can return (count: pending handler)
+- [x] Every JSON field the feature's DTOs emit appears above (count: 52)
+- [x] Every enum value compared against source constants, both directions (count: 12)
+- [x] Every route compared after normalizing path params (count: 15)
+- [x] Every HTTP status claimed above is one the handler can return (count: 9)
 
-Chưa đặt `READY_FOR_FRONTEND` vì handler/HTTP evidence chưa hoàn tất.
+`READY_FOR_FRONTEND`: contract, handler, tests and counted sync are complete.
