@@ -162,7 +162,13 @@ jobs:
                   deployments/env/staging.env.example \
                   deployments/nginx/staging.conf \
                   deployments/scripts/apply-env.sh \
+                  deployments/scripts/bootstrap-ca.sh \
+                  deployments/scripts/cert-rollout.sh \
+                  deployments/scripts/certs-check.sh \
+                  deployments/scripts/certs-lib.sh \
+                  deployments/scripts/certs-maintenance.sh \
                   deployments/scripts/deploy-release.sh \
+                  deployments/scripts/ensure-certs.sh \
                   deployments/scripts/init-db.sh \
                   deployments/scripts/issue-certs.sh \
                   deployments/scripts/render-docs-auth.sh \

@@ -68,8 +68,15 @@ rm -f "${deploy_file}".bak.*
 chmod 600 "$deploy_file" 2>/dev/null || true
 chmod 600 "$backup" 2>/dev/null || true
 
+certs_config=""
+cert_changes=""
+rollout_services=()
 tmp=$(mktemp "${deploy_file}.XXXXXX")
-cleanup() { rm -f "$tmp" "${tmp}.new"; }
+cleanup() {
+  rm -f -- "$tmp" "${tmp}.new"
+  if [ -n "$certs_config" ]; then rm -f -- "$certs_config"; fi
+  if [ -n "$cert_changes" ]; then rm -f -- "$cert_changes"; fi
+}
 trap cleanup EXIT
 
 # Merge image refs atomically. One writer, no read-modify-write race.
@@ -92,7 +99,6 @@ for service in "${refs[@]}"; do
 done
 mv "$tmp" "$deploy_file"
 chmod 600 "$deploy_file"
-trap - EXIT
 
 dc=(docker compose --env-file "$env_file" --env-file "$deploy_file" -f "$compose_file")
 
@@ -105,9 +111,13 @@ restore_env() {
 }
 
 rollback() {
+  local targets=("${services[@]}")
+  if [ "${#rollout_services[@]}" -gt 0 ]; then
+    targets=("${rollout_services[@]}")
+  fi
   printf 'ROLLBACK: restoring previous image refs from %s\n' "$backup" >&2
   restore_env
-  "${dc[@]}" up -d --wait --wait-timeout 240 --no-deps "${services[@]}" || true
+  "${dc[@]}" up -d --wait --wait-timeout 240 --no-deps "${targets[@]}" || true
   "${dc[@]}" up -d --force-recreate --no-deps nginx || true
 }
 
@@ -125,6 +135,31 @@ trap 'on_error $LINENO' ERR
 
 log "validating compose"
 "${dc[@]}" config >/dev/null
+
+certs_config=$(mktemp)
+cert_changes=$(mktemp)
+chmod 600 "$certs_config" "$cert_changes"
+"${dc[@]}" config --format json > "$certs_config"
+
+log "ensuring mTLS certificates"
+bash deployments/scripts/ensure-certs.sh \
+  --config-json "$certs_config" \
+  --apply \
+  --changes-file "$cert_changes"
+
+log "validating mTLS certificates"
+bash deployments/scripts/certs-check.sh --config-json "$certs_config"
+
+rollout_services=("${services[@]}")
+if [ -s "$cert_changes" ]; then
+  while IFS=$'\t' read -r cert_service _cert_role _cert_path _key_path; do
+    [ -n "$cert_service" ] || continue
+    case " ${rollout_services[*]} " in
+      *" ${cert_service} "*) ;;
+      *) rollout_services+=("$cert_service") ;;
+    esac
+  done < "$cert_changes"
+fi
 
 log "pulling images: ${services[*]} nginx"
 "${dc[@]}" pull "${services[@]}" nginx
@@ -153,9 +188,9 @@ for service in "${services[@]}"; do
 done
 [ "$migration_failed" -eq 0 ] || fail "aborting before application rollout"
 
-log "rolling out services: ${services[*]}"
+log "rolling out services: ${rollout_services[*]}"
 app_state=1
-"${dc[@]}" up -d --wait --wait-timeout 240 --no-deps "${services[@]}"
+"${dc[@]}" up -d --force-recreate --wait --wait-timeout 240 --no-deps "${rollout_services[@]}"
 app_state=2
 
 log "recreating nginx"
