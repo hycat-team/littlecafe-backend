@@ -141,7 +141,7 @@ func TestRepositoryRules(t *testing.T) {
 	for _, r := range rules {
 		seen[r.name] = r
 	}
-	if seen["domain"].min != 90 || seen["application"].min != 78 || seen["usecase"].min != 77.5 {
+	if seen["domain"].min != 90 || seen["application"].min != 80 || seen["usecase"].min != 80 {
 		t.Fatalf("unexpected business rules: %+v", seen)
 	}
 	dataCount := 0

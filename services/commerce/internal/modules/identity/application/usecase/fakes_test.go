@@ -64,9 +64,16 @@ func (u *fakeUnitOfWork) inTransaction() bool { return u.depth > 0 }
 // fakeAccountRepository is an in-memory AccountRepository. It is reusable by
 // the login/Google tests in this package.
 type fakeAccountRepository struct {
-	byID      map[uuid.UUID]*entities.Account
-	byEmail   map[string]*entities.Account
-	createErr error
+	byID          map[uuid.UUID]*entities.Account
+	byEmail       map[string]*entities.Account
+	createErr     error
+	getByIDErr    error
+	getByEmailErr error
+	listErr       error
+	updateErr     error
+	passwordErr   error
+	statusErr     error
+	incrementErr  error
 }
 
 func newFakeAccountRepository() *fakeAccountRepository {
@@ -86,6 +93,12 @@ func (r *fakeAccountRepository) put(account *entities.Account) {
 
 func (r *fakeAccountRepository) GetByID(_ context.Context, id uuid.UUID) (*entities.Account, error) {
 	account, ok := r.byID[id]
+	if r.getByIDErr != nil {
+		if !ok {
+			account = &entities.Account{}
+		}
+		return account, r.getByIDErr
+	}
 	if !ok {
 		return nil, errFakeNotFound
 	}
@@ -104,6 +117,12 @@ func (r *fakeAccountRepository) GetByIDs(_ context.Context, ids []uuid.UUID) ([]
 
 func (r *fakeAccountRepository) GetByEmail(_ context.Context, email string) (*entities.Account, error) {
 	account, ok := r.byEmail[strings.ToLower(strings.TrimSpace(email))]
+	if r.getByEmailErr != nil {
+		if !ok {
+			account = &entities.Account{Email: email}
+		}
+		return account, r.getByEmailErr
+	}
 	if !ok {
 		return nil, errFakeNotFound
 	}
@@ -123,6 +142,9 @@ func (r *fakeAccountRepository) Create(_ context.Context, account *entities.Acco
 }
 
 func (r *fakeAccountRepository) UpdateProfile(_ context.Context, id uuid.UUID, displayName string, phone *string) error {
+	if r.updateErr != nil {
+		return r.updateErr
+	}
 	account, ok := r.byID[id]
 	if !ok {
 		return errFakeNotFound
@@ -134,6 +156,9 @@ func (r *fakeAccountRepository) UpdateProfile(_ context.Context, id uuid.UUID, d
 }
 
 func (r *fakeAccountRepository) UpdatePassword(_ context.Context, id uuid.UUID, passwordHash string, bumpTokenVersion bool) (int64, error) {
+	if r.passwordErr != nil {
+		return 0, r.passwordErr
+	}
 	account, ok := r.byID[id]
 	if !ok {
 		return 0, errFakeNotFound
@@ -146,6 +171,9 @@ func (r *fakeAccountRepository) UpdatePassword(_ context.Context, id uuid.UUID, 
 }
 
 func (r *fakeAccountRepository) SetStatus(_ context.Context, id uuid.UUID, status constants.AccountStatus) (int64, error) {
+	if r.statusErr != nil {
+		return 0, r.statusErr
+	}
 	account, ok := r.byID[id]
 	if !ok {
 		return 0, errFakeNotFound
@@ -156,6 +184,9 @@ func (r *fakeAccountRepository) SetStatus(_ context.Context, id uuid.UUID, statu
 }
 
 func (r *fakeAccountRepository) IncrementTokenVersion(_ context.Context, id uuid.UUID) (int64, error) {
+	if r.incrementErr != nil {
+		return 0, r.incrementErr
+	}
 	account, ok := r.byID[id]
 	if !ok {
 		return 0, errFakeNotFound
@@ -165,6 +196,9 @@ func (r *fakeAccountRepository) IncrementTokenVersion(_ context.Context, id uuid
 }
 
 func (r *fakeAccountRepository) List(_ context.Context, filter domainrepositories.AccountFilter, _ domainrepositories.AdminPageRequest) (*domainrepositories.AdminPageResult[*entities.Account], error) {
+	if r.listErr != nil {
+		return nil, r.listErr
+	}
 	items := make([]*entities.Account, 0, len(r.byID))
 	for _, account := range r.byID {
 		if filter.Email != "" && !strings.EqualFold(account.Email, filter.Email) {
@@ -181,6 +215,18 @@ func (r *fakeAccountRepository) List(_ context.Context, filter domainrepositorie
 // fakeRoleGrantRepository is an in-memory RoleGrantRepository.
 type fakeRoleGrantRepository struct {
 	grants []*entities.RoleGrant
+
+	getByIDErr                error
+	getActiveErr              error
+	existsErr                 error
+	listActiveByAccountErr    error
+	listActiveByAccountIDsErr error
+	listActiveByBranchErr     error
+	listByAccountErr          error
+	countActiveAdminsErr      error
+	createErr                 error
+	revokeErr                 error
+	listErr                   error
 }
 
 func newFakeRoleGrantRepository() *fakeRoleGrantRepository {
@@ -188,6 +234,14 @@ func newFakeRoleGrantRepository() *fakeRoleGrantRepository {
 }
 
 func (r *fakeRoleGrantRepository) GetByID(_ context.Context, id uuid.UUID) (*entities.RoleGrant, error) {
+	if r.getByIDErr != nil {
+		for _, grant := range r.grants {
+			if grant.ID == id {
+				return grant, r.getByIDErr
+			}
+		}
+		return &entities.RoleGrant{}, r.getByIDErr
+	}
 	for _, grant := range r.grants {
 		if grant.ID == id {
 			return grant, nil
@@ -197,6 +251,14 @@ func (r *fakeRoleGrantRepository) GetByID(_ context.Context, id uuid.UUID) (*ent
 }
 
 func (r *fakeRoleGrantRepository) GetActiveByAccountRoleBranch(_ context.Context, accountID uuid.UUID, role roleslug.RoleSlug, branchID *uuid.UUID) (*entities.RoleGrant, error) {
+	if r.getActiveErr != nil {
+		for _, grant := range r.grants {
+			if grant.AccountID == accountID && grant.RoleSlug == role && grant.IsActive() && sameBranch(grant.BranchID, branchID) {
+				return grant, r.getActiveErr
+			}
+		}
+		return &entities.RoleGrant{AccountID: accountID, RoleSlug: role, BranchID: branchID}, r.getActiveErr
+	}
 	for _, grant := range r.grants {
 		if grant.AccountID == accountID && grant.RoleSlug == role && grant.IsActive() && sameBranch(grant.BranchID, branchID) {
 			return grant, nil
@@ -206,6 +268,9 @@ func (r *fakeRoleGrantRepository) GetActiveByAccountRoleBranch(_ context.Context
 }
 
 func (r *fakeRoleGrantRepository) ListActiveByAccount(_ context.Context, accountID uuid.UUID) ([]*entities.RoleGrant, error) {
+	if r.listActiveByAccountErr != nil {
+		return nil, r.listActiveByAccountErr
+	}
 	grants := make([]*entities.RoleGrant, 0)
 	for _, grant := range r.grants {
 		if grant.AccountID == accountID && grant.IsActive() {
@@ -216,6 +281,9 @@ func (r *fakeRoleGrantRepository) ListActiveByAccount(_ context.Context, account
 }
 
 func (r *fakeRoleGrantRepository) ListActiveByAccountIDs(_ context.Context, accountIDs []uuid.UUID) ([]*entities.RoleGrant, error) {
+	if r.listActiveByAccountIDsErr != nil {
+		return nil, r.listActiveByAccountIDsErr
+	}
 	wanted := make(map[uuid.UUID]struct{}, len(accountIDs))
 	for _, accountID := range accountIDs {
 		wanted[accountID] = struct{}{}
@@ -230,6 +298,9 @@ func (r *fakeRoleGrantRepository) ListActiveByAccountIDs(_ context.Context, acco
 }
 
 func (r *fakeRoleGrantRepository) ListActiveByBranch(_ context.Context, branchID uuid.UUID) ([]*entities.RoleGrant, error) {
+	if r.listActiveByBranchErr != nil {
+		return nil, r.listActiveByBranchErr
+	}
 	grants := make([]*entities.RoleGrant, 0)
 	for _, grant := range r.grants {
 		if grant.IsActive() && sameBranch(grant.BranchID, &branchID) {
@@ -240,6 +311,9 @@ func (r *fakeRoleGrantRepository) ListActiveByBranch(_ context.Context, branchID
 }
 
 func (r *fakeRoleGrantRepository) ListByAccount(_ context.Context, accountID uuid.UUID) ([]*entities.RoleGrant, error) {
+	if r.listByAccountErr != nil {
+		return nil, r.listByAccountErr
+	}
 	grants := make([]*entities.RoleGrant, 0)
 	for _, grant := range r.grants {
 		if grant.AccountID == accountID {
@@ -250,11 +324,23 @@ func (r *fakeRoleGrantRepository) ListByAccount(_ context.Context, accountID uui
 }
 
 func (r *fakeRoleGrantRepository) ExistsActive(ctx context.Context, accountID uuid.UUID, role roleslug.RoleSlug, branchID *uuid.UUID) (bool, error) {
+	if r.existsErr != nil {
+		return false, r.existsErr
+	}
 	grant, err := r.GetActiveByAccountRoleBranch(ctx, accountID, role, branchID)
-	return err == nil && grant != nil, nil
+	if err != nil {
+		if errors.Is(err, errFakeNotFound) {
+			return false, nil
+		}
+		return false, err
+	}
+	return grant != nil, nil
 }
 
 func (r *fakeRoleGrantRepository) CountActiveAdmins(_ context.Context, excludeAccountID *uuid.UUID) (int64, error) {
+	if r.countActiveAdminsErr != nil {
+		return 0, r.countActiveAdminsErr
+	}
 	accounts := make(map[uuid.UUID]struct{})
 	for _, grant := range r.grants {
 		if grant.RoleSlug != roleslug.Admin || !grant.IsActive() {
@@ -269,6 +355,9 @@ func (r *fakeRoleGrantRepository) CountActiveAdmins(_ context.Context, excludeAc
 }
 
 func (r *fakeRoleGrantRepository) Create(_ context.Context, grant *entities.RoleGrant) error {
+	if r.createErr != nil {
+		return r.createErr
+	}
 	if grant.ID == uuid.Nil {
 		grant.ID = uuid.New()
 	}
@@ -282,6 +371,9 @@ func (r *fakeRoleGrantRepository) Create(_ context.Context, grant *entities.Role
 }
 
 func (r *fakeRoleGrantRepository) Revoke(_ context.Context, id uuid.UUID, revokedBy *uuid.UUID, revokedAt time.Time, reason *string) (bool, error) {
+	if r.revokeErr != nil {
+		return false, r.revokeErr
+	}
 	for _, grant := range r.grants {
 		if grant.ID == id && grant.IsActive() {
 			grant.RevokedAt = &revokedAt
@@ -294,6 +386,9 @@ func (r *fakeRoleGrantRepository) Revoke(_ context.Context, id uuid.UUID, revoke
 }
 
 func (r *fakeRoleGrantRepository) List(_ context.Context, filter domainrepositories.RoleGrantFilter, _ domainrepositories.AdminPageRequest) (*domainrepositories.AdminPageResult[*entities.RoleGrant], error) {
+	if r.listErr != nil {
+		return nil, r.listErr
+	}
 	items := make([]*entities.RoleGrant, 0, len(r.grants))
 	for _, grant := range r.grants {
 		if filter.AccountID != nil && grant.AccountID != *filter.AccountID {
@@ -327,6 +422,13 @@ type fakeRefreshSessionRepository struct {
 	uow            *fakeUnitOfWork
 	createdInTx    []bool
 	rotateOverride *bool
+
+	getByTokenErr   error
+	createErr       error
+	rotateErr       error
+	revokeErr       error
+	revokeFamilyErr error
+	revokeAllErr    error
 }
 
 func newFakeRefreshSessionRepository(uow ...*fakeUnitOfWork) *fakeRefreshSessionRepository {
@@ -350,6 +452,12 @@ func (r *fakeRefreshSessionRepository) GetByID(_ context.Context, id uuid.UUID) 
 
 func (r *fakeRefreshSessionRepository) GetByTokenDigest(_ context.Context, tokenDigest string) (*entities.RefreshSession, error) {
 	session, ok := r.byDigest[tokenDigest]
+	if r.getByTokenErr != nil {
+		if !ok {
+			session = &entities.RefreshSession{TokenDigest: tokenDigest}
+		}
+		return session, r.getByTokenErr
+	}
 	if !ok {
 		return nil, errFakeNotFound
 	}
@@ -365,6 +473,9 @@ func (r *fakeRefreshSessionRepository) GetActiveByTokenDigest(_ context.Context,
 }
 
 func (r *fakeRefreshSessionRepository) Create(_ context.Context, session *entities.RefreshSession) error {
+	if r.createErr != nil {
+		return r.createErr
+	}
 	if session.ID == uuid.Nil {
 		session.ID = uuid.New()
 	}
@@ -375,6 +486,9 @@ func (r *fakeRefreshSessionRepository) Create(_ context.Context, session *entiti
 }
 
 func (r *fakeRefreshSessionRepository) Rotate(_ context.Context, id uuid.UUID, rotatedAt time.Time) (bool, error) {
+	if r.rotateErr != nil {
+		return false, r.rotateErr
+	}
 	if r.rotateOverride != nil {
 		// A lost rotation means another request already rotated the row.
 		if !*r.rotateOverride {
@@ -393,6 +507,9 @@ func (r *fakeRefreshSessionRepository) Rotate(_ context.Context, id uuid.UUID, r
 }
 
 func (r *fakeRefreshSessionRepository) Revoke(_ context.Context, id uuid.UUID, revokedAt time.Time) error {
+	if r.revokeErr != nil {
+		return r.revokeErr
+	}
 	if session, ok := r.byID[id]; ok {
 		session.RevokedAt = &revokedAt
 	}
@@ -400,6 +517,9 @@ func (r *fakeRefreshSessionRepository) Revoke(_ context.Context, id uuid.UUID, r
 }
 
 func (r *fakeRefreshSessionRepository) RevokeFamily(_ context.Context, familyID uuid.UUID, revokedAt time.Time) (int64, error) {
+	if r.revokeFamilyErr != nil {
+		return 0, r.revokeFamilyErr
+	}
 	var changed int64
 	for _, session := range r.byID {
 		if session.FamilyID == familyID && session.IsActive(revokedAt) {
@@ -411,6 +531,9 @@ func (r *fakeRefreshSessionRepository) RevokeFamily(_ context.Context, familyID 
 }
 
 func (r *fakeRefreshSessionRepository) RevokeAllByAccount(_ context.Context, accountID uuid.UUID, revokedAt time.Time) (int64, error) {
+	if r.revokeAllErr != nil {
+		return 0, r.revokeAllErr
+	}
 	var changed int64
 	for _, session := range r.byID {
 		if session.AccountID == accountID && session.IsActive(revokedAt) {
@@ -458,6 +581,14 @@ func (s *fakePasswordResetStore) TakeToken(_ context.Context, token string) (uui
 // fakeAccountInviteRepository is an in-memory AccountInviteRepository.
 type fakeAccountInviteRepository struct {
 	byID map[uuid.UUID]*entities.AccountInvite
+
+	getByIDErr    error
+	getByTokenErr error
+	createErr     error
+	acceptErr     error
+	revokeErr     error
+	resendErr     error
+	listErr       error
 }
 
 func newFakeAccountInviteRepository() *fakeAccountInviteRepository {
@@ -466,6 +597,12 @@ func newFakeAccountInviteRepository() *fakeAccountInviteRepository {
 
 func (r *fakeAccountInviteRepository) GetByID(_ context.Context, id uuid.UUID) (*entities.AccountInvite, error) {
 	invite, ok := r.byID[id]
+	if r.getByIDErr != nil {
+		if !ok {
+			invite = &entities.AccountInvite{}
+		}
+		return invite, r.getByIDErr
+	}
 	if !ok {
 		return nil, errFakeNotFound
 	}
@@ -475,13 +612,22 @@ func (r *fakeAccountInviteRepository) GetByID(_ context.Context, id uuid.UUID) (
 func (r *fakeAccountInviteRepository) GetByTokenDigest(_ context.Context, digest string) (*entities.AccountInvite, error) {
 	for _, invite := range r.byID {
 		if invite.TokenDigest == digest {
+			if r.getByTokenErr != nil {
+				return invite, r.getByTokenErr
+			}
 			return invite, nil
 		}
+	}
+	if r.getByTokenErr != nil {
+		return &entities.AccountInvite{TokenDigest: digest}, r.getByTokenErr
 	}
 	return nil, errFakeNotFound
 }
 
 func (r *fakeAccountInviteRepository) Create(_ context.Context, invite *entities.AccountInvite) error {
+	if r.createErr != nil {
+		return r.createErr
+	}
 	if invite.ID == uuid.Nil {
 		invite.ID = uuid.New()
 	}
@@ -490,6 +636,9 @@ func (r *fakeAccountInviteRepository) Create(_ context.Context, invite *entities
 }
 
 func (r *fakeAccountInviteRepository) Accept(_ context.Context, id uuid.UUID, acceptedBy uuid.UUID, acceptedAt time.Time) (bool, error) {
+	if r.acceptErr != nil {
+		return false, r.acceptErr
+	}
 	invite, ok := r.byID[id]
 	if !ok || invite.Status != constants.InviteStatusPending || !invite.ExpiresAt.After(acceptedAt) {
 		return false, nil
@@ -501,6 +650,9 @@ func (r *fakeAccountInviteRepository) Accept(_ context.Context, id uuid.UUID, ac
 }
 
 func (r *fakeAccountInviteRepository) Revoke(_ context.Context, id uuid.UUID, revokedAt time.Time) (bool, error) {
+	if r.revokeErr != nil {
+		return false, r.revokeErr
+	}
 	invite, ok := r.byID[id]
 	if !ok || invite.Status != constants.InviteStatusPending {
 		return false, nil
@@ -511,6 +663,9 @@ func (r *fakeAccountInviteRepository) Revoke(_ context.Context, id uuid.UUID, re
 }
 
 func (r *fakeAccountInviteRepository) Resend(_ context.Context, id uuid.UUID, now, expiresAt time.Time) (bool, error) {
+	if r.resendErr != nil {
+		return false, r.resendErr
+	}
 	invite, ok := r.byID[id]
 	if !ok || invite.Status != constants.InviteStatusPending || !invite.ExpiresAt.After(now) {
 		return false, nil
@@ -520,6 +675,9 @@ func (r *fakeAccountInviteRepository) Resend(_ context.Context, id uuid.UUID, no
 }
 
 func (r *fakeAccountInviteRepository) List(_ context.Context, filter domainrepositories.AccountInviteFilter, _ domainrepositories.AdminPageRequest) (*domainrepositories.AdminPageResult[*entities.AccountInvite], error) {
+	if r.listErr != nil {
+		return nil, r.listErr
+	}
 	items := make([]*entities.AccountInvite, 0)
 	for _, invite := range r.byID {
 		if filter.BranchID != nil && invite.BranchID != *filter.BranchID {
@@ -538,7 +696,10 @@ func (r *fakeAccountInviteRepository) List(_ context.Context, filter domainrepos
 
 // fakeInviteTokenStore is an in-memory AccountInviteTokenStore.
 type fakeInviteTokenStore struct {
-	tokens map[uuid.UUID]string
+	tokens    map[uuid.UUID]string
+	saveErr   error
+	getErr    error
+	deleteErr error
 }
 
 func newFakeInviteTokenStore() *fakeInviteTokenStore {
@@ -546,11 +707,17 @@ func newFakeInviteTokenStore() *fakeInviteTokenStore {
 }
 
 func (s *fakeInviteTokenStore) Save(_ context.Context, inviteID uuid.UUID, token string, _ time.Duration) error {
+	if s.saveErr != nil {
+		return s.saveErr
+	}
 	s.tokens[inviteID] = token
 	return nil
 }
 
 func (s *fakeInviteTokenStore) Get(_ context.Context, inviteID uuid.UUID) (string, error) {
+	if s.getErr != nil {
+		return "", s.getErr
+	}
 	token, ok := s.tokens[inviteID]
 	if !ok {
 		return "", ports.ErrInviteTokenNotFound
@@ -559,14 +726,19 @@ func (s *fakeInviteTokenStore) Get(_ context.Context, inviteID uuid.UUID) (strin
 }
 
 func (s *fakeInviteTokenStore) Delete(_ context.Context, inviteID uuid.UUID) error {
+	if s.deleteErr != nil {
+		return s.deleteErr
+	}
 	delete(s.tokens, inviteID)
 	return nil
 }
 
 // fakeCooldownStore is an in-memory CooldownStore.
 type fakeCooldownStore struct {
-	clock *testClock
-	until map[string]time.Time
+	clock         *testClock
+	until         map[string]time.Time
+	inCooldownErr error
+	startErr      error
 }
 
 func newFakeCooldownStore(clock *testClock) *fakeCooldownStore {
@@ -574,11 +746,17 @@ func newFakeCooldownStore(clock *testClock) *fakeCooldownStore {
 }
 
 func (s *fakeCooldownStore) InCooldown(_ context.Context, key string) (bool, error) {
+	if s.inCooldownErr != nil {
+		return false, s.inCooldownErr
+	}
 	until, ok := s.until[key]
 	return ok && s.clock.Now().Before(until), nil
 }
 
 func (s *fakeCooldownStore) Start(_ context.Context, key string, ttl time.Duration) error {
+	if s.startErr != nil {
+		return s.startErr
+	}
 	s.until[key] = s.clock.Now().Add(ttl)
 	return nil
 }
@@ -587,6 +765,11 @@ func (s *fakeCooldownStore) Start(_ context.Context, key string, ttl time.Durati
 type fakeChildRepository struct {
 	byID  map[uuid.UUID]*entities.ChildProfile
 	links *fakeGuardianLinkRepository
+
+	getByIDErr error
+	createErr  error
+	updateErr  error
+	listErr    error
 }
 
 func newFakeChildRepository() *fakeChildRepository {
@@ -595,6 +778,12 @@ func newFakeChildRepository() *fakeChildRepository {
 
 func (r *fakeChildRepository) GetByID(_ context.Context, id uuid.UUID) (*entities.ChildProfile, error) {
 	child, ok := r.byID[id]
+	if r.getByIDErr != nil {
+		if !ok {
+			child = &entities.ChildProfile{}
+		}
+		return child, r.getByIDErr
+	}
 	if !ok {
 		return nil, errFakeNotFound
 	}
@@ -602,6 +791,9 @@ func (r *fakeChildRepository) GetByID(_ context.Context, id uuid.UUID) (*entitie
 }
 
 func (r *fakeChildRepository) Create(_ context.Context, child *entities.ChildProfile) error {
+	if r.createErr != nil {
+		return r.createErr
+	}
 	if child.ID == uuid.Nil {
 		child.ID = uuid.New()
 	}
@@ -610,6 +802,9 @@ func (r *fakeChildRepository) Create(_ context.Context, child *entities.ChildPro
 }
 
 func (r *fakeChildRepository) UpdateDetails(_ context.Context, id uuid.UUID, nickname string, dateOfBirth time.Time, gender constants.Gender) error {
+	if r.updateErr != nil {
+		return r.updateErr
+	}
 	child, ok := r.byID[id]
 	if !ok {
 		return errFakeNotFound
@@ -621,6 +816,9 @@ func (r *fakeChildRepository) UpdateDetails(_ context.Context, id uuid.UUID, nic
 }
 
 func (r *fakeChildRepository) ListByGuardian(_ context.Context, guardianID uuid.UUID, _ domainrepositories.CursorPageRequest) (*domainrepositories.CursorPageResult[*entities.ChildProfile], error) {
+	if r.listErr != nil {
+		return nil, r.listErr
+	}
 	items := make([]*entities.ChildProfile, 0)
 	seen := make(map[uuid.UUID]struct{})
 	if r.links != nil {
@@ -643,6 +841,13 @@ func (r *fakeChildRepository) ListByGuardian(_ context.Context, guardianID uuid.
 // fakeGuardianLinkRepository is an in-memory GuardianLinkRepository.
 type fakeGuardianLinkRepository struct {
 	links []*entities.GuardianLink
+
+	getByIDErr     error
+	existsErr      error
+	listByChildErr error
+	listActiveErr  error
+	createErr      error
+	revokeErr      error
 }
 
 func newFakeGuardianLinkRepository() *fakeGuardianLinkRepository {
@@ -652,8 +857,14 @@ func newFakeGuardianLinkRepository() *fakeGuardianLinkRepository {
 func (r *fakeGuardianLinkRepository) GetByID(_ context.Context, id uuid.UUID) (*entities.GuardianLink, error) {
 	for _, link := range r.links {
 		if link.ID == id {
+			if r.getByIDErr != nil {
+				return link, r.getByIDErr
+			}
 			return link, nil
 		}
+	}
+	if r.getByIDErr != nil {
+		return &entities.GuardianLink{}, r.getByIDErr
 	}
 	return nil, errFakeNotFound
 }
@@ -668,6 +879,9 @@ func (r *fakeGuardianLinkRepository) GetActiveByGuardianAndChild(_ context.Conte
 }
 
 func (r *fakeGuardianLinkRepository) ExistsActive(_ context.Context, guardianID, childID uuid.UUID) (bool, error) {
+	if r.existsErr != nil {
+		return false, r.existsErr
+	}
 	for _, link := range r.links {
 		if link.GuardianID == guardianID && link.ChildID == childID && link.IsActive() {
 			return true, nil
@@ -677,6 +891,9 @@ func (r *fakeGuardianLinkRepository) ExistsActive(_ context.Context, guardianID,
 }
 
 func (r *fakeGuardianLinkRepository) ListByChild(_ context.Context, childID uuid.UUID) ([]*entities.GuardianLink, error) {
+	if r.listByChildErr != nil {
+		return nil, r.listByChildErr
+	}
 	items := make([]*entities.GuardianLink, 0)
 	for _, link := range r.links {
 		if link.ChildID == childID {
@@ -687,6 +904,9 @@ func (r *fakeGuardianLinkRepository) ListByChild(_ context.Context, childID uuid
 }
 
 func (r *fakeGuardianLinkRepository) ListActiveByChild(_ context.Context, childID uuid.UUID) ([]*entities.GuardianLink, error) {
+	if r.listActiveErr != nil {
+		return nil, r.listActiveErr
+	}
 	items := make([]*entities.GuardianLink, 0)
 	for _, link := range r.links {
 		if link.ChildID == childID && link.IsActive() {
@@ -697,6 +917,9 @@ func (r *fakeGuardianLinkRepository) ListActiveByChild(_ context.Context, childI
 }
 
 func (r *fakeGuardianLinkRepository) Create(_ context.Context, link *entities.GuardianLink) error {
+	if r.createErr != nil {
+		return r.createErr
+	}
 	if link.ID == uuid.Nil {
 		link.ID = uuid.New()
 	}
@@ -710,6 +933,9 @@ func (r *fakeGuardianLinkRepository) Create(_ context.Context, link *entities.Gu
 }
 
 func (r *fakeGuardianLinkRepository) Revoke(_ context.Context, id uuid.UUID, revokedAt time.Time) (bool, error) {
+	if r.revokeErr != nil {
+		return false, r.revokeErr
+	}
 	for _, link := range r.links {
 		if link.ID == id && link.IsActive() {
 			link.RevokedAt = &revokedAt
@@ -724,6 +950,11 @@ type fakeGuardianInviteStore struct {
 	clock     *testClock
 	codes     map[string]ports.GuardianInviteData
 	cooldowns map[uuid.UUID]time.Time
+
+	saveErr       error
+	takeErr       error
+	inCooldownErr error
+	startErr      error
 }
 
 func newFakeGuardianInviteStore(clock *testClock) *fakeGuardianInviteStore {
@@ -735,11 +966,17 @@ func newFakeGuardianInviteStore(clock *testClock) *fakeGuardianInviteStore {
 }
 
 func (s *fakeGuardianInviteStore) Save(_ context.Context, code string, data ports.GuardianInviteData, _ time.Duration) error {
+	if s.saveErr != nil {
+		return s.saveErr
+	}
 	s.codes[code] = data
 	return nil
 }
 
 func (s *fakeGuardianInviteStore) Take(_ context.Context, code string) (*ports.GuardianInviteData, error) {
+	if s.takeErr != nil {
+		return nil, s.takeErr
+	}
 	data, ok := s.codes[code]
 	if !ok {
 		return nil, ports.ErrGuardianInviteNotFound
@@ -749,11 +986,17 @@ func (s *fakeGuardianInviteStore) Take(_ context.Context, code string) (*ports.G
 }
 
 func (s *fakeGuardianInviteStore) InCooldown(_ context.Context, childID uuid.UUID) (bool, error) {
+	if s.inCooldownErr != nil {
+		return false, s.inCooldownErr
+	}
 	until, ok := s.cooldowns[childID]
 	return ok && s.clock.Now().Before(until), nil
 }
 
 func (s *fakeGuardianInviteStore) StartCooldown(_ context.Context, childID uuid.UUID, ttl time.Duration) error {
+	if s.startErr != nil {
+		return s.startErr
+	}
 	s.cooldowns[childID] = s.clock.Now().Add(ttl)
 	return nil
 }
@@ -764,6 +1007,13 @@ func (s *fakeGuardianInviteStore) StartCooldown(_ context.Context, childID uuid.
 type fakeBranchRepository struct {
 	byID   map[uuid.UUID]*entities.Branch
 	byCode map[string]*entities.Branch
+
+	getByIDErr   error
+	getByCodeErr error
+	createErr    error
+	updateErr    error
+	statusErr    error
+	listErr      error
 }
 
 func newFakeBranchRepository() *fakeBranchRepository {
@@ -783,6 +1033,12 @@ func (r *fakeBranchRepository) put(branch *entities.Branch) {
 
 func (r *fakeBranchRepository) GetByID(_ context.Context, id uuid.UUID) (*entities.Branch, error) {
 	branch, ok := r.byID[id]
+	if r.getByIDErr != nil {
+		if !ok {
+			branch = &entities.Branch{}
+		}
+		return branch, r.getByIDErr
+	}
 	if !ok {
 		return nil, errFakeNotFound
 	}
@@ -791,6 +1047,12 @@ func (r *fakeBranchRepository) GetByID(_ context.Context, id uuid.UUID) (*entiti
 
 func (r *fakeBranchRepository) GetByCode(_ context.Context, code string) (*entities.Branch, error) {
 	branch, ok := r.byCode[code]
+	if r.getByCodeErr != nil {
+		if !ok {
+			branch = &entities.Branch{Code: code}
+		}
+		return branch, r.getByCodeErr
+	}
 	if !ok {
 		return nil, errFakeNotFound
 	}
@@ -798,6 +1060,9 @@ func (r *fakeBranchRepository) GetByCode(_ context.Context, code string) (*entit
 }
 
 func (r *fakeBranchRepository) Create(_ context.Context, branch *entities.Branch) error {
+	if r.createErr != nil {
+		return r.createErr
+	}
 	if branch.ID == uuid.Nil {
 		branch.ID = uuid.New()
 	}
@@ -809,6 +1074,9 @@ func (r *fakeBranchRepository) Create(_ context.Context, branch *entities.Branch
 }
 
 func (r *fakeBranchRepository) UpdateDetails(_ context.Context, id uuid.UUID, name string, address, phone *string) error {
+	if r.updateErr != nil {
+		return r.updateErr
+	}
 	branch, ok := r.byID[id]
 	if !ok {
 		return errFakeNotFound
@@ -820,6 +1088,9 @@ func (r *fakeBranchRepository) UpdateDetails(_ context.Context, id uuid.UUID, na
 }
 
 func (r *fakeBranchRepository) SetStatus(_ context.Context, id uuid.UUID, status constants.BranchStatus, disabledAt *time.Time) error {
+	if r.statusErr != nil {
+		return r.statusErr
+	}
 	branch, ok := r.byID[id]
 	if !ok {
 		return errFakeNotFound
@@ -830,6 +1101,9 @@ func (r *fakeBranchRepository) SetStatus(_ context.Context, id uuid.UUID, status
 }
 
 func (r *fakeBranchRepository) List(_ context.Context, filter domainrepositories.BranchFilter, _ domainrepositories.CursorPageRequest) (*domainrepositories.CursorPageResult[*entities.Branch], error) {
+	if r.listErr != nil {
+		return nil, r.listErr
+	}
 	items := make([]*entities.Branch, 0, len(r.byID))
 	for _, branch := range r.byID {
 		if filter.Status != nil && branch.Status != *filter.Status {
@@ -844,6 +1118,11 @@ func (r *fakeBranchRepository) List(_ context.Context, filter domainrepositories
 type fakeAccountIdentityRepository struct {
 	byID       map[uuid.UUID]*entities.AccountIdentity
 	byProvider map[string]*entities.AccountIdentity
+
+	listErr         error
+	getByAccountErr error
+	createErr       error
+	deleteErr       error
 }
 
 func newFakeAccountIdentityRepository() *fakeAccountIdentityRepository {
@@ -874,6 +1153,14 @@ func (r *fakeAccountIdentityRepository) GetByProviderUserID(_ context.Context, p
 }
 
 func (r *fakeAccountIdentityRepository) GetByAccountAndProvider(_ context.Context, accountID uuid.UUID, provider constants.IdentityProvider) (*entities.AccountIdentity, error) {
+	if r.getByAccountErr != nil {
+		for _, identity := range r.byID {
+			if identity.AccountID == accountID && identity.Provider == provider {
+				return identity, r.getByAccountErr
+			}
+		}
+		return &entities.AccountIdentity{AccountID: accountID, Provider: provider}, r.getByAccountErr
+	}
 	for _, identity := range r.byID {
 		if identity.AccountID == accountID && identity.Provider == provider {
 			return identity, nil
@@ -883,6 +1170,9 @@ func (r *fakeAccountIdentityRepository) GetByAccountAndProvider(_ context.Contex
 }
 
 func (r *fakeAccountIdentityRepository) ListByAccount(_ context.Context, accountID uuid.UUID) ([]*entities.AccountIdentity, error) {
+	if r.listErr != nil {
+		return nil, r.listErr
+	}
 	identities := make([]*entities.AccountIdentity, 0)
 	for _, identity := range r.byID {
 		if identity.AccountID == accountID {
@@ -893,6 +1183,9 @@ func (r *fakeAccountIdentityRepository) ListByAccount(_ context.Context, account
 }
 
 func (r *fakeAccountIdentityRepository) Create(_ context.Context, identity *entities.AccountIdentity) error {
+	if r.createErr != nil {
+		return r.createErr
+	}
 	if identity.ID == uuid.Nil {
 		identity.ID = uuid.New()
 	}
@@ -906,6 +1199,9 @@ func (r *fakeAccountIdentityRepository) Create(_ context.Context, identity *enti
 }
 
 func (r *fakeAccountIdentityRepository) Delete(_ context.Context, id uuid.UUID) error {
+	if r.deleteErr != nil {
+		return r.deleteErr
+	}
 	identity, ok := r.byID[id]
 	if !ok {
 		return errFakeNotFound
@@ -929,9 +1225,11 @@ func (r *fakeAccountIdentityRepository) DeleteByAccountAndProvider(_ context.Con
 
 // fakeRegistrationStore is an in-memory RegistrationStore.
 type fakeRegistrationStore struct {
-	byID    map[uuid.UUID]ports.RegistrationData
-	byEmail map[string]uuid.UUID
-	saveErr error
+	byID      map[uuid.UUID]ports.RegistrationData
+	byEmail   map[string]uuid.UUID
+	saveErr   error
+	getErr    error
+	deleteErr error
 }
 
 func newFakeRegistrationStore() *fakeRegistrationStore {
@@ -952,6 +1250,9 @@ func (s *fakeRegistrationStore) Save(_ context.Context, data ports.RegistrationD
 }
 
 func (s *fakeRegistrationStore) GetByID(_ context.Context, registrationID uuid.UUID) (*ports.RegistrationData, error) {
+	if s.getErr != nil {
+		return nil, s.getErr
+	}
 	data, ok := s.byID[registrationID]
 	if !ok {
 		return nil, ports.ErrRegistrationNotFound
@@ -961,6 +1262,9 @@ func (s *fakeRegistrationStore) GetByID(_ context.Context, registrationID uuid.U
 }
 
 func (s *fakeRegistrationStore) GetByEmail(_ context.Context, email string) (*ports.RegistrationData, error) {
+	if s.getErr != nil {
+		return nil, s.getErr
+	}
 	registrationID, ok := s.byEmail[strings.ToLower(strings.TrimSpace(email))]
 	if !ok {
 		return nil, ports.ErrRegistrationNotFound
@@ -974,6 +1278,9 @@ func (s *fakeRegistrationStore) GetByEmail(_ context.Context, email string) (*po
 }
 
 func (s *fakeRegistrationStore) Delete(_ context.Context, registrationID uuid.UUID) error {
+	if s.deleteErr != nil {
+		return s.deleteErr
+	}
 	data, ok := s.byID[registrationID]
 	if !ok {
 		return nil
@@ -994,7 +1301,13 @@ type fakeOTPStore struct {
 	codes       map[string]string
 	attempts    map[string]int
 	cooldowns   map[string]time.Time
-	issueErr    error
+
+	issueErr         error
+	getErr           error
+	clearErr         error
+	recordFailureErr error
+	inCooldownErr    error
+	startCooldownErr error
 }
 
 func newFakeOTPStore(clock *testClock, policy ports.OTPPolicy) *fakeOTPStore {
@@ -1030,6 +1343,9 @@ func (s *fakeOTPStore) Issue(_ context.Context, purpose ports.OTPPurpose, subjec
 }
 
 func (s *fakeOTPStore) GetCode(_ context.Context, purpose ports.OTPPurpose, subjectID uuid.UUID) (string, error) {
+	if s.getErr != nil {
+		return "", s.getErr
+	}
 	code, ok := s.codes[otpKey(purpose, subjectID)]
 	if !ok {
 		return "", ports.ErrOTPNotFound
@@ -1038,6 +1354,9 @@ func (s *fakeOTPStore) GetCode(_ context.Context, purpose ports.OTPPurpose, subj
 }
 
 func (s *fakeOTPStore) Clear(_ context.Context, purpose ports.OTPPurpose, subjectID uuid.UUID) error {
+	if s.clearErr != nil {
+		return s.clearErr
+	}
 	key := otpKey(purpose, subjectID)
 	delete(s.codes, key)
 	delete(s.attempts, key)
@@ -1046,6 +1365,9 @@ func (s *fakeOTPStore) Clear(_ context.Context, purpose ports.OTPPurpose, subjec
 }
 
 func (s *fakeOTPStore) RecordFailure(_ context.Context, purpose ports.OTPPurpose, subjectID uuid.UUID) (int, error) {
+	if s.recordFailureErr != nil {
+		return 0, s.recordFailureErr
+	}
 	key := otpKey(purpose, subjectID)
 	s.attempts[key]++
 	if s.attempts[key] >= s.maxAttempts {
@@ -1059,11 +1381,17 @@ func (s *fakeOTPStore) Attempts(_ context.Context, purpose ports.OTPPurpose, sub
 }
 
 func (s *fakeOTPStore) StartCooldown(_ context.Context, purpose ports.OTPPurpose, subjectID uuid.UUID) error {
+	if s.startCooldownErr != nil {
+		return s.startCooldownErr
+	}
 	s.cooldowns[otpKey(purpose, subjectID)] = s.clock.Now().Add(s.cooldown)
 	return nil
 }
 
 func (s *fakeOTPStore) InCooldown(_ context.Context, purpose ports.OTPPurpose, subjectID uuid.UUID) (bool, error) {
+	if s.inCooldownErr != nil {
+		return false, s.inCooldownErr
+	}
 	deadline, ok := s.cooldowns[otpKey(purpose, subjectID)]
 	return ok && s.clock.Now().Before(deadline), nil
 }
@@ -1128,11 +1456,16 @@ func (r *fakeOutboxRepository) SendNotification(_ context.Context) error { retur
 
 // fakePasswordHasher keeps tests fast. The marker makes it obvious that the
 // stored value is not the plain password.
-type fakePasswordHasher struct{}
+type fakePasswordHasher struct {
+	err error
+}
 
 const fakePasswordPrefix = "fake-argon2id:"
 
-func (fakePasswordHasher) Hash(password string) (string, error) {
+func (h fakePasswordHasher) Hash(password string) (string, error) {
+	if h.err != nil {
+		return "", h.err
+	}
 	if password == "" {
 		return "", errors.New("fake: empty password")
 	}
