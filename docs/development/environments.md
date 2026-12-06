@@ -30,7 +30,7 @@ Canonical cho: phân loại config/env/secret, bảng môi trường, provider v
 - Không hardcode host, port, URL, credential trong code.
 - Không rẽ nhánh business logic theo môi trường; dùng config hoặc feature flag.
 - Không `os.Getenv` trong `domain`/`application`/`presentation`; đi qua `shared/config`, validation fail fast khi khởi động.
-- CORS xử lý ở Go middleware; `*` chỉ hợp lệ ngoài production.
+- CORS xử lý duy nhất ở OpenResty gateway; service Go không set CORS. `*` chỉ hợp lệ ngoài production.
 
 Thêm hoặc đổi một setting:
 

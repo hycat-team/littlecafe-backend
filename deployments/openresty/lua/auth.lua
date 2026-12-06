@@ -213,7 +213,7 @@ local function cors_headers()
             ngx.header["Access-Control-Allow-Credentials"] = "true"
             ngx.header["Vary"] = "Origin"
             ngx.header["Access-Control-Expose-Headers"] =
-                "WWW-Authenticate, X-Trace-ID, RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset, Retry-After, Content-Language"
+                "Content-Language, X-Trace-ID, WWW-Authenticate, RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset, Retry-After, Deprecation, Sunset, Location"
             return
         end
     end
@@ -250,7 +250,9 @@ function _M.access()
     if ngx.req.get_method() == "OPTIONS" then
         ngx.status = ngx.HTTP_NO_CONTENT
         ngx.header["Access-Control-Allow-Methods"] = "GET,POST,PATCH,PUT,DELETE,OPTIONS"
-        ngx.header["Access-Control-Allow-Headers"] = "Authorization,Content-Type,Idempotency-Key,Accept-Language"
+        ngx.header["Access-Control-Allow-Headers"] =
+            "Authorization,Content-Type,Accept,Accept-Language,Idempotency-Key,X-Trace-ID,Last-Event-ID"
+        ngx.header["Access-Control-Max-Age"] = "600"
         return ngx.exit(ngx.HTTP_NO_CONTENT)
     end
 
