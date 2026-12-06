@@ -167,7 +167,7 @@ và đối soát được order với payment/refund reference.
 - [x] T044 Create `specs/mavil-001-drink-ordering/deferred.md` from `.specify/templates/deferred-template.md` for voucher/promotion, partial refund after prep, and external menu/payment/assignment dependencies; include unblock conditions
 - [x] T045 Run the `quickstart.md` validation scenarios that are possible with contract stubs; record which E2E paths remain blocked by external features
 - [x] T046 Run `make check` once at close-out (not inside a task/phase loop); report any non-applicable check explicitly
-- [ ] T047 Ask the developer whether to close the spec; update `meta.json.status` to `closed` only with approval, other leave `open`
+- [x] T047 Ask the developer whether to close the spec; update `meta.json.status` to `closed` only with approval, other leave `open` — developer chose to keep `open` until after merge
 
 ---
 
