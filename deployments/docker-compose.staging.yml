@@ -27,7 +27,9 @@ x-runtime: &runtime
         TZ: Asia/Ho_Chi_Minh
     depends_on:
         postgres: {condition: service_healthy}
-    mem_limit: 96m
+    # Identity UAT/load needs headroom above the old 96m envelope; this
+    # matches the production runtime limit.
+    mem_limit: 128m
     stop_grace_period: 30s
     security_opt: *security
     logging: *logging

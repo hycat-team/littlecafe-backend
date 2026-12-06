@@ -282,17 +282,28 @@ Expected:
 - Unit + env-gated integration + race pass.
 - `team-check` OK.
 - No PII/credential in logs/audit/events.
-- UAT-001/UAT-007 evidence captured; UAT-010 identity audit partial.
+- UAT-001/UAT-007 evidence captured; UAT-010 account audit validated in staging.
 
 ## 13. Performance validation (SC-008)
 
-Use staging with a clean dataset:
+Use staging with a clean dataset. Run the generator on the VPS against `127.0.0.1:8443` (host network) so the measurement is server-side; a local Internet run adds network latency and is not the target measurement.
 
-- Warm up login/profile/child/role endpoints.
-- Run a load profile for at least 100 concurrent virtual users.
-- Record p95 latency, error rate and throughput.
-- Target: p95 ≤ 300 ms; no timeout at 100 concurrent.
+Procedure:
+
+- Warm up 10 VUs for 20s on the profile/children/branches endpoints.
+- Run 100 constant VUs for 3 minutes with 6–8s think time; keep the aggregate request rate under the gateway `limit_req` of 20 r/s.
+- Add a small realistic login share: 0.1 request/s (not 1/s; Argon2id uses 64 MB per hash and is not a steady-state read workload).
+- Record p95, error rate and throughput; target p95 ≤ 300 ms and <1% errors.
+- Do not use a 1s think time against the default 20 r/s gateway limit; that measures the rate limiter (503s), not Identity latency.
 - If load tooling/environment is unavailable, record `BLOCKED` with owner and unblock condition in `tasks.md`; do not claim pass.
+
+Executed 2026-12-06 on staging:
+
+- k6 `grafana/k6@sha256:3d8e5c7f1d53ec59408c2ffbd9943602a0985ffcbd4a2430ec00f3ffca89796e`, host network, `staging-api.littlecafe.kids` mapped to `127.0.0.1`.
+- 100 VUs / 3m, 2,785 requests, 13.30 req/s, 0% failures, 0 Commerce restarts.
+- p95 18.42 ms overall; p95 15.93 ms for reads; max read 112.11 ms.
+- Staging runtime services are at 128m (Commerce, Experience, Platform, AI); the earlier 96m limit restarted Commerce under UAT load and was raised to match production.
+- One-off setup login took 5.04 s on cold start; it is outside the 100-VU p95. Revisit Argon2/memory headroom if login tail latency becomes a concern.
 
 ## 14. Retention/backup verification (SC-012)
 
@@ -310,15 +321,17 @@ Verify and record:
 - If Platform consumer is down, outbox retries; user can resend after cooldown.
 - Google real exchange requires valid OAuth client and redirect URI allowlist; otherwise use unit/integration tests with a fake provider.
 
-## 16. Close-out evidence (2026-12-05)
+## 16. Close-out evidence (2026-12-05, staging updated 2026-12-06)
 
 - Local disposable PostgreSQL (`TEST_DATABASE_DSN` set): `make check` passed; business coverage 80.3%.
 - Scoped phase gates: `gofmt`, `go vet`, `go test -race -count=3`, `make team-check` passed for Commerce and Platform phases.
 - Contract/codegen: `make check` includes `generate-check` and `contract-lint`; both passed.
 - PII redaction: identity audit-detail test and Platform notification-row test passed.
 - Local targeted E2E rerun (2026-12-05): audit persistence, PII-free logs, PKCE exchange, per-service mTLS contact authorization, shared inbox dedupe, VI/EN emails (registration, reset, unlink, invite) and audit retention all passed. 4 emails sent; total 34/50 events.
-- T122 staging quickstart: **BLOCKED** - no staging credentials/access on this machine. Owner: duck. Unblock: provide staging access and run sections 5-12 with `EMAIL_ENABLED=false` and `true`.
-- T123 SC-008 load test: **BLOCKED** — requires staging and load tooling. Owner: duck. Unblock: staging endpoint + k6/Locust profile for 100 concurrent users; target p95 <= 300 ms.
+- T122 staging quickstart: **PASS (2026-12-06)** — 205/205 checks passed on `staging-api.littlecafe.kids:8443`; account/branch/child/link/invite/session/reset/Google-unlink flows, four notification templates, VI/EN locales, audit actions and PII-free outbox/audit/log checks all passed. Real Brevo delivery to the dedicated UAT mailbox was confirmed.
+- T122 staging fixes: rotated the stale mTLS set from the legacy `service-client` to per-service `platform-client`/`commerce-client` certs using `deployments/scripts/rotate-mtls-certs.sh`; reloaded nginx after recreating Commerce; raised the staging runtime `mem_limit` from 96m to 128m (Commerce, Experience, Platform, AI) in `deployments/docker-compose.staging.yml`.
+- T123 SC-008 load test: **PASS (2026-12-06)** — 100 VUs / 3m, 13.30 req/s, 0% failures, p95 18.42 ms overall and 15.93 ms for reads, 0 Commerce restarts; profile respects the gateway 20 r/s with 6–8s think time.
+- Seed-admin hardening (2026-12-06): `identity.admin.seed` audit row in the same transaction; success log no longer includes email; `main_test.go` covers create/idempotent/existing-account/audit-failure/hasher-failure.
 - T125 retention: policy is audit 2 years, financial 5 years, backup 30 days. `AuditRetentionWorker` (D-08) is implemented and wired in Commerce; it deletes audit rows older than 24 months in bounded batches. Financial 5-year deletion remains Wallet/Order ownership and backup 30-day remains the operations runbook.
-- UAT-001/UAT-007 identity paths are covered by feature tests; UAT-010 account audit is partial until staging validation.
-- No production/staging data was used.
+- UAT-001/UAT-007 identity paths are covered by feature tests; UAT-010 account audit was validated in staging on 2026-12-06.
+- No production data was used; staging used dedicated UAT accounts and a dedicated mailbox.

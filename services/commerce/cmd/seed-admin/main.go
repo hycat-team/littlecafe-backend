@@ -1,6 +1,7 @@
 // Command seed-admin creates the first active Admin outside the public API.
 // Credentials come only from SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD; the
-// command is idempotent because any existing active Admin stops it.
+// command records an identity.admin.seed audit row in the same transaction and
+// is idempotent because any existing active Admin stops it.
 package main
 
 import (
@@ -17,11 +18,15 @@ import (
 	identityrepositories "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/domain/repositories"
 	identitypersistence "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/infrastructure/persistence"
 	identitysecurity "github.com/hycat-team/littlecafe-backend/services/commerce/internal/modules/identity/infrastructure/security"
+	appaudit "github.com/hycat-team/littlecafe-backend/shared/application/audit"
 	"github.com/hycat-team/littlecafe-backend/shared/domain/constants/roleslug"
 	sharedrepos "github.com/hycat-team/littlecafe-backend/shared/domain/repositories"
+	infraaudit "github.com/hycat-team/littlecafe-backend/shared/infrastructure/audit"
 	shareddb "github.com/hycat-team/littlecafe-backend/shared/infrastructure/db"
 	"github.com/hycat-team/littlecafe-backend/shared/pkg/logger"
 )
+
+const auditActionAdminSeeded = "identity.admin.seed"
 
 func main() {
 	cfg := commerceconfig.Load()
@@ -53,12 +58,13 @@ func run(ctx context.Context, cfg *commerceconfig.Config, log logger.Interface) 
 		RoleGrants: identitypersistence.NewRoleGrantRepository(gdb),
 		UnitOfWork: shareddb.NewGormUnitOfWork(gdb),
 		Hasher:     identitysecurity.NewPasswordHasher(),
+		Audit:      infraaudit.NewDBRecorder(gdb),
 	}, email, password, displayName)
 	if err != nil {
 		return err
 	}
 	if seeded {
-		log.Info("initial admin seeded", zap.String("email", email))
+		log.Info("initial admin seeded")
 	} else {
 		log.Info("an active admin already exists; nothing to do")
 	}
@@ -72,11 +78,15 @@ type seedDeps struct {
 	Hasher     interface {
 		Hash(password string) (string, error)
 	}
+	Audit appaudit.Recorder
 }
 
 // seedAdmin creates the account and ADMIN grant only when no active Admin
 // exists. It never overwrites an existing local password.
 func seedAdmin(ctx context.Context, deps seedDeps, email, password, displayName string) (bool, error) {
+	if deps.Audit == nil {
+		return false, errors.New("audit recorder is required")
+	}
 	activeAdmins, err := deps.RoleGrants.CountActiveAdmins(ctx, nil)
 	if err != nil {
 		return false, fmt.Errorf("count active admins: %w", err)
@@ -126,7 +136,15 @@ func seedAdmin(ctx context.Context, deps seedDeps, email, password, displayName 
 				return updateErr
 			}
 		}
-		return deps.RoleGrants.Create(txCtx, grant)
+		if createErr := deps.RoleGrants.Create(txCtx, grant); createErr != nil {
+			return createErr
+		}
+		return deps.Audit.Record(txCtx, appaudit.Entry{
+			Action:     auditActionAdminSeeded,
+			TargetType: "account",
+			TargetID:   account.ID.String(),
+			Detail:     map[string]any{"role": string(roleslug.Admin)},
+		})
 	})
 	if err != nil {
 		return false, fmt.Errorf("persist seed admin: %w", err)
