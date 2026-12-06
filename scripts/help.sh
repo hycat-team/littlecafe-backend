@@ -37,6 +37,7 @@ Development and tooling
   make run svc=commerce       build and run one service
   make dev                    generate code and build all services
   make clean                  remove bin/ and coverage/
+  make hash-password PASS=... print an Argon2id password hash
 EOF
 }
 
@@ -113,6 +114,7 @@ Database and migrations
   make migrate-down svc=commerce     roll back one migration
   make migrate-create svc=commerce name=add_feature  create a SQL migration
   make migrate-version svc=commerce  show the current Goose version
+  make seed-admin-local        create the local admin in the local DB
 EOF
 }
 

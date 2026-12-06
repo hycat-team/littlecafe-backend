@@ -57,6 +57,24 @@ curl -fsS http://localhost:8080/api/v1/health
 
 Dừng: `make docker-dev-down`; chỉ `down -v` khi muốn xóa DB local. mTLS chỉ khi cần: xem [`../operations/certificates.md`](../operations/certificates.md).
 
+### 4.1 Admin local (tuỳ chọn)
+
+Tạo admin cho DB local bằng CLI chuẩn; cần `.env` có `COMMERCE_DB_PASSWORD` và migration Commerce đã chạy:
+
+```powershell
+make seed-admin-local
+# default: admin@local.test / 123456 / Local Admin
+make seed-admin-local EMAIL=admin@team.test PASS='S3cret$$!' NAME='Team Admin'
+```
+
+Target chỉ kết nối `127.0.0.1`; chạy lại là no-op nếu DB đã có active admin. Khi password có `$`, viết `$$`; single quote chỉ chặn shell, không chặn Make. Staging/production dùng CLI `seed-admin` với `SEED_ADMIN_*` theo runbook deploy, không dùng target này.
+
+Lấy hash Argon2id để debug/SQL local:
+
+```powershell
+make hash-password PASS='S3cret$$!'
+```
+
 ## 5. Trước khi push
 
 `make check` (fmt, tidy, vet, race, build, coverage, env parity). Nguồn chuẩn: [`gates.md`](gates.md).
@@ -94,5 +112,6 @@ Lỗi SOPS: [`sops-keys.md`](sops-keys.md) §8.
 - [ ] §2 `make env-local` + thêm key vào `.sops.yaml`
 - [ ] §3 JWT keys
 - [ ] §4 `make docker-infra-up` → `make docker-dev-up` → health
+- [ ] (Khi cần) `make seed-admin-local`
 - [ ] §5 `make check`
 - [ ] (Khi cần) mTLS

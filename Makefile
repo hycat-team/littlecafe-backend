@@ -86,6 +86,7 @@ unexport SVC_REQ
 	gateway-policy generate generate-check fmt fmt-check tidy tidy-check vet test test-race test-cover \
 	coverage-report coverage-test test-cover-html coverage-check lint check team-check team-list team-test build build-all \
 	run dev clean migrate-status migrate-up migrate-down migrate-create migrate-version \
+	hash-password seed-admin-local \
 	docker-infra-up docker-dev-up docker-dev-stop docker-dev-down docker-prod-up \
 	docker-prod-stop docker-prod-down nginx-reload-local env-local env-local-refresh \
 	env-local-check env-decrypt env-encrypt env-edit env-updatekeys env-check env-verify \
@@ -327,6 +328,11 @@ clean:
 	@$(CLEAN_COVER_CMD)
 	@echo Clean finished.
 
+hash-password: PASS =
+hash-password:
+	@test -n "$$PASS" || { echo "usage: make hash-password PASS=..." >&2; exit 64; }
+	@go run ./services/commerce/cmd/hash-password
+
 migrate-status:
 	$(SVC_REQ)
 	@goose -dir ./services/$(SVC)/database/migrations postgres $(MIGRATION_DSN) status
@@ -349,6 +355,12 @@ endif
 migrate-version:
 	$(SVC_REQ)
 	@goose -dir ./services/$(SVC)/database/migrations postgres $(MIGRATION_DSN) version
+
+seed-admin-local: EMAIL = admin@local.test
+seed-admin-local: PASS = 123456
+seed-admin-local: NAME = Local Admin
+seed-admin-local:
+	@sh scripts/dev/seed-admin-local.sh
 
 docker-dev-up:
 	@docker compose -f deployments/docker-compose.yml --env-file .env --profile full up -d --build
