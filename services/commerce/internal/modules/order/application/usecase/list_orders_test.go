@@ -63,3 +63,52 @@ func TestListOrdersRejectsOtherBranch(t *testing.T) {
 		t.Fatal("Execute() error = nil, want cross-branch denial")
 	}
 }
+
+func TestListOrdersMultiRoleUsesBranchScopeWhenFiltered(t *testing.T) {
+	t.Parallel()
+	actorID, otherID, branchA, branchB := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	repo := newFakeOrderRepo()
+
+	ownID, branchOrderID := uuid.New(), uuid.New()
+	own := &entities.Order{
+		BranchID: branchB, AccountID: &actorID,
+		Status: orderconstants.OrderStatusPendingPayment,
+	}
+	own.ID = ownID
+	repo.orders[ownID] = own
+	branchOrder := &entities.Order{
+		BranchID: branchA, AccountID: &otherID,
+		Status: orderconstants.OrderStatusPendingPayment,
+	}
+	branchOrder.ID = branchOrderID
+	repo.orders[branchOrderID] = branchOrder
+
+	actor := dto.Actor{
+		AccountID: actorID,
+		Grants: []dto.RoleGrant{
+			{Role: roleslug.Guardian},
+			{Role: roleslug.Manager, BranchID: &branchA},
+		},
+	}
+	uc := NewListOrdersUseCase(repo)
+
+	page, err := uc.Execute(context.Background(), actor, dto.ListOrdersInput{})
+	if err != nil {
+		t.Fatalf("Execute() without branch filter error = %v", err)
+	}
+	if len(page.Items) != 1 || page.Items[0].ID != ownID {
+		t.Fatalf("multi-role page without branch filter = %+v, want only own order", page.Items)
+	}
+
+	page, err = uc.Execute(context.Background(), actor, dto.ListOrdersInput{BranchID: &branchA})
+	if err != nil {
+		t.Fatalf("Execute() with granted branch error = %v", err)
+	}
+	if len(page.Items) != 1 || page.Items[0].ID != branchOrderID {
+		t.Fatalf("multi-role page with branch filter = %+v, want branch order", page.Items)
+	}
+
+	if _, err := uc.Execute(context.Background(), actor, dto.ListOrdersInput{BranchID: &branchB}); err == nil {
+		t.Fatal("Execute() with ungranted branch error = nil, want cross-branch denial")
+	}
+}

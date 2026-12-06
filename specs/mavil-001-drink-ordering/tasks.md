@@ -198,6 +198,9 @@ và đối soát được order với payment/refund reference.
       contains voucher/promotion, partial refund policy and external feature
       dependencies with explicit unblock conditions; do not move in-scope work
       there.
+- [x] T056 Fix multi-role `listOrders` precedence: `GUARDIAN` + `STAFF`/`MANAGER`
+      keeps the personal list unless a granted `branchId` is supplied; add the
+      regression test in `list_orders_test.go`.
 
 ---
 

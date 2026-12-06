@@ -16,6 +16,8 @@ see `services/commerce/internal/modules/order/presentation/`.
 - Authentication/authorization: `bearerAuth` hoặc cookie `access_token`; role
   `GUARDIAN` (owner), `STAFF`/`MANAGER` (branch grant). Cross-branch/không quyền
   trả `403`; lookup không thấy/không thuộc quyền trả `404`.
+- Multi-role: account vừa `GUARDIAN` vừa `STAFF`/`MANAGER` mặc định nhận order cá
+  nhân ở `listOrders`; truyền `branchId` thuộc grant để xem order của branch đó.
 - Idempotency: bắt buộc `Idempotency-Key` cho `createOrder`, `cancelOrder`,
   `createWalkInOrder`; thiếu key `400`, payload khác `409`, Redis lỗi `503`.
 - Pagination: cursor cho `listOrders` (`limit` 20/max 100, `cursor` opaque,

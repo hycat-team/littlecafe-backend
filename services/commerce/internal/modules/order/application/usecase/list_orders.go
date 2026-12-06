@@ -36,23 +36,27 @@ func (uc *ListOrdersUseCase) Execute(ctx context.Context, actor dto.Actor, input
 	}
 
 	switch {
-	case actor.HasRole(roleslug.Guardian):
-		filter.AccountID = &actor.AccountID
-		if input.BranchID != nil {
-			filter.BranchID = input.BranchID
-		}
 	case actor.HasRole(roleslug.Staff) || actor.HasRole(roleslug.Manager):
 		granted := actor.BranchIDs()
-		if len(granted) == 0 {
-			return nil, ordererrors.ErrForbidden()
-		}
 		if input.BranchID != nil {
 			if !containsUUID(granted, *input.BranchID) {
 				return nil, ordererrors.ErrForbidden()
 			}
 			filter.BranchID = input.BranchID
+		} else if actor.HasRole(roleslug.Guardian) {
+			// A multi-role account keeps its personal list unless it asks for a
+			// specific granted branch; branch scope must never silently win.
+			filter.AccountID = &actor.AccountID
 		} else {
+			if len(granted) == 0 {
+				return nil, ordererrors.ErrForbidden()
+			}
 			filter.BranchIDs = granted
+		}
+	case actor.HasRole(roleslug.Guardian):
+		filter.AccountID = &actor.AccountID
+		if input.BranchID != nil {
+			filter.BranchID = input.BranchID
 		}
 	default:
 		return nil, ordererrors.ErrForbidden()
