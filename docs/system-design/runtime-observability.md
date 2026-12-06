@@ -21,7 +21,7 @@ Chạy khi PR vào `main`/`develop` và push `develop` (bỏ qua `docs/**` và `
 | Job | Chạy trên | Nội dung |
 |---|---|---|
 | static | PR + push `develop` | `make fmt-check`, `make tidy-check`, `make generate`, drift generated + `go.work.sum`, `make env-check`, `bash -n`, actionlint |
-| test | PR + push `develop` | `make coverage-check` (unit test + coverage gate), `make vet`, `check-boundaries.sh` |
+| test | PR + push `develop` | `make coverage-test`, `make coverage-check` (global + layer; diff coverage on PR), `make vet`, `check-boundaries.sh` |
 | test-race | push `develop` | `make test-race TEST_FLAGS=-short` |
 | infra | PR + push `develop` | `make env-sops-test`, validate Compose local/production/staging |
 
