@@ -144,6 +144,9 @@ services:
             GRPC_TLS_CA_FILE: /run/littlecafe/certs/ca.crt
             GRPC_TLS_CERT_FILE: /run/littlecafe/certs/commerce.crt
             GRPC_TLS_KEY_FILE: /run/littlecafe/certs/commerce.key
+            GRPC_CLIENT_TLS_CA_FILE: /run/littlecafe/certs/ca.crt
+            GRPC_CLIENT_TLS_CERT_FILE: /run/littlecafe/certs/commerce-client.crt
+            GRPC_CLIENT_TLS_KEY_FILE: /run/littlecafe/certs/commerce-client.key
             JWT_PRIVATE_KEY: /run/littlecafe/jwt/jwt-private.pem
         volumes:
             - ${CERTS_DIR:-/opt/littlecafe-secrets/certs}:/run/littlecafe/certs:ro
@@ -180,6 +183,9 @@ services:
             GRPC_TLS_CA_FILE: /run/littlecafe/certs/ca.crt
             GRPC_TLS_CERT_FILE: /run/littlecafe/certs/experience.crt
             GRPC_TLS_KEY_FILE: /run/littlecafe/certs/experience.key
+            GRPC_CLIENT_TLS_CA_FILE: /run/littlecafe/certs/ca.crt
+            GRPC_CLIENT_TLS_CERT_FILE: /run/littlecafe/certs/experience-client.crt
+            GRPC_CLIENT_TLS_KEY_FILE: /run/littlecafe/certs/experience-client.key
         volumes:
             - ${CERTS_DIR:-/opt/littlecafe-secrets/certs}:/run/littlecafe/certs:ro
             - ${JWT_DIR:-/opt/littlecafe-secrets/jwt}/jwt-public.pem:/run/littlecafe/jwt/jwt-public.pem:ro
@@ -215,6 +221,9 @@ services:
             GRPC_TLS_CA_FILE: /run/littlecafe/certs/ca.crt
             GRPC_TLS_CERT_FILE: /run/littlecafe/certs/ai.crt
             GRPC_TLS_KEY_FILE: /run/littlecafe/certs/ai.key
+            GRPC_CLIENT_TLS_CA_FILE: /run/littlecafe/certs/ca.crt
+            GRPC_CLIENT_TLS_CERT_FILE: /run/littlecafe/certs/ai-client.crt
+            GRPC_CLIENT_TLS_KEY_FILE: /run/littlecafe/certs/ai-client.key
         volumes:
             - ${CERTS_DIR:-/opt/littlecafe-secrets/certs}:/run/littlecafe/certs:ro
             - ${JWT_DIR:-/opt/littlecafe-secrets/jwt}/jwt-public.pem:/run/littlecafe/jwt/jwt-public.pem:ro
@@ -254,7 +263,6 @@ services:
             GRPC_CLIENT_TLS_CA_FILE: /run/littlecafe/certs/ca.crt
             GRPC_CLIENT_TLS_CERT_FILE: /run/littlecafe/certs/platform-client.crt
             GRPC_CLIENT_TLS_KEY_FILE: /run/littlecafe/certs/platform-client.key
-            GRPC_CLIENT_TLS_SERVER_NAME: commerce
         volumes:
             - ${CERTS_DIR:-/opt/littlecafe-secrets/certs}:/run/littlecafe/certs:ro
             - ${JWT_DIR:-/opt/littlecafe-secrets/jwt}/jwt-public.pem:/run/littlecafe/jwt/jwt-public.pem:ro

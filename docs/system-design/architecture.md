@@ -108,6 +108,17 @@ Nginx sinh `X-Trace-ID` từ `$request_id` và forward cho mọi location; error
 - **Branch/RBAC**: JWT chứa `roles` array với `branchId` cho role branch-scoped; service kiểm tra role + branch + ownership/GuardianLink/assignment; cross-branch trả `403`. Grant/revoke role giữ lịch sử trong `account_role_grants`.
 - **Idempotency**: Redis store dùng chung, scope user+method+path, TTL 24h; middleware fail closed (`503`) khi Redis lỗi.
 
+### Thêm service gRPC
+
+Checklist onboarding duy nhất cho service mới:
+
+1. **Contract trước**: thêm proto/read RPC vào `contracts/proto`, regenerate; xác định RPC nào service mới được gọi và cập nhật `RequireService(...)` tương ứng. Không thêm quyền bằng certificate.
+2. **Compose**: thêm service block vào `deployments/docker-compose.prod.yml` và `docker-compose.staging.yml` (local nếu cần), mount `${CERTS_DIR}:/run/littlecafe/certs:ro`, khai báo **cả server và client** cert env theo certificate contract ở [`../operations/certificates.md`](../operations/certificates.md) §5.
+3. **CD**: thêm service vào `services=(...)`, `allowed=(...)`, build matrix và smoke matrix trong `.github/workflows/cd.yml` và `cd-staging.yml`.
+4. **Code**: wire gRPC server bằng `grpcx.ServerOptionsFromEnv()`; client dùng `grpcx.DialService` với DNS service name. Không dùng HTTP nội bộ giữa service.
+5. **Cert**: `ensure-certs.sh` tự cấp `<service>.crt/.key` và `<service>-client.crt/.key` từ CA ổn định; `certs-check.sh` chặn deploy nếu thiếu/sai. Không sửa script cert.
+6. **Client identity**: xem [`security.md`](security.md) §2 (một cert cho mọi target, không có server-name env).
+
 ## 8. Contract map
 
 Contract ownership, paths và status: [`contract-map.md`](contract-map.md).

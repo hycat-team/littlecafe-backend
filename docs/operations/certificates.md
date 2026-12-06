@@ -51,24 +51,23 @@ mTLS chỉ áp dụng cho gRPC. Cả 4 service chạy gRPC server (`internal/boo
 
 | Service | gRPC server | Cert cần |
 | --- | --- | --- |
-| Commerce | có | `commerce.crt/.key` + `ca.crt` |
-| Experience | có | `experience.crt/.key` + `ca.crt` |
-| AI | có | `ai.crt/.key` + `ca.crt` |
+| Commerce | có | `commerce.crt/.key` + `ca.crt`, client `commerce-client.crt/.key` |
+| Experience | có | `experience.crt/.key` + `ca.crt`, client `experience-client.crt/.key` |
+| AI | có | `ai.crt/.key` + `ca.crt`, client `ai-client.crt/.key` |
 | Platform | có | `platform.crt/.key` + `ca.crt`, client `platform-client.crt/.key` |
 
 - Client cert dùng `<service>-client.crt/.key`; CN `<service>-client` được `grpcx.ServiceNameFromContext` normalize thành `<service>`.
+- Mỗi service khai báo cả server và client cert theo quy ước identity ở `docs/system-design/security.md` §2, kể cả khi chưa có outbound call; cùng một client cert dùng được cho nhiều target.
 - Contact RPC (`GetAccountContact`, `GetAccountInviteContact`, `GetRegistrationContact`) chỉ cho caller `platform`; các RPC đọc khác chỉ cho 4 service đã đăng ký.
 - `ca.crt` là CA tin cậy, cần cho cả server và client.
 
-## 5. Thêm service dùng gRPC
+## 5. Certificate env cho service gRPC
 
-1. Trong compose, khai báo chuẩn:
-   - Server: `GRPC_TLS_CA_FILE`, `GRPC_TLS_CERT_FILE`, `GRPC_TLS_KEY_FILE`.
-   - Client: `GRPC_CLIENT_TLS_CA_FILE`, `GRPC_CLIENT_TLS_CERT_FILE`, `GRPC_CLIENT_TLS_KEY_FILE`, `GRPC_CLIENT_TLS_SERVER_NAME`.
-   - Mount `${CERTS_DIR}:/run/littlecafe/certs:ro`.
-2. `ensure-certs.sh` tự cấp `<service>.crt/.key` và `<service>-client.crt/.key` từ CA hiện có; không cần sửa script.
-3. `certs-check.sh` sẽ chặn deploy nếu thiếu hoặc sai cert.
-4. Nếu service mới gọi RPC bị giới hạn, thêm tên service vào `RequireService(...)` trong code — đó là authorization policy, không phải lỗi certificate.
+- Server: `GRPC_TLS_CA_FILE`, `GRPC_TLS_CERT_FILE`, `GRPC_TLS_KEY_FILE`.
+- Client: `GRPC_CLIENT_TLS_CA_FILE`, `GRPC_CLIENT_TLS_CERT_FILE`, `GRPC_CLIENT_TLS_KEY_FILE`.
+- Mount `${CERTS_DIR}:/run/littlecafe/certs:ro`.
+- `ensure-certs.sh` tự cấp `<service>.crt/.key` và `<service>-client.crt/.key` từ CA hiện có; `certs-check.sh` chặn deploy nếu thiếu/sai cert.
+- Client identity/server-name: xem `docs/system-design/security.md` §2. Checklist onboarding đầy đủ ở `docs/system-design/architecture.md` §7.
 
 ## 6. Scheduled maintenance
 

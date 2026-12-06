@@ -71,7 +71,7 @@ Lệnh env:
   - TLS nginx: `/opt/littlecafe-tls/<domain>/{fullchain.pem,privkey.pem}`.
   - `age/` (700, key 600) chứa identity giải mã env, không mount vào container.
 - `APP_UID`/`APP_GID` khớp user deploy (mặc định 1000) để container đọc secret 700/600 mà không mở quyền toàn hệ thống.
-- JWT ES256: mỗi service mount public key; chỉ Commerce mount private key. mTLS: 4 service gRPC cần server cert; mỗi service dùng `<service>-client` cert riêng khi gọi service khác (`GRPC_CLIENT_TLS_*`), không dùng chung `service-client`.
+- JWT ES256: mỗi service mount public key; chỉ Commerce mount private key. mTLS/cert: xem [`../operations/certificates.md`](../operations/certificates.md).
 - Token Vercel và GHCR read token chỉ nằm trên VPS/CI secret; không log secret.
 
 ## 4. Database và migration
