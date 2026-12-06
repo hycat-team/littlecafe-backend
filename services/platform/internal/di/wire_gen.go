@@ -50,7 +50,8 @@ func InitializeApp(cfg *config.Config, log logger.Interface) (*bootstrap.App, er
 	deliveryAttemptRepository := newDeliveryAttemptRepository(gormDB)
 	emailSender := newNotificationEmailSender(cfg, log)
 	contactClient := newIdentityContactClient(cfg)
-	sendNotificationUseCase, err := newSendNotificationUseCase(cfg, notificationRepository, deliveryAttemptRepository, emailSender)
+	emailRenderer := newNotificationEmailRenderer()
+	sendNotificationUseCase, err := newSendNotificationUseCase(cfg, notificationRepository, deliveryAttemptRepository, emailSender, emailRenderer)
 	if err != nil {
 		return nil, err
 	}

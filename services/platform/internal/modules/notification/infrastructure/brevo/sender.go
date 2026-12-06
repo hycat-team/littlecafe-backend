@@ -26,6 +26,11 @@ type SendError struct {
 func (e SendError) Error() string { return e.Err.Error() }
 func (e SendError) Unwrap() error { return e.Err }
 
+// Retryable reports whether the failure may succeed on retry.
+func (e SendError) Retryable() bool { return !e.Permanent }
+
+var _ ports.EmailProviderError = SendError{}
+
 type Sender struct {
 	cfg    *platformconfig.Config
 	log    logger.Interface

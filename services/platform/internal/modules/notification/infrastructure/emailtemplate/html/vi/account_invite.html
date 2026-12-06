@@ -1,0 +1,14 @@
+{{define "content"}}<p style="margin:0 0 16px;">Xin chào,</p>
+<p style="margin:0 0 16px;">Bạn nhận được email này vì bạn được mời tham gia LittleCafe.</p>
+<p style="margin:0 0 24px;">{{.InviterName}} đã mời bạn với vai trò {{.Role}} tại chi nhánh {{.BranchName}}.</p>
+<p style="margin:0 0 12px;">Nhấn vào liên kết bên dưới để chấp nhận lời mời:</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;">
+  <tr>
+    <td bgcolor="#244fc4" style="border-radius:6px;">
+      <a href="{{.InviteURL}}" style="display:inline-block;padding:12px 24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:16px;font-weight:600;line-height:1.2;color:#ffffff;text-decoration:none;border-radius:6px;">Chấp nhận lời mời</a>
+    </td>
+  </tr>
+</table>
+<p style="margin:0 0 24px;font-size:13px;line-height:1.5;color:#536187;word-break:break-all;">Nếu nút không hoạt động, hãy mở liên kết sau:<br><a href="{{.InviteURL}}" style="color:#244fc4;">{{.InviteURL}}</a></p>
+<p style="margin:0 0 8px;font-size:14px;line-height:1.5;color:#536187;">Liên kết có hiệu lực trong <strong style="color:#244fc4;">{{.ExpiresIn}}</strong> và chỉ dùng một lần.</p>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#536187;">Nếu bạn không nhận ra lời mời này, bạn có thể bỏ qua email này.</p>{{end}}

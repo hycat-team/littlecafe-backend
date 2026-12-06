@@ -12,11 +12,11 @@ import (
 
 	platformconfig "github.com/hycat-team/littlecafe-backend/services/platform/internal/config"
 	"github.com/hycat-team/littlecafe-backend/services/platform/internal/modules/notification/application/ports"
-	"github.com/hycat-team/littlecafe-backend/services/platform/internal/modules/notification/application/templates"
 	emailuc "github.com/hycat-team/littlecafe-backend/services/platform/internal/modules/notification/application/usecase/email"
 	"github.com/hycat-team/littlecafe-backend/services/platform/internal/modules/notification/domain/constants"
 	"github.com/hycat-team/littlecafe-backend/services/platform/internal/modules/notification/domain/entities"
 	"github.com/hycat-team/littlecafe-backend/services/platform/internal/modules/notification/domain/repositories"
+	"github.com/hycat-team/littlecafe-backend/services/platform/internal/modules/notification/infrastructure/emailtemplate"
 	"github.com/hycat-team/littlecafe-backend/shared/application/event"
 	sharedrepos "github.com/hycat-team/littlecafe-backend/shared/domain/repositories"
 )
@@ -152,6 +152,7 @@ func testWorker(t *testing.T, enabled bool, contacts fakeContacts, sender *fakeS
 		Notifications: notifications,
 		Attempts:      attempts,
 		Sender:        sender,
+		Renderer:      emailtemplate.New(),
 		Enabled:       enabled,
 		Timeout:       5 * time.Second,
 	})
@@ -253,7 +254,7 @@ func TestWorkerClaimedByCrashedDeliveryRetriesSend(t *testing.T) {
 		Consumer:  w.cfg.Notification.IdentityQueue,
 		MessageID: envelope.MessageID,
 	}
-	late, err := entities.NewNotification(envelope.MessageID, templates.RegistrationOtp, constants.LocaleVI, &registrationID, nil, nil)
+	late, err := entities.NewNotification(envelope.MessageID, constants.TemplateRegistrationOTP, constants.LocaleVI, &registrationID, nil, nil)
 	if err != nil {
 		t.Fatalf("NewNotification: %v", err)
 	}

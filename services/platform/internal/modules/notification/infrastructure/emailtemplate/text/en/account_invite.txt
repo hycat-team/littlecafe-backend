@@ -1,0 +1,12 @@
+{{define "content"}}Hi,
+You're receiving this email because you were invited to join LittleCafe.
+
+{{.InviterName}} invited you as {{.Role}} at {{.BranchName}}.
+
+Click the link below to accept the invitation:
+
+{{.InviteURL}}
+
+The link is valid for {{.ExpiresIn}} and can be used once.
+
+If you weren't expecting this invitation, you can ignore this email.{{end}}

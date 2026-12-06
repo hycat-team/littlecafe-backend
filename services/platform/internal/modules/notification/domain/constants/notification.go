@@ -26,3 +26,11 @@ const (
 	StatusFailed  Status = "FAILED"
 	StatusSkipped Status = "SKIPPED"
 )
+
+// Template is the notification template name persisted in notifications.template.
+const (
+	TemplateRegistrationOTP   = "RegistrationOtp"
+	TemplateForgotPasswordOTP = "ForgotPasswordOtp"
+	TemplateGoogleUnlinkOTP   = "GoogleUnlinkOtp"
+	TemplateAccountInvite     = "AccountInvite"
+)
