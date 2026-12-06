@@ -18,7 +18,6 @@ import (
 
 	platformconfig "github.com/hycat-team/littlecafe-backend/services/platform/internal/config"
 	"github.com/hycat-team/littlecafe-backend/services/platform/internal/modules/notification/application/ports"
-	"github.com/hycat-team/littlecafe-backend/services/platform/internal/modules/notification/application/templates"
 	emailuc "github.com/hycat-team/littlecafe-backend/services/platform/internal/modules/notification/application/usecase/email"
 	"github.com/hycat-team/littlecafe-backend/services/platform/internal/modules/notification/domain/constants"
 	"github.com/hycat-team/littlecafe-backend/services/platform/internal/modules/notification/domain/entities"
@@ -210,35 +209,35 @@ func (w *IdentityNotificationWorker) markProcessed(ctx context.Context, messageI
 	})
 }
 
-func (w *IdentityNotificationWorker) build(ctx context.Context, env envelope, locale constants.Locale) (*entities.Notification, string, uuid.UUID, templates.Data, error) {
+func (w *IdentityNotificationWorker) build(ctx context.Context, env envelope, locale constants.Locale) (*entities.Notification, string, uuid.UUID, ports.EmailTemplateData, error) {
 	switch env.EventType {
 	case eventRegistrationOTP:
 		var payload otpPayload
 		if err := json.Unmarshal(env.Payload, &payload); err != nil {
-			return nil, "", uuid.Nil, templates.Data{}, err
+			return nil, "", uuid.Nil, ports.EmailTemplateData{}, err
 		}
-		notification, err := entities.NewNotification(env.MessageID, templates.RegistrationOtp, locale, &payload.RegistrationID, nil, nil)
-		return notification, templates.RegistrationOtp, payload.RegistrationID, templates.Data{OTP: payload.OTP, ExpiresAt: payload.ExpiresAt, ExpiresInSeconds: expiresInSeconds(payload.ExpiresAt)}, err
+		notification, err := entities.NewNotification(env.MessageID, constants.TemplateRegistrationOTP, locale, &payload.RegistrationID, nil, nil)
+		return notification, constants.TemplateRegistrationOTP, payload.RegistrationID, ports.EmailTemplateData{OTP: payload.OTP, ExpiresAt: payload.ExpiresAt, ExpiresInSeconds: expiresInSeconds(payload.ExpiresAt)}, err
 	case eventPasswordResetOTP:
 		var payload otpPayload
 		if err := json.Unmarshal(env.Payload, &payload); err != nil {
-			return nil, "", uuid.Nil, templates.Data{}, err
+			return nil, "", uuid.Nil, ports.EmailTemplateData{}, err
 		}
-		notification, err := entities.NewNotification(env.MessageID, templates.ForgotPasswordOtp, locale, nil, &payload.AccountID, nil)
-		return notification, templates.ForgotPasswordOtp, payload.AccountID, templates.Data{OTP: payload.OTP, ExpiresAt: payload.ExpiresAt, ExpiresInSeconds: expiresInSeconds(payload.ExpiresAt)}, err
+		notification, err := entities.NewNotification(env.MessageID, constants.TemplateForgotPasswordOTP, locale, nil, &payload.AccountID, nil)
+		return notification, constants.TemplateForgotPasswordOTP, payload.AccountID, ports.EmailTemplateData{OTP: payload.OTP, ExpiresAt: payload.ExpiresAt, ExpiresInSeconds: expiresInSeconds(payload.ExpiresAt)}, err
 	case eventGoogleUnlinkOTP:
 		var payload otpPayload
 		if err := json.Unmarshal(env.Payload, &payload); err != nil {
-			return nil, "", uuid.Nil, templates.Data{}, err
+			return nil, "", uuid.Nil, ports.EmailTemplateData{}, err
 		}
-		notification, err := entities.NewNotification(env.MessageID, templates.GoogleUnlinkOtp, locale, nil, &payload.AccountID, nil)
-		return notification, templates.GoogleUnlinkOtp, payload.AccountID, templates.Data{OTP: payload.OTP, ExpiresAt: payload.ExpiresAt, ExpiresInSeconds: expiresInSeconds(payload.ExpiresAt)}, err
+		notification, err := entities.NewNotification(env.MessageID, constants.TemplateGoogleUnlinkOTP, locale, nil, &payload.AccountID, nil)
+		return notification, constants.TemplateGoogleUnlinkOTP, payload.AccountID, ports.EmailTemplateData{OTP: payload.OTP, ExpiresAt: payload.ExpiresAt, ExpiresInSeconds: expiresInSeconds(payload.ExpiresAt)}, err
 	case eventAccountInvite:
 		var payload invitePayload
 		if err := json.Unmarshal(env.Payload, &payload); err != nil {
-			return nil, "", uuid.Nil, templates.Data{}, err
+			return nil, "", uuid.Nil, ports.EmailTemplateData{}, err
 		}
-		notification, err := entities.NewNotification(env.MessageID, templates.AccountInvite, locale, nil, nil, &payload.InviteID)
+		notification, err := entities.NewNotification(env.MessageID, constants.TemplateAccountInvite, locale, nil, nil, &payload.InviteID)
 		inviterName := "LittleCafe"
 		if payload.InvitedBy != uuid.Nil {
 			if name, lookupErr := w.contacts.GetAccountDisplayName(ctx, payload.InvitedBy); lookupErr == nil && strings.TrimSpace(name) != "" {
@@ -259,7 +258,7 @@ func (w *IdentityNotificationWorker) build(ctx context.Context, env envelope, lo
 		if role == "" {
 			role = "STAFF"
 		}
-		return notification, templates.AccountInvite, payload.InviteID, templates.Data{
+		return notification, constants.TemplateAccountInvite, payload.InviteID, ports.EmailTemplateData{
 			ExpiresAt:        payload.ExpiresAt,
 			ExpiresInSeconds: expiresInSeconds(payload.ExpiresAt),
 			InviteURL:        w.inviteURL(payload.Token),
@@ -268,7 +267,7 @@ func (w *IdentityNotificationWorker) build(ctx context.Context, env envelope, lo
 			BranchName:       branchName,
 		}, err
 	default:
-		return nil, "", uuid.Nil, templates.Data{}, fmt.Errorf("notification: unknown event %q", env.EventType)
+		return nil, "", uuid.Nil, ports.EmailTemplateData{}, fmt.Errorf("notification: unknown event %q", env.EventType)
 	}
 }
 
@@ -292,9 +291,9 @@ func (w *IdentityNotificationWorker) resolveContact(ctx context.Context, id uuid
 	var email string
 	var err error
 	switch template {
-	case templates.AccountInvite:
+	case constants.TemplateAccountInvite:
 		email, err = w.contacts.GetAccountInviteContact(ctx, id)
-	case templates.RegistrationOtp:
+	case constants.TemplateRegistrationOTP:
 		email, err = w.contacts.GetRegistrationContact(ctx, id)
 	default:
 		email, err = w.contacts.GetAccountContact(ctx, id)

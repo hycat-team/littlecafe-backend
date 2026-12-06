@@ -11,6 +11,7 @@ import (
 	emailuc "github.com/hycat-team/littlecafe-backend/services/platform/internal/modules/notification/application/usecase/email"
 	domainrepositories "github.com/hycat-team/littlecafe-backend/services/platform/internal/modules/notification/domain/repositories"
 	"github.com/hycat-team/littlecafe-backend/services/platform/internal/modules/notification/infrastructure/brevo"
+	"github.com/hycat-team/littlecafe-backend/services/platform/internal/modules/notification/infrastructure/emailtemplate"
 	contactgrpc "github.com/hycat-team/littlecafe-backend/services/platform/internal/modules/notification/infrastructure/grpc"
 	"github.com/hycat-team/littlecafe-backend/services/platform/internal/modules/notification/infrastructure/persistence"
 	"github.com/hycat-team/littlecafe-backend/services/platform/internal/modules/notification/presentation/worker"
@@ -35,6 +36,7 @@ var NotificationProviderSet = wire.NewSet(
 	newNotificationRepository,
 	newDeliveryAttemptRepository,
 	newNotificationEmailSender,
+	newNotificationEmailRenderer,
 	newIdentityContactClient,
 	newSendNotificationUseCase,
 	newIdentityNotificationWorker,
@@ -53,11 +55,13 @@ func newSendNotificationUseCase(
 	notifications domainrepositories.NotificationRepository,
 	deliveryAttempts domainrepositories.DeliveryAttemptRepository,
 	emailSender ports.EmailSender,
+	emailRenderer ports.EmailRenderer,
 ) (*emailuc.SendNotificationUseCase, error) {
 	return emailuc.NewSendNotificationUseCase(emailuc.SendNotificationUseCaseDeps{
 		Notifications: notifications,
 		Attempts:      deliveryAttempts,
 		Sender:        emailSender,
+		Renderer:      emailRenderer,
 		Enabled:       cfg.Email.Enabled,
 		Timeout:       time.Duration(cfg.Notification.EmailSendTimeoutSeconds) * time.Second,
 	})
@@ -73,6 +77,10 @@ func newDeliveryAttemptRepository(baseDB *gorm.DB) domainrepositories.DeliveryAt
 
 func newNotificationEmailSender(cfg *platformconfig.Config, log logger.Interface) ports.EmailSender {
 	return brevo.NewSender(cfg, log)
+}
+
+func newNotificationEmailRenderer() ports.EmailRenderer {
+	return emailtemplate.New()
 }
 
 // NewNotificationDeps assembles the notification module dependencies.

@@ -1,0 +1,10 @@
+{{define "content"}}Xin chào,
+Bạn nhận được email này vì bạn đang trong quá trình đăng ký tài khoản LittleCafe.
+
+Mã xác thực của bạn là:
+
+{{.OTP}}
+
+Mã có hiệu lực trong {{.ExpiresIn}}. Nếu mã đã hết hạn, hãy yêu cầu mã mới.
+
+Không chia sẻ mã này với bất kỳ ai. Nếu bạn không yêu cầu mã, hãy bỏ qua email này.{{end}}
