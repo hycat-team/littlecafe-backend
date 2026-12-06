@@ -80,10 +80,7 @@ func (h *MenuAdminHandler) CreateMenuItem(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	input := orderdto.CreateMenuItemInput{Name: body.Name, Price: body.Price}
-	if body.Available != nil {
-		input.Available = *body.Available
-	}
+	input := orderdto.CreateMenuItemInput{Name: body.Name, Price: body.Price, Available: body.Available}
 	out, err := h.create.Execute(c.Request.Context(), actor, input)
 	if err != nil {
 		return err

@@ -106,7 +106,7 @@ type ListMenuItemsInput struct {
 type CreateMenuItemInput struct {
 	Name      string
 	Price     int64
-	Available bool
+	Available *bool
 }
 
 // UpdateMenuItemInput is the admin update input.

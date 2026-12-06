@@ -121,3 +121,18 @@ func TestOverrideRequiresManagerBranch(t *testing.T) {
 		t.Fatal("other-branch manager: error = nil")
 	}
 }
+
+func TestCreateMenuItemHonorsExplicitUnavailable(t *testing.T) {
+	t.Parallel()
+	repo := newFakeMenuRepo()
+	available := false
+	created, err := NewCreateMenuItemUseCase(repo, nil).Execute(context.Background(), adminActor(), dto.CreateMenuItemInput{
+		Name: "Latte", Price: 45000, Available: &available,
+	})
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	if created.Available {
+		t.Fatal("explicit available=false was ignored")
+	}
+}

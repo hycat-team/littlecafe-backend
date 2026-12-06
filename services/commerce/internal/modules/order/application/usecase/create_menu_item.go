@@ -37,11 +37,15 @@ func (uc *CreateMenuItemUseCase) Execute(ctx context.Context, actor dto.Actor, i
 	if err != nil {
 		return nil, err
 	}
+	available := true
+	if input.Available != nil {
+		available = *input.Available
+	}
 	item := &entities.MenuItem{
 		Name:      name,
 		Price:     input.Price,
 		Status:    orderconstants.MenuItemStatusDraft,
-		Available: true,
+		Available: available,
 	}
 	item.ID = id
 	if err := uc.menu.CreateItem(ctx, item); err != nil {
